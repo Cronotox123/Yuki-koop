@@ -185,6 +185,7 @@
         if (s === 'noroom') st().innerHTML = '<span class="spin">⏳</span> Raum noch nicht da... Hat dein Freund das Spiel gestartet? Ich versuche es weiter.';
         else if (s === 'server') st().innerHTML = '⚠ Keine Verbindung zum Internet-Dienst. Ich versuche es weiter...';
         else if (s === 'connecting') st().innerHTML = '<span class="spin">⏳</span> Verbinde...';
+        else if (s === 'relay') st().innerHTML = '<span class="spin">⏳</span> Verbinde über einen Umweg...';
         else if (s === 'connected') st().innerHTML = '✔ Verbunden!';
       },
       open: () => Net.send({ t: 'hello', hero: myHero, hat: myHat, a: atkSeq, s: spSeq }),
@@ -260,7 +261,7 @@
     if (mode === 'play' && Game.G && Game.G.lv >= 0) {
       const G = Game.G;
       if (!paused) step(G, dt);
-      else if (role === 'host' && Net.connected) { sendT -= dt; if (sendT <= 0) { sendT = 0.05; const s = Game.snapshot(); s.pz = 1; Net.send(s); } }
+      else if (role === 'host' && Net.connected) { sendT -= dt; if (sendT <= 0) { sendT = Net.slow ? 0.1 : 0.05; const s = Game.snapshot(); s.pz = 1; Net.send(s); } }
       if (draw) {
         Game.render(ctx, paused ? 0 : dt);
         if (G.won) { drawWin(G); if (!ui.querySelector('#b-win')) { const d = document.createElement('div'); d.className = 'topbtns'; d.style.top = 'auto'; d.style.bottom = '3%'; d.style.right = 'auto'; d.style.left = '50%'; d.style.transform = 'translateX(-50%)'; d.innerHTML = '<button class="btn green" id="b-win">🏠</button>'; ui.appendChild(d); d.querySelector('#b-win').onclick = () => titleScreen(); } }
@@ -319,7 +320,7 @@
       if (p2.here && !p2.down) { const k = Math.min(1, dt * 15); p2.x = U.lerp(p2.x, p2.tx, k); p2.y = U.lerp(p2.y, p2.ty, k); }
       Game.updateWorld(dt);
       sendT -= dt;
-      if (sendT <= 0 && Net.connected) { sendT = 0.05; Net.send(Game.snapshot()); }
+      if (sendT <= 0 && Net.connected) { sendT = Net.slow ? 0.1 : 0.05; Net.send(Game.snapshot()); }
       else if (!Net.connected) G.outEvents = [];
     } else if (role === 'client') {
       const inp = Input.read('all', 0), p = G.players[G.myIdx];
@@ -329,7 +330,7 @@
       if (inp.emo) Net.send({ t: 'e', n: inp.emo });
       Game.smooth(dt);
       sendT -= dt;
-      if (sendT <= 0 || inp.atk || inp.sp) { sendT = 0.033; Net.send({ t: 'i', x: Math.round(p.x), y: Math.round(p.y), fx: p.fx, ax: +p.ax.toFixed(2), ay: +p.ay.toFixed(2), mv: p.moving ? 1 : 0, a: atkSeq, s: spSeq, tp: p.tp }); }
+      if (sendT <= 0 || inp.atk || inp.sp) { sendT = Net.slow ? 0.066 : 0.033; Net.send({ t: 'i', x: Math.round(p.x), y: Math.round(p.y), fx: p.fx, ax: +p.ax.toFixed(2), ay: +p.ay.toFixed(2), mv: p.moving ? 1 : 0, a: atkSeq, s: spSeq, tp: p.tp }); }
     }
   }
   function drawWin(G) {
