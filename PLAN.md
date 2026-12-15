@@ -61,4 +61,4 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Echtes Probespiel Michi + Yuki (🐣 Leicht) auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise, Tempo
 - Was Yuki gefällt ausbauen: mehr Reit-Tiere (Flug-Dino), neue Welt (Unterwasser), mehr Hüte
 - Zeitrennen, Flug-Dino
-- Gamepad-Feinschliff, evtl. Touch-Steuerung für Tablet
+- Evtl. Touch-Steuerung für Tablet; Gamepad im Titelmenü (dort noch keine Tasten-Navigation)
