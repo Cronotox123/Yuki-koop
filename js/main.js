@@ -130,7 +130,7 @@
   function hostMsg(m) {
     if (m.t === 'hello') {
       lastAtk = m.a | 0; lastSp = m.s | 0;
-      hero2 = HEROES[m.hero] ? m.hero : 'robo';
+      hero2 = Object.prototype.hasOwnProperty.call(HEROES, m.hero) ? m.hero : 'robo';
       if (mode !== 'play') startGame('host');
       const G = Game.G, p2 = G.players[1], p1 = G.players[0];
       p2.hero = hero2; p2.hat = typeof m.hat === 'string' ? m.hat : 'none'; p2.here = true; p2.down = false; p2.hp = Math.max(p2.hp, 3);

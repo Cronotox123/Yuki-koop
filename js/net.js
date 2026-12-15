@@ -43,11 +43,12 @@ const Net = (() => {
   function mqConnect(url, onMsg, subs) {
     const cl = mqtt.connect(url, { reconnectPeriod: 3000, connectTimeout: 8000, clean: true, keepalive: 20 });
     cl.on('connect', () => subs.forEach(t => cl.subscribe(t, { qos: 0 })));
-    cl.on('message', (topic, buf) => { let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; } onMsg(d, cl, topic); });
+    cl.on('message', (topic, buf) => { let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; } if (!d || typeof d !== 'object' || Array.isArray(d)) return; try { onMsg(d, cl, topic); } catch (e) { console.warn('Umweg:', e); } });
     cl.on('error', () => {});
     mqClients.push(cl); return cl;
   }
-  function mqStop() { for (const cl of mqClients) { try { cl.end(true); } catch (e) {} } mqClients = []; relayMode = false; }
+  function mqStop() { for (const cl of mqClients) { try { cl.end(true); } catch (e) {} } mqClients = []; relayMode = false; hostRelayCode = null; relayGen++; }
+  let hostRelayCode = null, relayGen = 0;
   // Pseudo-Verbindung mit derselben Schnittstelle wie eine PeerJS-Verbindung
   function relayConn(cl, outTopic, myId) {
     const ev = {};
@@ -59,14 +60,16 @@ const Net = (() => {
   }
   // Gastgeber: hört immer zusätzlich im Briefkasten seines Raums
   function hostRelay() {
+    if (hostRelayCode === code) return;
+    hostRelayCode = code; const g = relayGen;
     loadMqtt().then(() => {
-      if (closedByUs || role !== 'host') return;
+      if (g !== relayGen || closedByUs || role !== 'host') return;
       const inT = TOPIC + code + '/zum-gastgeber';
       for (const url of BROKERS) mqConnect(url, (d, cl) => {
         if (closedByUs) return;
         if (d.t === 'mq-hi' && d.mq) {
           if (conn && conn.relay && conn.peerId === d.mq) return;
-          if (conn && conn.open && !conn.relay) return; // direkte Verbindung hat Vorrang
+          if (conn && !conn.relay && (conn.open || Date.now() - connT < 8000)) return; // direkte Verbindung (auch frisch im Aufbau) hat Vorrang
           if (conn) { const o = conn; conn = null; try { o.close(); } catch (e) {} }
           const rc = relayConn(cl, TOPIC + code + '/zum-gast/' + d.mq, 'h'); rc.peerId = d.mq;
           setupConn(rc); rc.open = true; relayMode = true; rc._emit('open');
@@ -85,32 +88,34 @@ const Net = (() => {
     try { if (peer) peer.destroy(); } catch (e) {} peer = null; clearTimeout(retryT);
     if (conn) { const o = conn; conn = null; try { o.close(); } catch (e) {} }
     const myId = 'g' + Math.random().toString(36).slice(2, 9);
+    const g = relayGen;
     loadMqtt().then(() => {
+      if (g !== relayGen || closedByUs) return;
       let chosen = null;
       const inT = TOPIC + code + '/zum-gast/' + myId, outT = TOPIC + code + '/zum-gastgeber';
+      // Hallo über alle Briefkästen; genommen wird der, über den der Gastgeber zuerst antwortet
       BROKERS.forEach(url => {
         const cl = mqConnect(url, d => {
+          if (closedByUs || g !== relayGen) return;
+          if (!chosen) {
+            if (d.t === 'mq-bye') return;
+            chosen = cl; for (const o of mqClients) if (o !== cl) { try { o.end(true); } catch (e) {} }
+            const rc = relayConn(cl, outT, myId); setupConn(rc);
+            rc.open = true; lastRx = Date.now(); rc._emit('open');
+          }
           if (cl !== chosen || !conn || !conn.relay) return;
           if (d.t === 'mq-bye') { if (conn.open) { conn.open = false; conn._emit('close'); } return; }
-          if (!conn.open) { conn.open = true; lastRx = Date.now(); conn._emit('open'); }
           o_data(d);
         }, [inT]);
-        cl.on('connect', () => {
-          if (closedByUs) return;
-          if (!chosen) {
-            chosen = cl; const rc = relayConn(cl, outT, myId); setupConn(rc);
-            // Hallo so lange wiederholen, bis der Gastgeber antwortet
-            const hi = setInterval(() => { if (closedByUs || conn !== rc || rc.open) return clearInterval(hi); try { cl.publish(outT, JSON.stringify({ t: 'mq-hi', mq: myId })); } catch (e) {} }, 1500);
-            try { cl.publish(outT, JSON.stringify({ t: 'mq-hi', mq: myId })); } catch (e) {}
-          } else if (cl !== chosen) { try { cl.end(true); } catch (e) {} }
-        });
+        const hi = setInterval(() => { if (closedByUs || g !== relayGen || chosen) return clearInterval(hi); if (cl.connected) try { cl.publish(outT, JSON.stringify({ t: 'mq-hi', mq: myId })); } catch (e) {} }, 1500);
       });
     }).catch(() => status('server'));
   }
   function host(roomCode, h) {
     handlers = h; role = 'host'; code = roomCode; closedByUs = false;
     const p = peer = makePeer(PREFIX + code);
-    p.on('open', () => { takenTries = 0; status('waiting'); if (!mqClients.length) hostRelay(); });
+    hostRelay();
+    p.on('open', () => { takenTries = 0; status('waiting'); });
     p.on('connection', c => {
       if (conn && conn !== c) { const o = conn; conn = null; try { o.close(); } catch (e) {} }
       setupConn(c);
@@ -163,7 +168,8 @@ const Net = (() => {
     }
   }, 2000);
   function send(obj) { if (conn && conn.open) { try { conn.send(obj); } catch (e) {} } }
-  function close() { mqStop(); joinStart = 0; everOpen = false; closedByUs = true; clearTimeout(retryT); try { conn && conn.close(); } catch (e) {} try { peer && peer.destroy(); } catch (e) {} conn = null; peer = null; }
+  function close() { const c = conn; conn = null; closedByUs = true; try { c && c.close(); } catch (e) {} mqStop(); joinStart = 0; everOpen = false; clearTimeout(retryT); try { peer && peer.destroy(); } catch (e) {} conn = null; peer = null; }
+  addEventListener('pagehide', () => { try { conn && conn.relay && conn.close(); } catch (e) {} });
   function newCode() { return String(Math.floor(1000 + Math.random() * 9000)); }
   return { host, join, send, close, newCode, get connected() { return !!(conn && conn.open); }, get slow() { return !!(conn && conn.relay); } };
 })();
