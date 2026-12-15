@@ -31,7 +31,8 @@ const Sound = (() => {
     s.connect(f); f.connect(g); g.connect(master); s.start(t);
   }
   const SFX = {
-    swing: () => noise(0.12, 0.25, 3000),
+    swing: () => { noise(0.12, 0.2, 3000); tone(900, 0.1, 'sine', 0.08, 400); },
+    bite:  () => { tone(160, 0.08, 'square', 0.2, -60); noise(0.06, 0.25, 1500); },
     shoot: () => tone(880, 0.12, 'square', 0.15, -500),
     fire:  () => { noise(0.2, 0.2, 900); tone(200, 0.15, 'sawtooth', 0.1, -100); },
     hit:   () => { tone(220, 0.1, 'square', 0.25, -120); noise(0.08, 0.2, 2000); },

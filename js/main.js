@@ -4,8 +4,8 @@
   const cv = document.getElementById('game'), ctx = cv.getContext('2d'), ui = document.getElementById('ui');
   let mode = 'menu';            // menu | play
   let role = null;              // host | client | local
-  let myHero = 'ritter', hero2 = 'robo', roomCode = null;
-  let sendT = 0, atkSeq = 0, spSeq = 0, lastAtk = 0, lastSp = 0, paused = false, startLevel = 0;
+  let myHero = 'mecha', hero2 = 'dino', roomCode = null;
+  let sendT = 0, atkSeq = 0, spSeq = 0, lastAtk = 0, lastSp = 0, paused = false, startLevel = -1;
   const params = new URLSearchParams(location.search);
 
   // ---------- Hilfen ----------
@@ -21,8 +21,8 @@
   function titleScreen() {
     mode = 'menu'; role = null; Net.close();
     el(`<div class="screen">
-      <h1>⭐ Sternkristall-Helden ⭐</h1>
-      <p class="hint">Ein Abenteuer für zwei Helden!</p>
+      <h1>🦖 Dino-Robo-Rangers 🤖</h1>
+      <p class="hint">🦖 + 🤖 = ⭐</p>
       <div class="row">
         <button class="btn green" id="b-host">🏰 Spiel starten</button>
         <button class="btn orange" id="b-join">🤝 Mitspielen</button>
@@ -84,23 +84,25 @@
   function hostLobby(again) {
     roomCode = (!again && localStorage.getItem('koop-raum')) || Net.newCode();
     localStorage.setItem('koop-raum', roomCode);
-    const saved = +(localStorage.getItem('koop-level') || 0);
+    const maxLv = Math.min(LEVELS.length - 1, +(localStorage.getItem('koop-max') || 0));
+    if (startLevel < 0 || startLevel > maxLv) startLevel = maxLv;
+    const icon = L => L.boss ? '👑' : L.world === 'lava' ? '🌋' : '🌴';
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
       <div class="code">${roomCode}</div>
       <p class="hint">Sag deinem Freund diesen Code. Oder schick ihm den Link:</p>
       <div class="link" id="link">${link}</div>
       <button class="btn small" id="b-copy">📋 Link kopieren</button>
+      ${maxLv > 0 ? `<div class="row" id="lvls">${LEVELS.slice(0, maxLv + 1).map((L, i) => `<button class="btn small ${i === startLevel ? 'orange' : ''}" data-lv="${i}">${icon(L)} ${i + 1}</button>`).join('')}</div>` : ''}
       <div class="status" id="st"><span class="spin">⏳</span> Verbinde mit dem Internet...</div>
       <div class="row">
         <button class="btn small" id="b-solo">Schon mal allein losgehen</button>
-        ${saved > 0 && LEVELS[saved] ? `<button class="btn small orange" id="b-cont">Weiter bei: ${LEVELS[saved].name}</button>` : ''}
         <button class="btn small" id="b-back">⬅ Zurück</button>
       </div></div>`);
     on('#b-copy', () => { navigator.clipboard && navigator.clipboard.writeText(link); ui.querySelector('#b-copy').textContent = '✔ Kopiert!'; });
     on('#b-back', () => titleScreen());
     on('#b-solo', () => startGame('host'));
-    on('#b-cont', () => { startLevel = saved; ui.querySelector('#b-cont').textContent = '✔ ' + LEVELS[saved].name; });
+    ui.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => { Sound.init(); Sound.play('click'); startLevel = +b.dataset.lv; ui.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('orange', x === b)); }));
     const st = () => ui.querySelector('#st');
     Net.host(roomCode, {
       status: s => {
@@ -197,7 +199,7 @@
     const heroes = r === 'local' ? [myHero, hero2] : [myHero, hero2];
     const G = Game.create(r, heroes, 0);
     if (r === 'host') G.players[1].here = false;
-    Game.load(startLevel);
+    Game.load(Math.max(0, Math.min(LEVELS.length - 1, startLevel)));
     lastAtk = 0; lastSp = 0;
     mode = 'play'; ui.innerHTML = ''; addTopButtons();
   }
@@ -282,7 +284,7 @@
     } else if (role === 'client') {
       const inp = Input.read('all', 0), p = G.players[G.myIdx];
       Game.controlPlayer(p, inp, dt);
-      if (tryAttack(p, inp)) { p.atkT = 1; atkSeq++; Sound.play(HEROES[p.hero].atk === 'schwert' ? 'swing' : HEROES[p.hero].atk === 'laser' ? 'shoot' : 'fire'); }
+      if (tryAttack(p, inp)) { p.atkT = 1; atkSeq++; Sound.play({ schwert: 'swing', biss: 'bite', laser: 'shoot', feuer: 'fire' }[HEROES[p.hero].atk]); }
       if (inp.sp) spSeq++;
       Game.smooth(dt);
       sendT -= dt;
@@ -303,5 +305,5 @@
   if (params.get('raum')) { heroSelect('client'); }
   // Testhilfe: ?test=local startet sofort lokal, ?level=n wählt das Level
   if (params.get('level')) startLevel = +params.get('level') || 0;
-  if (params.get('test') === 'local') { myHero = 'ritter'; hero2 = 'dino'; startGame('local'); }
+  if (params.get('test') === 'local') { myHero = 'mecha'; hero2 = 'dino'; startGame('local'); }
 })();

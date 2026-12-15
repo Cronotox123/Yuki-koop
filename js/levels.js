@@ -2,12 +2,14 @@
 //  # Baum/Wand   R Felsen   ~ Wasser   . Gras   , Weg   ^ Blumen
 //  B Busch (kaputt machbar)   o Kristall-Münze   H Herz   * Sternkristall (3 pro Level)
 //  P Team-Schalter (alle gleichzeitig drücken!)  G Tor (geht auf, wenn alle Schalter gedrückt sind)
-//  K Käfig mit Tierbaby (3x hauen)   F Fahne (Speicherpunkt)   X Portal zum nächsten Level
-//  1 / 2 Startpunkte   e Schleimi   f Flatterling   r Panzerkäfer   M Boss
+//  K Käfig mit Dino-Baby (3x hauen)   F Fahne (Speicherpunkt)   X Portal zum nächsten Level
+//  1 / 2 Startpunkte   e Schrott-Bot   f Drohne   r Panzer-Bot   z Kanonen-Turm   M Boss
+//  O Team-Felsblock (nur zu zweit schiebbar)   v Feuer-Düse (Boden, faucht im Takt)
+//  Story: Die bösen Roboter vom Robo-König haben Dino-Babys eingesperrt und die Sternkristalle geklaut.
 'use strict';
 const LEVELS = [
   {
-    id: 'wald1', world: 'wald', name: 'Der Zauberwald', music: 'wald',
+    id: 'wald1', world: 'wald', name: 'Urzeit-Dschungel', music: 'wald',
     intro: '★  ★  ★',
     map: [
       '############################################',
@@ -41,7 +43,7 @@ const LEVELS = [
     ],
   },
   {
-    id: 'wald2', world: 'wald', name: 'Höhle vom Schleim-König', music: 'boss', boss: 'schleimkoenig',
+    id: 'wald2', world: 'wald', name: 'Fabrik vom Robo-König', music: 'boss', boss: 'megabot',
     intro: '👑 ⚔',
     map: [
       '##########################',
@@ -60,5 +62,63 @@ const LEVELS = [
       '##########################',
     ],
   },
+  {
+    id: 'lava1', world: 'lava', name: 'Feuerberg', music: 'lava',
+    intro: '★  ★  ★',
+    map: [
+      '##############################################',
+      '#....................#.B....................H#',
+      '#..K...............B.#...........z.........*.#',
+      '#.......f....~~~.....#...v.....v......f......#',
+      '#.....e......~~~.....#......e................#',
+      '#.........,,.........#.......................#',
+      '#.*.......,,....e....#.....~~~......e........#',
+      '#........v,,.........#.....~~~...............#',
+      '#....RRR..,,.........#.....~~~..r.........e..#',
+      '#....RRR..,,.....v...#.......................#',
+      '#.........,,,,,,,,,,,O,,,,,,,,,,.............#',
+      '#.........,,.........#.........,.RR..........#',
+      '#..z.....v,,.v.v.....#.........,.RR..........#',
+      '#.........,,.........#...z.....,.............#',
+      '#....ooo..,,F.....z..#.........,.....v.....P.#',
+      '#.........,,..e......#..ooo....,....K.F......#',
+      '#.H.......,,.........#.........,..B........B.#',
+      '#~~~~~~~~~,,~~~~~~~~~~~~~~~~~~~,,~~~~~~~~~~~~#',
+      '#~~~~~~~~~,,~~~~~~~~~~~~~~~~~~~,,~~~~~~~~~~~~#',
+      '#.........,,...#...............,.............#',
+      '#.B.......,,...#.B.............,...###########',
+      '#.......oo,,...#..........v....,...#.........#',
+      '#...RR....,,...#,,,,,,,,,,,,,,,,,,,#.........#',
+      '#.........,,...#......~~~..........#.ooo...e.#',
+      '#............B.#.f....~~~.....e....G.........#',
+      '#.......F......#........r..........G.....*...#',
+      '#..1.2.........#....e.......RRR....#.........#',
+      '#............B.#...P......K......B.#...e..X..#',
+      '#..............#H..................#........H#',
+      '##############################################',
+    ],
+  },
+  {
+    id: 'lava2', world: 'lava', theme: 'lava', name: 'Höhle vom Robo-Rex', music: 'boss', boss: 'lavarex',
+    intro: '🦖 ⚔',
+    map: [
+      '############################',
+      '#~~~....................~~~#',
+      '#~~......................~~#',
+      '#..H.....v........v.....H..#',
+      '#..........................#',
+      '#.....RR............RR.....#',
+      '#..........................#',
+      '#.............M............#',
+      '#..........................#',
+      '#..........................#',
+      '#.....RR............RR.....#',
+      '#..o.....v........v.....o..#',
+      '#..........1..2............#',
+      '#~~......................~~#',
+      '#~~~....................~~~#',
+      '############################',
+    ],
+  },
 ];
-// Platzhalter für die nächsten Welten (Session 2-4): lava, eis, all
+// Platzhalter für die nächsten Welten (Session 3-4): eis, all

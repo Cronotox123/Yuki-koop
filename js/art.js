@@ -1,10 +1,10 @@
 // Alle Bilder werden mit Code gezeichnet (keine fremden Grafiken).
 'use strict';
 const HEROES = {
-  ritter: { name: 'Ritter',   atk: 'schwert', color: '#3d7bff', speed: 210, cd: 0.32 },
-  ninja:  { name: 'Ninja',    atk: 'schwert', color: '#e0315b', speed: 245, cd: 0.22 },
-  robo:   { name: 'Robo',     atk: 'laser',   color: '#9aa7b8', speed: 200, cd: 0.28 },
-  dino:   { name: 'Dino',     atk: 'feuer',   color: '#3fbf4a', speed: 215, cd: 0.36 },
+  rex:   { name: 'T-Rex',      kind: 'dino', atk: 'biss',    color: '#ff7a2f', speed: 225, cd: 0.30 },
+  dino:  { name: 'Feuer-Dino', kind: 'dino', atk: 'feuer',   color: '#3fbf4a', speed: 215, cd: 0.36 },
+  robo:  { name: 'Laser-Robo', kind: 'robo', atk: 'laser',   color: '#9aa7b8', speed: 205, cd: 0.28 },
+  mecha: { name: 'Schwert-Bot', kind: 'robo', atk: 'schwert', color: '#3d7bff', speed: 230, cd: 0.26 },
 };
 const HERO_KEYS = Object.keys(HEROES);
 
@@ -28,58 +28,68 @@ const Art = (() => {
   function shadow(c, x, y, w = 16) {
     c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x, y, w, w * 0.35, 0, 0, Math.PI * 2); c.fill();
   }
+  function poly(c, pts, fill, stroke, lw = 2) {
+    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+    if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+  }
 
-  // Held zeichnen: x,y = Füße. p: {hero, fx (-1/1), walk (Zeit), atkT (0..1 Angriff), inv (blinken), down}
+  // Held zeichnen: x,y = Füße. p: {hero, fx (-1/1), moving, atkT (0..1 Angriff), inv (blinken), down}
   function hero(c, x, y, p, t) {
-    const h = HEROES[p.hero] || HEROES.ritter;
     if (p.down) { bubble(c, x, y - 24, p, t); return; }
     if (p.inv > 0 && Math.floor(t * 20) % 2 === 0) c.globalAlpha = 0.45;
     const bob = p.moving ? Math.abs(Math.sin(t * 14)) * 3 : Math.sin(t * 3) * 1;
     const leg = p.moving ? Math.sin(t * 14) * 4 : 0;
-    const fx = p.fx || 1;
-    shadow(c, x, y);
-    c.save(); c.translate(x, y - bob); c.scale(fx, 1);
-    if (p.hero === 'dino') drawDino(c, p, t, leg); else if (p.hero === 'robo') drawRobo(c, p, t, leg);
-    else drawHuman(c, p, t, leg, p.hero === 'ninja');
+    shadow(c, x, y, p.hero === 'rex' ? 20 : 16);
+    c.save(); c.translate(x, y - bob); c.scale(p.fx || 1, 1);
+    drawBody(c, p, t, leg);
     c.restore();
     c.globalAlpha = 1;
   }
-  function weaponSwing(c, p, len, color) {
-    // Schwert: dreht sich beim Angriff im Bogen
-    const a = p.atkT > 0 ? (-1.4 + (1 - p.atkT) * 2.8) : -0.6;
-    c.save(); c.translate(8, -22); c.rotate(a);
-    rrect(c, -2, -3, 8, 6, 2, '#7a4b1c');
-    rrect(c, 5, -2.5, len, 5, 2, color, '#555', 1);
+  function drawBody(c, p, t, leg) {
+    if (p.hero === 'dino') drawDino(c, p, t, leg); else if (p.hero === 'robo') drawRobo(c, p, t, leg);
+    else if (p.hero === 'rex') drawRex(c, p, t, leg); else drawMecha(c, p, t, leg);
+  }
+  function swingArc(c, p, cx, cy, r, col) {
+    if (p.atkT > 0.15) { c.strokeStyle = col.replace('A', p.atkT * 0.9); c.lineWidth = 6; c.beginPath(); c.arc(cx, cy, r, -1.4, -1.4 + (1 - p.atkT) * 2.8); c.stroke(); }
+  }
+  // Schwert-Bot: blauer Roboter mit Energie-Schwert
+  function drawMecha(c, p, t, leg) {
+    rrect(c, -10, -14, 8, 14 + leg * 0.5, 3, '#2a3a66');
+    rrect(c, 2, -14, 8, 14 - leg * 0.5, 3, '#2a3a66');
+    rrect(c, -13, -34, 26, 23, 7, '#3d7bff', '#0d1d4a', 2);
+    circle(c, 0, -23, 5, '#ffd23f', '#a67c00', 1.5);
+    rrect(c, -12, -58, 24, 22, 8, '#5a95ff', '#0d1d4a', 2);
+    rrect(c, -8, -52, 20, 9, 4, '#0b1430');
+    rrect(c, 2 + Math.sin(t * 2) * 2, -50, 8, 5, 2, '#4ff');
+    c.fillStyle = '#ffd23f'; poly(c, [[-4, -58], [0, -68], [4, -58]], '#ffd23f');
+    // Energie-Schwert
+    const a = p.atkT > 0 ? (-1.4 + (1 - p.atkT) * 2.8) : -0.7;
+    c.save(); c.translate(9, -24); c.rotate(a);
+    rrect(c, -2, -3, 9, 6, 2, '#333');
+    c.shadowColor = '#4ff'; c.shadowBlur = 12; rrect(c, 6, -3, 28, 6, 3, '#9ff', '#4ff', 1.5); c.shadowBlur = 0;
     c.restore();
-    if (p.atkT > 0.2) {
-      c.strokeStyle = 'rgba(255,255,255,' + (p.atkT * 0.8) + ')'; c.lineWidth = 5;
-      c.beginPath(); c.arc(8, -22, len + 6, -1.4, -1.4 + (1 - p.atkT) * 2.8); c.stroke();
-    }
+    swingArc(c, p, 9, -24, 38, 'rgba(120,255,255,A)');
   }
-  function drawHuman(c, p, t, leg, ninja) {
-    const col = ninja ? '#24242e' : HEROES.ritter.color;
-    // Beine
-    rrect(c, -9, -14 + 0, 7, 14 + leg * 0.5, 3, ninja ? '#1a1a22' : '#5b6270');
-    rrect(c, 2, -14, 7, 14 - leg * 0.5, 3, ninja ? '#1a1a22' : '#5b6270');
-    // Körper
-    rrect(c, -12, -32, 24, 21, 7, col, '#000', 1.5);
-    if (!ninja) { rrect(c, -4, -30, 8, 17, 2, '#ffd23f'); }
-    else { rrect(c, -12, -18, 24, 4, 2, '#e0315b'); }
-    // Kopf
-    if (ninja) {
-      circle(c, 0, -42, 13, '#24242e', '#000', 1.5);
-      rrect(c, -10, -47, 20, 9, 4, '#f5c9a0');
-      eyes(c, 2, -43, 1, 2.2, 4.5, 1);
-      rrect(c, -14, -54, 28, 5, 2, '#e0315b');
-      c.fillStyle = '#e0315b'; c.beginPath(); c.moveTo(-13, -52); c.lineTo(-24, -48 + Math.sin(t * 10) * 3); c.lineTo(-22, -54 + Math.sin(t * 10) * 3); c.fill();
-    } else {
-      circle(c, 0, -42, 13, '#c9d3e0', '#000', 1.5);
-      rrect(c, -7, -46, 16, 10, 3, '#f5c9a0');
-      eyes(c, 2, -42, 1, 2.2, 4.5, 1);
-      c.fillStyle = '#ff4040'; c.beginPath(); c.moveTo(-2, -55); c.quadraticCurveTo(-18, -66, -16, -50); c.quadraticCurveTo(-8, -56, -2, -55); c.fill();
-    }
-    weaponSwing(c, p, ninja ? 22 : 26, ninja ? '#d8e4ff' : '#e8eef8');
+  // T-Rex: orange, großer Kopf, kleine Ärmchen, beißt
+  function drawRex(c, p, t, leg) {
+    poly(c, [[-10, -20], [-34, -12 + Math.sin(t * 6) * 3], [-10, -8]], '#e8661f');
+    rrect(c, -10, -14, 9, 14 + leg * 0.5, 4, '#d4581a');
+    rrect(c, 3, -14, 9, 14 - leg * 0.5, 4, '#d4581a');
+    c.fillStyle = '#ff7a2f'; c.beginPath(); c.ellipse(0, -24, 15, 14, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffd9a8'; c.beginPath(); c.ellipse(5, -21, 8, 9, 0, 0, Math.PI * 2); c.fill();
+    rrect(c, 10, -28, 7, 4, 2, '#e8661f'); // Ärmchen
+    // Kopf mit Maul (öffnet beim Beißen)
+    const open = p.atkT > 0 ? Math.sin(p.atkT * Math.PI) * 12 : 2;
+    c.save(); c.translate(6, -44);
+    rrect(c, -10, -12, 28, 16, 7, '#ff7a2f', '#a8400f', 1.5);
+    c.save(); c.translate(0, 4); c.rotate(open * 0.03); rrect(c, -6, 0 + open * 0.3, 24, 8, 4, '#ff8f4d', '#a8400f', 1.5); c.restore();
+    c.fillStyle = '#fff'; for (let i = 0; i < 4; i++) poly(c, [[2 + i * 5, 4], [4.5 + i * 5, 8], [7 + i * 5, 4]], '#fff');
+    eyes(c, 5, -6, 1, 2.6, 4, 1);
+    c.strokeStyle = '#7a2a00'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(1, -12); c.lineTo(8, -9); c.stroke();
+    c.restore();
+    if (p.atkT > 0.2) { c.strokeStyle = 'rgba(255,255,255,' + p.atkT + ')'; c.lineWidth = 4; for (const s of [-1, 1]) { c.beginPath(); c.arc(30, -40, 16, s * 0.4 - 0.6, s * 0.4 + 0.6); c.stroke(); } }
   }
+  // Laser-Robo: grau, Antenne, Blaster-Arm
   function drawRobo(c, p, t, leg) {
     rrect(c, -9, -12, 7, 12 + leg * 0.4, 2, '#6c7686');
     rrect(c, 2, -12, 7, 12 - leg * 0.4, 2, '#6c7686');
@@ -87,99 +97,132 @@ const Art = (() => {
     circle(c, 0, -21, 4, Math.sin(t * 5) > 0 ? '#3cf' : '#1a8', null);
     rrect(c, -12, -54, 24, 20, 6, '#b7c2d2', '#000', 1.5);
     rrect(c, -9, -49, 18, 10, 4, '#123');
-    rrect(c, -6 + 2, -46, 4, 4, 1, '#4ff'); rrect(c, 3 + 2, -46, 4, 4, 1, '#4ff');
+    rrect(c, -4, -46, 4, 4, 1, '#4ff'); rrect(c, 5, -46, 4, 4, 1, '#4ff');
     c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -54); c.lineTo(0, -61); c.stroke();
     circle(c, 0, -62, 3, Math.sin(t * 8) > 0 ? '#f44' : '#fa0');
-    // Blaster-Arm
     const kick = p.atkT > 0 ? -p.atkT * 5 : 0;
     rrect(c, 4 + kick, -27, 20, 8, 3, '#556', '#000', 1);
     rrect(c, 20 + kick, -26, 5, 6, 1, '#f6d743');
   }
+  // Feuer-Dino: grün mit orangen Zacken, spuckt Feuer
   function drawDino(c, p, t, leg) {
-    // Schwanz
     c.fillStyle = '#2f9e3a'; c.beginPath(); c.moveTo(-10, -18); c.quadraticCurveTo(-28, -16 + Math.sin(t * 6) * 3, -32, -6); c.quadraticCurveTo(-20, -10, -6, -8); c.fill();
     rrect(c, -10, -12, 8, 12 + leg * 0.4, 3, '#2f9e3a');
     rrect(c, 3, -12, 8, 12 - leg * 0.4, 3, '#2f9e3a');
     c.fillStyle = '#3fbf4a'; c.beginPath(); c.ellipse(0, -22, 14, 13, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#c8f0a0'; c.beginPath(); c.ellipse(4, -19, 8, 9, 0, 0, Math.PI * 2); c.fill();
-    // Kopf
     c.fillStyle = '#3fbf4a'; c.beginPath(); c.ellipse(6, -42, 15, 12, 0, 0, Math.PI * 2); c.fill();
     c.strokeStyle = '#1d6e26'; c.lineWidth = 1.5; c.stroke();
-    // Zacken
     c.fillStyle = '#ffb02e';
     for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-6 - i * 5, -50 + i * 8); c.lineTo(-12 - i * 5, -56 + i * 8); c.lineTo(-2 - i * 5, -54 + i * 8); c.fill(); }
     eyes(c, 8, -46, 1, 2.5, 5, 1);
     const open = p.atkT > 0 ? 5 : 1;
-    c.fillStyle = '#7a1f1f'; rrect(c, 10, -38, 12, open, 2, '#7a1f1f');
+    rrect(c, 10, -38, 12, open, 2, '#7a1f1f');
   }
   // Hilfe-Blase, wenn ein Held umgefallen ist
   function bubble(c, x, y, p, t) {
     const r = 26 + Math.sin(t * 4) * 2;
     c.save(); c.translate(x, y + Math.sin(t * 2) * 5);
     circle(c, 0, 0, r, 'rgba(150,220,255,0.35)', 'rgba(255,255,255,0.9)', 3);
-    c.globalAlpha = 0.8; c.scale(0.6, 0.6);
-    const q = Object.assign({}, p, { down: false, moving: false, atkT: 0, inv: 0, fx: 1 });
-    if (q.hero === 'dino') drawDino(c, q, t, 0); else if (q.hero === 'robo') drawRobo(c, q, t, 0); else drawHuman(c, q, t, 0, q.hero === 'ninja');
+    c.globalAlpha = 0.8; c.translate(0, 18); c.scale(0.55, 0.55);
+    drawBody(c, Object.assign({}, p, { down: false, moving: false, atkT: 0, inv: 0, fx: 1 }), t, 0);
     c.restore(); c.globalAlpha = 1;
-    // Rettungs-Ring
     if (p.rv > 0) { c.strokeStyle = '#7f7'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + p.rv * Math.PI * 2); c.stroke(); }
     heartShape(c, x, y - r - 18 + Math.sin(t * 6) * 3, 12, Math.floor(t * 4) % 2 ? '#ff3d6e' : '#fff', '#333');
   }
 
-  // ---- Gegner ----
+  // ---- Gegner: die bösen Roboter ----
   function enemy(c, e, t) {
     if (e.hurt > 0 && Math.floor(t * 25) % 2) c.globalAlpha = 0.5;
     const fn = ENEMY_DRAW[e.type]; if (fn) fn(c, e, t);
     c.globalAlpha = 1;
   }
   const ENEMY_DRAW = {
-    schleimi(c, e, t) {
-      const sq = Math.sin(t * 8 + e.id) * 3;
-      shadow(c, e.x, e.y, 16);
-      c.fillStyle = '#9b5de5'; c.beginPath(); c.ellipse(e.x, e.y - 12 - sq / 2, 18 + sq, 14 - sq, 0, Math.PI, 0); c.lineTo(e.x + 18 + sq, e.y); c.lineTo(e.x - 18 - sq, e.y); c.fill();
-      c.fillStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.ellipse(e.x - 7, e.y - 18, 4, 3, -0.5, 0, Math.PI * 2); c.fill();
-      eyes(c, e.x, e.y - 12, e.fx || 0, 2.5, 6, 2);
+    // kleiner rostiger Roboter auf einem Rad
+    schrottbot(c, e, t) {
+      const wob = Math.sin(t * 10 + e.id) * 2;
+      shadow(c, e.x, e.y, 15);
+      circle(c, e.x, e.y - 7, 7, '#333', '#111');
+      circle(c, e.x, e.y - 7, 2.5, '#888');
+      rrect(c, e.x - 15, e.y - 34 + wob, 30, 26, 8, '#c07a3a', '#5a3210', 2);
+      circle(c, e.x - 9, e.y - 14 + wob, 2, '#7a4a20'); circle(c, e.x + 10, e.y - 29 + wob, 2, '#7a4a20');
+      rrect(c, e.x - 10, e.y - 29 + wob, 20, 10, 4, '#222');
+      circle(c, e.x + (e.fx || 0) * 3, e.y - 24 + wob, 4, Math.floor(t * 3 + e.id) % 4 ? '#f33' : '#f99');
+      c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(e.x, e.y - 34 + wob); c.lineTo(e.x + 4, e.y - 44 + wob); c.stroke();
+      circle(c, e.x + 4, e.y - 45 + wob, 3, '#f33');
     },
-    flatterling(c, e, t) {
-      const fy = e.y - 30 + Math.sin(t * 5 + e.id) * 6, w = Math.sin(t * 25) * 10;
+    // Propeller-Drohne mit rotem Auge
+    drohne(c, e, t) {
+      const fy = e.y - 32 + Math.sin(t * 5 + e.id) * 6;
       shadow(c, e.x, e.y, 10);
-      c.fillStyle = '#5a3d7a';
-      c.beginPath(); c.moveTo(e.x - 6, fy); c.lineTo(e.x - 26, fy - 8 + w); c.lineTo(e.x - 18, fy + 6); c.fill();
-      c.beginPath(); c.moveTo(e.x + 6, fy); c.lineTo(e.x + 26, fy - 8 + w); c.lineTo(e.x + 18, fy + 6); c.fill();
-      circle(c, e.x, fy, 11, '#6d4a91', '#000', 1);
-      c.fillStyle = '#ff5'; circle(c, e.x - 4, fy - 2, 2.5, '#ff5'); circle(c, e.x + 4, fy - 2, 2.5, '#ff5');
+      c.strokeStyle = '#444'; c.lineWidth = 3;
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(e.x + s * 8, fy - 4); c.lineTo(e.x + s * 18, fy - 12); c.stroke();
+        const w = Math.abs(Math.sin(t * 40 + s)) * 14; c.fillStyle = 'rgba(200,200,200,0.7)'; c.beginPath(); c.ellipse(e.x + s * 18, fy - 13, w, 3, 0, 0, Math.PI * 2); c.fill(); }
+      circle(c, e.x, fy, 12, '#5d6673', '#222');
+      circle(c, e.x, fy, 6, '#111'); circle(c, e.x, fy, 3.5, '#f33');
     },
-    panzerkaefer(c, e, t) {
-      shadow(c, e.x, e.y, 20);
-      const lg = Math.sin(t * (e.state === 'charge' ? 30 : 10)) * 3;
-      c.strokeStyle = '#222'; c.lineWidth = 3;
-      for (const s of [-1, 1]) for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(e.x + i * 8, e.y - 10); c.lineTo(e.x + i * 9 + lg * s, e.y - 10 + s * 14); c.stroke(); }
-      c.fillStyle = e.state === 'charge' ? '#d33' : '#2a6f97'; c.beginPath(); c.ellipse(e.x, e.y - 12, 20, 14, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = '#123'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(e.x, e.y - 26); c.lineTo(e.x, e.y + 2); c.stroke();
-      const hx = e.x + (e.fx || 1) * 18;
-      circle(c, hx, e.y - 12, 8, '#123');
-      circle(c, hx + (e.fx || 1) * 3, e.y - 15, 2.5, '#fff');
-      if (e.state === 'aim') { c.fillStyle = '#ff0'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('!', e.x, e.y - 34); }
+    // Panzer-Roboter mit Ketten, rammt
+    panzerbot(c, e, t) {
+      shadow(c, e.x, e.y, 22);
+      const ch = e.state === 'charge';
+      rrect(c, e.x - 22, e.y - 14, 44, 13, 6, '#333', '#111');
+      for (let i = 0; i < 5; i++) circle(c, e.x - 16 + i * 8, e.y - 7, 3, '#777');
+      rrect(c, e.x - 18, e.y - 36, 36, 24, 6, ch ? '#d33' : '#4a6b3a', '#1a2a10', 2);
+      const fx = e.fx || 1;
+      rrect(c, e.x + (fx > 0 ? 8 : -26), e.y - 30, 18, 8, 3, '#2a2a2a');
+      rrect(c, e.x - 8, e.y - 33, 14, 7, 3, '#111'); circle(c, e.x - 1 + fx * 2, e.y - 29.5, 2.5, '#f33');
+      if (e.state === 'aim') { c.fillStyle = '#ff0'; c.font = 'bold 28px sans-serif'; c.textAlign = 'center'; c.fillText('!', e.x, e.y - 44); }
     },
-    schleimkoenig(c, e, t) {
-      const s = e.size || 1;
-      const sq = e.state === 'jump' ? -6 : Math.sin(t * 4) * 5;
-      const hgt = e.z || 0;
-      shadow(c, e.x, e.y, 60 * s);
-      const y = e.y - hgt;
-      c.fillStyle = e.rage ? '#d0388f' : '#7b3fe4';
-      c.beginPath(); c.ellipse(e.x, y - 45 * s - sq, (62 + sq) * s, (48 - sq) * s, 0, Math.PI, 0); c.lineTo(e.x + (62 + sq) * s, y); c.lineTo(e.x - (62 + sq) * s, y); c.fill();
-      c.strokeStyle = '#3a1a70'; c.lineWidth = 3; c.stroke();
-      c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.ellipse(e.x - 25 * s, y - 70 * s, 12 * s, 8 * s, -0.5, 0, Math.PI * 2); c.fill();
+    // Kanonen-Turm, schießt rote Energiekugeln
+    kanone(c, e, t) {
+      shadow(c, e.x, e.y, 18);
+      rrect(c, e.x - 18, e.y - 14, 36, 14, 4, '#444', '#111');
+      circle(c, e.x, e.y - 26, 15, '#6b6f7a', '#111');
+      c.save(); c.translate(e.x, e.y - 26); c.rotate(e.fx < 0 ? Math.PI : 0); rrect(c, 4, -5, 20, 10, 3, '#333', '#111'); c.restore();
+      const glow = e.state === 'spit';
+      circle(c, e.x, e.y - 28, 5, glow ? '#ff0' : '#f33');
+    },
+    // Boss 1: Robo-König (springt und ruft Schrott-Bots)
+    megabot(c, e, t) {
+      const hgt = e.z || 0, y = e.y - hgt;
+      shadow(c, e.x, e.y, 64);
+      const red = e.rage;
+      // Beine / Federn
+      c.strokeStyle = '#555'; c.lineWidth = 6;
+      for (const s of [-1, 1]) { c.beginPath(); for (let i = 0; i < 5; i++) c.lineTo(e.x + s * 30 + (i % 2 ? 8 : -8), y - i * 5); c.stroke(); }
+      rrect(c, e.x - 62, y - 120, 124, 100, 22, red ? '#b0364a' : '#7d8796', '#2a2f38', 4);
+      rrect(c, e.x - 48, y - 104, 96, 44, 14, '#16202e');
+      const fx = (e.fx || 0) * 6;
+      for (const s of [-1, 1]) { rrect(c, e.x + s * 22 - 11 + fx, y - 94, 22, 16, 5, red ? '#ff3d3d' : '#ffd23f'); }
+      c.strokeStyle = '#111'; c.lineWidth = 5; c.beginPath(); c.moveTo(e.x - 40, y - 108); c.lineTo(e.x - 12, y - 100); c.moveTo(e.x + 40, y - 108); c.lineTo(e.x + 12, y - 100); c.stroke();
+      for (let i = 0; i < 5; i++) rrect(c, e.x - 30 + i * 13, y - 50, 9, e.state === 'roar' ? 14 : 8, 2, '#ddd', '#444', 1);
       // Krone
-      c.fillStyle = '#ffd23f'; c.strokeStyle = '#a67c00'; c.lineWidth = 2;
-      const cy = y - 92 * s - sq;
-      c.beginPath(); c.moveTo(e.x - 28 * s, cy + 14); c.lineTo(e.x - 28 * s, cy - 8); c.lineTo(e.x - 14 * s, cy + 4); c.lineTo(e.x, cy - 14); c.lineTo(e.x + 14 * s, cy + 4); c.lineTo(e.x + 28 * s, cy - 8); c.lineTo(e.x + 28 * s, cy + 14); c.closePath(); c.fill(); c.stroke();
-      circle(c, e.x, cy + 4, 4, '#e33');
-      eyes(c, e.x, y - 50 * s, e.fx || 0, 7, 18, 3);
-      c.strokeStyle = '#111'; c.lineWidth = 4; // böse Augenbrauen
-      c.beginPath(); c.moveTo(e.x - 30, y - 66 * s); c.lineTo(e.x - 10, y - 60 * s); c.moveTo(e.x + 30, y - 66 * s); c.lineTo(e.x + 10, y - 60 * s); c.stroke();
-      c.fillStyle = '#300'; c.beginPath(); c.ellipse(e.x, y - 28 * s, 16, e.state === 'roar' ? 10 : 4, 0, 0, Math.PI * 2); c.fill();
+      const cy = y - 128;
+      poly(c, [[e.x - 32, cy + 10], [e.x - 32, cy - 12], [e.x - 16, cy + 2], [e.x, cy - 18], [e.x + 16, cy + 2], [e.x + 32, cy - 12], [e.x + 32, cy + 10]], '#ffd23f', '#a67c00');
+      circle(c, e.x, cy + 2, 4, '#e33');
+    },
+    // Boss 2: Robo-Rex (Roboter-Dino aus Metall)
+    lavarex(c, e, t) {
+      const fx = e.fx || 1, step = Math.sin(t * 6) * 5;
+      shadow(c, e.x, e.y, 60);
+      c.save(); c.translate(e.x, e.y); c.scale(fx, 1);
+      poly(c, [[-30, -60], [-95, -40 + step * 0.5], [-30, -30]], '#5b636e', '#22272e');
+      rrect(c, -28, -36, 20, 36 + step * 0.3, 6, '#4a515b', '#22272e'); rrect(c, 8, -36, 20, 36 - step * 0.3, 6, '#4a515b', '#22272e');
+      c.fillStyle = '#6b7480'; c.beginPath(); c.ellipse(0, -70, 48, 40, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#22272e'; c.lineWidth = 3; c.stroke();
+      // Lava-Kern
+      const glow = e.state === 'charge' ? 1 : 0.5 + Math.sin(t * 4) * 0.2;
+      circle(c, 0, -70, 16, `rgba(255,${120 + glow * 80},20,${0.6 + glow * 0.4})`, '#300', 2);
+      rrect(c, 30, -82, 16, 8, 3, '#5b636e');
+      // Kopf
+      c.save(); c.translate(42, -112);
+      const open = e.state === 'charge' ? 14 : 4;
+      rrect(c, -22, -20, 62, 30, 10, '#7d8796', '#22272e', 3);
+      rrect(c, -14, 8 + open * 0.4, 52, 12, 5, '#6b7480', '#22272e', 2);
+      for (let i = 0; i < 6; i++) poly(c, [[-6 + i * 8, 10], [-2 + i * 8, 16], [2 + i * 8, 10]], '#ddd');
+      rrect(c, 4, -14, 14, 9, 3, '#111'); rrect(c, 7, -12, 9, 5, 2, e.rage ? '#ff3d3d' : '#ffd23f');
+      poly(c, [[-18, -20], [-10, -34], [-2, -20]], '#e8661f'); poly(c, [[-4, -20], [4, -32], [12, -20]], '#e8661f');
+      c.restore();
+      c.restore();
     },
   };
 
@@ -214,20 +257,22 @@ const Art = (() => {
   // ---- Feste Kacheln (werden einmal vorgezeichnet) ----
   const THEMES = {
     wald: { floor: ['#6cc24a', '#65b845'], path: '#d9b779', wall: 'tree', rock: '#8a8f99', water: '#3aa0e8' },
-    boss: { floor: ['#5a4a6a', '#54445f'], path: '#7a6a8a', wall: 'cave', rock: '#3c3048', water: '#3aa0e8' },
+    boss: { floor: ['#4a5260', '#454c59'], path: '#5e6676', wall: 'metal', rock: '#2f343d', water: '#3aa0e8' },
+    lava: { floor: ['#5b4636', '#54402f'], path: '#7a5a3a', wall: 'volcano', rock: '#4a3a35', water: '#ff6a1a', lava: true },
   };
   function prerender(level, grid, W, H) {
     const cv = document.createElement('canvas'); cv.width = W * TILE; cv.height = H * TILE;
     const c = cv.getContext('2d');
-    const th = THEMES[level.boss ? 'boss' : level.world] || THEMES.wald;
+    const th = THEMES[level.theme || (level.boss ? 'boss' : level.world)] || THEMES.wald;
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = grid[y][x], px = x * TILE, py = y * TILE;
       c.fillStyle = th.floor[(x + y) % 2]; c.fillRect(px, py, TILE, TILE);
       if (ch === ',') { c.fillStyle = th.path; c.fillRect(px, py, TILE, TILE); c.fillStyle = 'rgba(0,0,0,0.06)'; circle(c, px + 12 + rnd() * 24, py + 12 + rnd() * 24, 3, 'rgba(120,90,40,0.35)'); }
       if (ch === '^') for (let i = 0; i < 3; i++) { const fx = px + 8 + rnd() * 32, fy = py + 8 + rnd() * 32; circle(c, fx, fy, 4, ['#ff6fa8', '#ffe14d', '#fff'][i]); circle(c, fx, fy, 1.5, '#f90'); }
-      if ((ch === '.' || ch === '1' || ch === '2') && rnd() < 0.25) { c.strokeStyle = 'rgba(0,80,0,0.35)'; c.lineWidth = 2; const gx = px + rnd() * 40, gy = py + 10 + rnd() * 30; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx - 3, gy - 7); c.moveTo(gx + 4, gy); c.lineTo(gx + 5, gy - 8); c.stroke(); }
-      if (ch === '~') { c.fillStyle = th.water; c.fillRect(px, py, TILE, TILE); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 8, py + 18); c.quadraticCurveTo(px + 16, py + 12, px + 24, py + 18); c.moveTo(px + 22, py + 34); c.quadraticCurveTo(px + 30, py + 28, px + 38, py + 34); c.stroke(); }
+      if ((ch === '.' || ch === '1' || ch === '2') && rnd() < 0.25 && th.wall === 'tree') { c.strokeStyle = 'rgba(0,80,0,0.35)'; c.lineWidth = 2; const gx = px + rnd() * 40, gy = py + 10 + rnd() * 30; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx - 3, gy - 7); c.moveTo(gx + 4, gy); c.lineTo(gx + 5, gy - 8); c.stroke(); }
+      if (ch === '~' && th.lava) { c.fillStyle = '#e84a10'; c.fillRect(px, py, TILE, TILE); for (let i = 0; i < 3; i++) circle(c, px + 8 + rnd() * 32, py + 8 + rnd() * 32, 4 + rnd() * 5, ['#ffb02e', '#ffd23f', '#ff7a1a'][i]); }
+      else if (ch === '~') { c.fillStyle = th.water; c.fillRect(px, py, TILE, TILE); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 8, py + 18); c.quadraticCurveTo(px + 16, py + 12, px + 24, py + 18); c.moveTo(px + 22, py + 34); c.quadraticCurveTo(px + 30, py + 28, px + 38, py + 34); c.stroke(); }
     }
     // Wände in zweitem Durchgang (damit sie überlappen dürfen)
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -236,14 +281,20 @@ const Art = (() => {
         if (th.wall === 'tree') {
           c.fillStyle = '#2d6a2a'; c.fillRect(px, py, TILE, TILE);
           circle(c, px + 24, py + 22, 24, '#2f8a34'); circle(c, px + 14 + rnd() * 6, py + 16, 12, '#3fa344'); circle(c, px + 30, py + 12 + rnd() * 6, 9, '#4fb854');
-        } else { rrect(c, px, py, TILE, TILE, 4, '#2a2233'); circle(c, px + 14 + rnd() * 20, py + 14 + rnd() * 20, 8, '#3a3045'); }
+        } else if (th.wall === 'volcano') { rrect(c, px, py, TILE, TILE, 6, '#3a2a24'); poly(c, [[px + 6, py + 40], [px + 18 + rnd() * 10, py + 8], [px + 40, py + 40]], '#4d3a30'); if (rnd() < 0.3) { c.strokeStyle = '#ff7a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 10, py + 30); c.lineTo(px + 22, py + 22); c.lineTo(px + 30, py + 34); c.stroke(); } }
+        else { rrect(c, px, py, TILE, TILE, 3, '#2a2f38'); rrect(c, px + 4, py + 4, TILE - 8, TILE - 8, 3, '#353b46'); for (const [a, b2] of [[8, 8], [40, 8], [8, 40], [40, 40]]) circle(c, px + a, py + b2, 2.5, '#59606d'); if (rnd() < 0.15) { c.fillStyle = '#ffd23f'; for (let i = 0; i < 4; i++) poly(c, [[px + 4 + i * 10, py + 20], [px + 9 + i * 10, py + 20], [px + 4 + i * 10, py + 28], [px - 1 + i * 10, py + 28]], i % 2 ? '#222' : '#ffd23f'); } }
       }
       if (ch === 'R') { rrect(c, px + 2, py + 4, TILE - 4, TILE - 6, 12, th.rock, 'rgba(0,0,0,0.4)'); circle(c, px + 16, py + 16, 6, 'rgba(255,255,255,0.18)'); }
     }
     return cv;
   }
   // Dynamische Kacheln: Busch, Tor, Schalter, Käfig, Fahne, Portal
-  function bush(c, x, y) { circle(c, x + 24, y + 28, 19, '#2e9b3c', '#1d6e26'); circle(c, x + 16, y + 22, 9, '#47c057'); circle(c, x + 33, y + 24, 6, '#47c057'); circle(c, x + 18, y + 34, 3, '#e33'); circle(c, x + 30, y + 36, 3, '#e33'); }
+  function bush(c, x, y) {
+    // Urzeit-Farn
+    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; c.save(); c.translate(x + 24, y + 42); c.rotate(a + Math.PI / 2);
+      c.fillStyle = i % 2 ? '#2e9b3c' : '#3fb04d'; c.beginPath(); c.ellipse(0, -18, 7, 20, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#1d6e26'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -34); c.stroke(); c.restore(); }
+    circle(c, x + 20, y + 36, 3, '#e33'); circle(c, x + 29, y + 38, 3, '#e33');
+  }
   function gate(c, x, y, open, t) {
     if (open) { rrect(c, x + 2, y + 40, TILE - 4, 6, 2, '#6b4a2b'); return; }
     rrect(c, x + 2, y, TILE - 4, TILE, 4, '#8b5a2b', '#3e2510');
@@ -257,16 +308,35 @@ const Art = (() => {
     if (!pressed) { c.fillStyle = 'rgba(255,255,255,' + (0.3 + Math.sin(t * 5) * 0.3) + ')'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.fillText('▼', x + 24, y - 4 + Math.sin(t * 5) * 3); }
   }
   function cage(c, x, y, hp, t, animal) {
-    // Tierbaby
-    const ax = x + 24, ay = y + 32;
-    if (animal === 'fuchs') { circle(c, ax, ay - 8, 10, '#f08a2c'); c.fillStyle = '#f08a2c'; c.beginPath(); c.moveTo(ax - 9, ay - 14); c.lineTo(ax - 6, ay - 24); c.lineTo(ax - 2, ay - 16); c.moveTo(ax + 9, ay - 14); c.lineTo(ax + 6, ay - 24); c.lineTo(ax + 2, ay - 16); c.fill(); }
-    else { circle(c, ax, ay - 8, 10, '#f4f0e8'); c.fillStyle = '#f4f0e8'; rrect(c, ax - 7, ay - 30, 5, 16, 3, '#f4f0e8'); rrect(c, ax + 2, ay - 30, 5, 16, 3, '#f4f0e8'); }
-    circle(c, ax - 3, ay - 10, 1.8, '#111'); circle(c, ax + 3, ay - 10, 1.8, '#111');
+    // Dino-Baby
+    const ax = x + 24, ay = y + 32, hop = Math.abs(Math.sin(t * 5 + x)) * 2;
+    if (animal === 'trici') { circle(c, ax, ay - 8 - hop, 10, '#6fa8ff'); poly(c, [[ax - 12, ay - 14 - hop], [ax, ay - 26 - hop], [ax + 12, ay - 14 - hop]], '#4a7fd9'); poly(c, [[ax - 2, ay - 16 - hop], [ax, ay - 24 - hop], [ax + 2, ay - 16 - hop]], '#fff'); }
+    else { circle(c, ax, ay - 8 - hop, 10, '#7ad36b'); poly(c, [[ax - 8, ay - 16 - hop], [ax - 4, ay - 22 - hop], [ax, ay - 17 - hop], [ax + 4, ay - 22 - hop], [ax + 8, ay - 16 - hop]], '#ffb02e'); }
+    const hop2 = hop;
+    circle(c, ax - 3, ay - 10 - hop2, 1.8, '#111'); circle(c, ax + 3, ay - 10 - hop2, 1.8, '#111');
     if (Math.floor(t * 2 + x) % 3 === 0) { circle(c, x + 40, y - 10, 11, '#fff', '#333', 1.5); heartShape(c, x + 40, y - 11, 6, '#ff3d6e'); }
     rrect(c, x + 3, y + 2, TILE - 6, 6, 2, '#666');
     rrect(c, x + 3, y + TILE - 6, TILE - 6, 5, 2, '#666');
     c.strokeStyle = hp >= 3 ? '#888' : hp === 2 ? '#a87' : '#c65'; c.lineWidth = 4;
     for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x + 6 + i * 9, y + 6); c.lineTo(x + 6 + i * 9 + (3 - hp) * (i % 2 ? 2 : -2), y + TILE - 4); c.stroke(); }
+  }
+  function rock(c, x, y, t) {
+    shadow(c, x + 24, y + 44, 24);
+    c.fillStyle = '#8a8f99'; c.beginPath(); c.ellipse(x + 24, y + 24, 25, 23, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#3a3f48'; c.lineWidth = 3; c.stroke();
+    circle(c, x + 15, y + 14, 6, 'rgba(255,255,255,0.25)');
+    // Zeichen: zwei Hände = zu zweit schieben
+    for (const s2 of [-1, 1]) { rrect(c, x + 24 + s2 * 9 - 5, y + 22, 10, 12, 4, '#ffd9a8', '#7a5a3a', 1.5); }
+  }
+  function vent(c, x, y, warn, fire, t) {
+    rrect(c, x + 6, y + 6, TILE - 12, TILE - 12, 6, '#2a2a2a', '#111');
+    c.strokeStyle = warn || fire ? '#ff7a1a' : '#555'; c.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x + 13, y + 15 + i * 9); c.lineTo(x + 35, y + 15 + i * 9); c.stroke(); }
+    if (warn) for (let i = 0; i < 3; i++) circle(c, x + 14 + i * 10, y + 10 - ((t * 40 + i * 13) % 30), 5, 'rgba(120,120,120,0.6)');
+  }
+  function flame(c, x, y, t) {
+    const f = Math.sin(t * 30) * 4;
+    c.fillStyle = 'rgba(255,90,20,0.9)'; c.beginPath(); c.ellipse(x + 24, y + 8, 18 + f * 0.5, 40 + f, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,210,63,0.95)'; c.beginPath(); c.ellipse(x + 24, y + 16, 9, 24 + f, 0, 0, Math.PI * 2); c.fill();
   }
   function flag(c, x, y, on, t) {
     rrect(c, x + 20, y + 4, 5, 42, 2, '#ccc');
@@ -298,6 +368,10 @@ const Art = (() => {
     } else if (kind === 'help') {
       circle(c, -12, -8, 18, 'rgba(150,220,255,0.6)', '#7cf', 2); head(-12, 4, 0.36);
       heartShape(c, 22, -10, 11 + Math.sin(t * 8) * 2, '#ff3d6e', '#fff');
+    } else if (kind === 'push') {
+      c.fillStyle = '#8a8f99'; c.beginPath(); c.ellipse(16, -8, 16, 15, 0, 0, Math.PI * 2); c.fill();
+      head(-14, 6, 0.32); c.save(); c.translate(-30, 6); c.scale(0.32, 0.32); hero(c, 0, 0, { hero: 'mecha', fx: 1, moving: true, atkT: 0, inv: 0 }, t); c.restore();
+      c.fillStyle = '#e33'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.fillText('➜', -2, -22);
     } else if (kind === 'team') {
       rrect(c, -36, -24, 30, 30, 6, '#eee', '#333', 2);
       c.fillStyle = '#222'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('E', -21, -2);
@@ -305,5 +379,5 @@ const Art = (() => {
     }
     c.restore(); c.globalAlpha = 1;
   }
-  return { thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();
