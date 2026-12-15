@@ -7,6 +7,12 @@ const HEROES = {
   mecha: { name: 'Schwert-Bot', kind: 'robo', atk: 'schwert', color: '#3d7bff', speed: 230, cd: 0.26 },
 };
 const HERO_KEYS = Object.keys(HEROES);
+// Hüte: werden mit gesammelten Kristallen (über alle Spiele) freigeschaltet
+const HATS = [
+  { id: 'none', cost: 0 }, { id: 'cap', cost: 0 }, { id: 'krone', cost: 25 }, { id: 'pirat', cost: 50 },
+  { id: 'wikinger', cost: 80 }, { id: 'zauber', cost: 120 }, { id: 'party', cost: 170 }, { id: 'astro', cost: 230 },
+];
+const HEAD_TOP = { mecha: [0, -66], robo: [0, -64], rex: [8, -58], dino: [6, -54] };
 
 const Art = (() => {
   function circle(c, x, y, r, fill, stroke, lw = 2) {
@@ -42,6 +48,7 @@ const Art = (() => {
     shadow(c, x, y, p.hero === 'rex' ? 20 : 16);
     c.save(); c.translate(x, y - bob); c.scale(p.fx || 1, 1);
     drawBody(c, p, t, leg);
+    if (p.hat && p.hat !== 'none') { const h = HEAD_TOP[p.hero] || [0, -60]; hat(c, p.hat, h[0], h[1], t); }
     c.restore();
     c.globalAlpha = 1;
   }
@@ -118,6 +125,18 @@ const Art = (() => {
     eyes(c, 8, -46, 1, 2.5, 5, 1);
     const open = p.atkT > 0 ? 5 : 1;
     rrect(c, 10, -38, 12, open, 2, '#7a1f1f');
+  }
+  function hat(c, id, x, y, t) {
+    c.save(); c.translate(x, y);
+    if (id === 'cap') { c.fillStyle = '#e33'; c.beginPath(); c.ellipse(0, 0, 14, 10, 0, Math.PI, 0); c.fill(); rrect(c, 2, -3, 20, 5, 2, '#c22'); circle(c, 0, -10, 2.5, '#fff'); }
+    else if (id === 'krone') { poly(c, [[-13, 2], [-13, -12], [-6, -4], [0, -16], [6, -4], [13, -12], [13, 2]], '#ffd23f', '#a67c00'); circle(c, 0, -3, 2.5, '#e33'); }
+    else if (id === 'pirat') { c.fillStyle = '#222'; c.beginPath(); c.moveTo(-20, 0); c.quadraticCurveTo(0, -26, 20, 0); c.quadraticCurveTo(0, -6, -20, 0); c.fill(); circle(c, 0, -9, 3.5, '#fff'); }
+    else if (id === 'wikinger') { c.fillStyle = '#9aa7b8'; c.beginPath(); c.ellipse(0, 0, 14, 12, 0, Math.PI, 0); c.fill(); c.strokeStyle = '#555'; c.lineWidth = 1.5; c.stroke();
+      for (const sx of [-1, 1]) poly(c, [[sx * 12, -4], [sx * 22, -18], [sx * 15, -2]], '#f4f0e8', '#998'); }
+    else if (id === 'zauber') { poly(c, [[-14, 2], [4, -34], [14, 2]], '#6a3fd0', '#3a1f80'); rrect(c, -17, -1, 34, 5, 2, '#3a1f80'); star(c, 2, -14, 4, 2, '#ffe066'); star(c, -4, -4, 3, 1.5, '#ffe066'); }
+    else if (id === 'party') { poly(c, [[-11, 2], [0, -28], [11, 2]], '#ff6fa8', '#b0306a'); c.strokeStyle = '#ffe066'; c.lineWidth = 3; c.beginPath(); c.moveTo(-7, -6); c.lineTo(6, -9); c.moveTo(-4, -16); c.lineTo(3, -18); c.stroke(); circle(c, 0, -29, 4, '#4de3ff'); }
+    else if (id === 'astro') { circle(c, 0, -2, 15, 'rgba(180,230,255,0.35)', '#fff', 2.5); rrect(c, -14, 8, 28, 5, 2, '#ddd'); circle(c, -6, -8, 3, 'rgba(255,255,255,0.8)'); }
+    c.restore();
   }
   // Hilfe-Blase, wenn ein Held umgefallen ist
   function bubble(c, x, y, p, t) {
@@ -439,5 +458,5 @@ const Art = (() => {
     }
     c.restore(); c.globalAlpha = 1;
   }
-  return { hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

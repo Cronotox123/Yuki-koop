@@ -5,6 +5,7 @@
   let mode = 'menu';            // menu | play
   let role = null;              // host | client | local
   let myHero = 'mecha', hero2 = 'dino', roomCode = null;
+  let myHat = localStorage.getItem('koop-hut') || 'none', hat2 = 'none';
   let sendT = 0, atkSeq = 0, spSeq = 0, lastAtk = 0, lastSp = 0, paused = false, startLevel = -1;
   const params = new URLSearchParams(location.search);
 
@@ -38,13 +39,19 @@
   function heroSelect(r, second) {
     role = r;
     const title = r === 'local' ? (second ? 'Spieler 2: Wähle deinen Helden!' : 'Spieler 1: Wähle deinen Helden!') : 'Wähle deinen Helden!';
-    let sel = second ? hero2 : myHero;
+    let sel = second ? hero2 : myHero, hsel = second ? hat2 : myHat;
+    const bank = Bank.get();
+    if (!HATS.some(h => h.id === hsel && h.cost <= bank)) hsel = 'none';
     el(`<div class="screen"><h2>${title}</h2>
       <div class="heroes">${HERO_KEYS.map(k => `<div class="hero-card" data-h="${k}"><canvas width="150" height="160"></canvas>${HEROES[k].name}</div>`).join('')}</div>
+      <div class="hats">${HATS.map(h => `<div class="hat-card ${h.cost > bank ? 'locked' : ''}" data-hat="${h.id}"><canvas width="70" height="60"></canvas><span>${h.cost > bank ? '🔒 💎' + h.cost : h.id === 'none' ? '✖' : '✔'}</span></div>`).join('')}</div>
+      <div class="bank">💎 ${bank}</div>
       <button class="btn green" id="b-ok">✔ Los!</button>
       <button class="btn small" id="b-back">⬅ Zurück</button></div>`);
     const cards = [...ui.querySelectorAll('.hero-card')];
-    const mark = () => cards.forEach(c => c.classList.toggle('sel', c.dataset.h === sel));
+    const hatCards = [...ui.querySelectorAll('.hat-card')];
+    const mark = () => { cards.forEach(c => c.classList.toggle('sel', c.dataset.h === sel)); hatCards.forEach(c => c.classList.toggle('sel', c.dataset.hat === hsel)); };
+    hatCards.forEach(c => c.addEventListener('click', () => { Sound.init(); if (c.classList.contains('locked')) { Sound.play('hurt'); return; } hsel = c.dataset.hat; mark(); Sound.play('coin'); }));
     cards.forEach(c => c.addEventListener('click', () => { Sound.init(); sel = c.dataset.h; mark(); Sound.play('coin'); }));
     mark();
     const t0 = performance.now();
@@ -55,9 +62,10 @@
         const cc = c.querySelector('canvas').getContext('2d'); cc.clearRect(0, 0, 150, 160);
         cc.save(); cc.translate(75, 150); cc.scale(2, 2);
         const isSel = c.dataset.h === sel;
-        Art.hero(cc, 0, 0, { hero: c.dataset.h, fx: 1, moving: isSel, atkT: isSel ? Math.max(0, Math.sin(t * 3)) : 0, inv: 0 }, t);
+        Art.hero(cc, 0, 0, { hero: c.dataset.h, hat: isSel ? hsel : 'none', fx: 1, moving: isSel, atkT: isSel ? Math.max(0, Math.sin(t * 3)) : 0, inv: 0 }, t);
         cc.restore();
       });
+      hatCards.forEach(c => { const cc = c.querySelector('canvas').getContext('2d'); cc.clearRect(0, 0, 70, 60); if (c.dataset.hat === 'none') { cc.fillStyle = '#fff'; cc.font = 'bold 30px sans-serif'; cc.textAlign = 'center'; cc.fillText('–', 35, 42); return; } cc.save(); cc.translate(35, 46); cc.scale(1.6, 1.6); Art.hat(cc, c.dataset.hat, 0, 0, t); cc.restore(); });
       requestAnimationFrame(anim);
     };
     anim();
@@ -70,8 +78,8 @@
     on('#b-back', () => { params.delete('raum'); titleScreen(); });
     on('#b-ok', () => {
       keyNav = null;
-      if (second) { hero2 = sel; startGame('local'); return; }
-      myHero = sel;
+      if (second) { hero2 = sel; hat2 = hsel; startGame('local'); return; }
+      myHero = sel; myHat = hsel; localStorage.setItem('koop-hut', myHat);
       if (r === 'local') heroSelect('local', true);
       else if (r === 'host') hostLobby();
       else if (params.get('raum')) joinRoom(params.get('raum'));
@@ -125,7 +133,7 @@
       hero2 = HEROES[m.hero] ? m.hero : 'robo';
       if (mode !== 'play') startGame('host');
       const G = Game.G, p2 = G.players[1], p1 = G.players[0];
-      p2.hero = hero2; p2.here = true; p2.down = false; p2.hp = Math.max(p2.hp, 3);
+      p2.hero = hero2; p2.hat = typeof m.hat === 'string' ? m.hat : 'none'; p2.here = true; p2.down = false; p2.hp = Math.max(p2.hp, 3);
       p2.x = p2.tx = p1.x; p2.y = p2.ty = p1.y; p2.tp++;
       G.banner = { title: '🤝', sub: HEROES[hero2].name, t: 3.2 };
       Sound.play('revive');
@@ -176,11 +184,12 @@
         else if (s === 'connecting') st().innerHTML = '<span class="spin">⏳</span> Verbinde...';
         else if (s === 'connected') st().innerHTML = '✔ Verbunden!';
       },
-      open: () => Net.send({ t: 'hello', hero: myHero, a: atkSeq, s: spSeq }),
+      open: () => Net.send({ t: 'hello', hero: myHero, hat: myHat, a: atkSeq, s: spSeq }),
       msg: m => {
         if (m.t === 'welcome') {
           if (mode !== 'play') {
             Game.create('client', [m.hero, myHero], 1);
+            Game.G.gems = -1; Game.G.players[1].hat = myHat;
             mode = 'play'; role = 'client'; ui.innerHTML = ''; addTopButtons();
           }
           Game.G.players[0].hero = m.hero;
@@ -198,6 +207,7 @@
     role = r;
     const heroes = r === 'local' ? [myHero, hero2] : [myHero, hero2];
     const G = Game.create(r, heroes, 0);
+    G.players[0].hat = myHat; if (r === 'local') G.players[1].hat = hat2;
     if (r === 'host') G.players[1].here = false;
     Game.load(Math.max(0, Math.min(LEVELS.length - 1, startLevel)));
     lastAtk = 0; lastSp = 0;

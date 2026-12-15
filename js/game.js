@@ -13,12 +13,16 @@ const ENEMY_DEF = {
 const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone' };
 const MAX_HP = 5;
 
+const Bank = {
+  get() { try { return +(localStorage.getItem('koop-schatz') || 0); } catch (e) { return 0; } },
+  add(n) { try { localStorage.setItem('koop-schatz', String(this.get() + n)); } catch (e) {} },
+};
 const Game = (() => {
   let G = null;
   const key = (x, y) => y * 1000 + x;
 
   function newPlayer(idx, hero) {
-    return { idx, hero, x: 0, y: 0, vx: 0, vy: 0, fx: idx ? -1 : 1, ax: idx ? -1 : 1, ay: 0, moving: false, hp: MAX_HP, inv: 0,
+    return { idx, hero, hat: 'none',  x: 0, y: 0, vx: 0, vy: 0, fx: idx ? -1 : 1, ax: idx ? -1 : 1, ay: 0, moving: false, hp: MAX_HP, inv: 0,
              atkT: 0, cd: 0, down: false, rv: 0, spReady: 0, tp: 0, here: true, tx: 0, ty: 0 };
   }
 
@@ -219,7 +223,7 @@ const Game = (() => {
         G.cages.delete(k);
         emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: '♥', col: '#ff6fa8' });
         for (let i = 0; i < 5; i++) addItem('coin', cx + U.rand(-30, 30), cy + U.rand(-20, 20));
-        G.freedAnimals = (G.freedAnimals || 0) + 1;
+        G.freedAnimals = (G.freedAnimals || 0) + 1; G.outBabies = (G.outBabies || 0) + 1;
       }
       return true;
     }
@@ -408,7 +412,7 @@ const Game = (() => {
     for (const it of G.items) {
       for (const p of ps) {
         if (p.down || it.dead || U.dist(p.x, p.y, it.x, it.y) > 34) continue;
-        if (it.type === 'coin') { G.gems++; it.dead = true; emit({ s: 'coin', fx: 'gem', x: it.x, y: it.y, n: 6 }); }
+        if (it.type === 'coin') { G.gems++; Bank.add(1); it.dead = true; emit({ s: 'coin', fx: 'gem', x: it.x, y: it.y, n: 6 }); }
         else if (it.type === 'heart') { if (p.hp < MAX_HP) { p.hp++; it.dead = true; emit({ s: 'heart', fx: 'heart', x: it.x, y: it.y, n: 8, txt: '+1', col: '#ff3d6e' }); } }
         else if (it.type === 'star') {
           it.dead = true; G.stars++;
@@ -700,7 +704,7 @@ const Game = (() => {
     const ev = G.outEvents; G.outEvents = [];
     return {
       t: 's', lv: G.lv, tm: +G.time.toFixed(2),
-      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0]),
+      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat]),
       e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp]),
       s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
       i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
@@ -715,7 +719,7 @@ const Game = (() => {
     s.p.forEach((a, i) => {
       const p = G.players[i];
       const mine = i === G.myIdx;
-      p.hero = a[12]; p.here = !!a[13]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8];
+      p.hero = a[12]; p.here = !!a[13]; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8];
       if (!mine) { p.tx = a[0]; p.ty = a[1]; p.fx = a[2]; p.ax = a[3]; p.ay = a[4]; p.moving = !!a[5]; p.inv = a[9]; if (a[10] > p.atkT) p.atkT = a[10]; }
       if (mine && p.down) { p.x = a[0]; p.y = a[1]; }
       if (p.tp !== a[11]) { p.tp = a[11]; p.x = p.tx = a[0]; p.y = p.ty = a[1]; p.vx = p.vy = 0; }
@@ -733,7 +737,7 @@ const Game = (() => {
     G.bushes = new Map(s.b.map(k => [k, true]));
     G.cages = new Map(s.c.map(a => [key(a[0], a[1]), { x: a[0], y: a[1], hp: a[2], animal: a[3] }]));
     const d = s.d; G.gatesOpen = !!d[0]; d[1].forEach((v, i) => { if (G.plates[i]) G.plates[i].on = !!v; }); d[2].forEach((v, i) => { if (G.flags[i]) G.flags[i].on = !!v; });
-    G.portal = d[3] ? { x: d[3][0], y: d[3][1], open: !!d[3][2] } : null; G.stars = d[4]; G.starsTotal = d[5]; G.gems = d[6]; G.team = d[7]; G.doorOpen = !!d[8]; (d[9] || []).forEach((v, i) => { if (G.holds[i]) G.holds[i].on = !!v; });
+    G.portal = d[3] ? { x: d[3][0], y: d[3][1], open: !!d[3][2] } : null; G.stars = d[4]; G.starsTotal = d[5]; if (d[6] > G.gems && G.gems >= 0) Bank.add(d[6] - G.gems); G.gems = d[6]; G.team = d[7]; G.doorOpen = !!d[8]; (d[9] || []).forEach((v, i) => { if (G.holds[i]) G.holds[i].on = !!v; });
     for (const ev of s.ev) handleEvent(ev);
   }
   // Client: weiche Bewegung zwischen den Snapshots
