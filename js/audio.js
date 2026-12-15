@@ -57,29 +57,60 @@ const Sound = (() => {
   };
   function play(name) { init(); if (SFX[name]) SFX[name](); }
 
-  // Einfache fröhliche Abenteuer-Musik (Akkordfolgen + Melodie), je Welt anders
+  // Abenteuer-Musik: Schlagzeug + Bass + Akkord-Arpeggio + Melodie, je Welt ein eigenes Lied
+  const N = n => 440 * Math.pow(2, (n - 69) / 12);   // MIDI-Nummer -> Frequenz
   const SONGS = {
-    wald:  { bpm: 132, bass: [130.8, 130.8, 174.6, 196], mel: [523, 0, 659, 784, 659, 0, 523, 587, 698, 0, 659, 587, 523, 0, 392, 440] },
-    boss:  { bpm: 150, bass: [110, 110, 103.8, 98], mel: [440, 0, 440, 523, 0, 494, 440, 0, 330, 0, 349, 392, 0, 415, 440, 0] },
-    lava:  { bpm: 140, bass: [146.8, 146.8, 130.8, 110], mel: [587, 0, 698, 587, 523, 0, 440, 523, 587, 0, 880, 784, 698, 0, 587, 0] },
-    eis:   { bpm: 120, bass: [174.6, 130.8, 146.8, 164.8], mel: [698, 0, 880, 0, 1047, 880, 784, 0, 659, 0, 698, 784, 880, 0, 698, 0] },
-    all:   { bpm: 128, bass: [98, 116.5, 130.8, 87.3], mel: [392, 466, 587, 0, 523, 466, 392, 0, 349, 392, 466, 0, 587, 523, 466, 0] },
-    menu:  { bpm: 110, bass: [130.8, 196, 220, 174.6], mel: [784, 0, 659, 0, 784, 880, 784, 0, 659, 0, 587, 0, 523, 0, 0, 0] },
+    // Akkorde als Grundton (MIDI), dur/moll, Melodie in 16tel-Schritten (0 = Pause)
+    wald: { bpm: 118, chords: [[48, 'dur'], [53, 'dur'], [45, 'moll'], [55, 'dur']],
+            mel: [72, 0, 76, 0, 79, 0, 76, 74, 72, 0, 0, 0, 74, 0, 76, 0,  77, 0, 76, 0, 74, 0, 72, 0, 69, 0, 0, 0, 72, 0, 0, 0,
+                  72, 0, 76, 0, 79, 0, 81, 79, 76, 0, 0, 0, 74, 0, 72, 0,  74, 0, 76, 0, 74, 0, 71, 0, 72, 0, 0, 0, 0, 0, 0, 0] },
+    boss: { bpm: 140, chords: [[45, 'moll'], [45, 'moll'], [41, 'dur'], [43, 'dur']],
+            mel: [69, 0, 69, 72, 0, 71, 69, 0, 64, 0, 0, 0, 65, 0, 67, 0,  69, 0, 69, 72, 0, 74, 76, 0, 72, 0, 0, 0, 71, 0, 0, 0,
+                  69, 0, 69, 72, 0, 71, 69, 0, 64, 0, 0, 0, 65, 0, 64, 0,  62, 0, 64, 0, 65, 0, 67, 0, 69, 0, 0, 0, 0, 0, 0, 0] },
+    lava: { bpm: 126, chords: [[50, 'moll'], [46, 'dur'], [48, 'dur'], [45, 'moll']],
+            mel: [74, 0, 0, 77, 0, 0, 74, 0, 72, 0, 70, 0, 69, 0, 0, 0,  70, 0, 0, 72, 0, 0, 74, 0, 77, 0, 76, 0, 74, 0, 0, 0,
+                  74, 0, 0, 77, 0, 0, 81, 0, 79, 0, 77, 0, 76, 0, 0, 0,  74, 0, 72, 0, 70, 0, 69, 0, 74, 0, 0, 0, 0, 0, 0, 0] },
   };
+  function chordNotes(root, kind) { return kind === 'dur' ? [root, root + 4, root + 7] : [root, root + 3, root + 7]; }
+  function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.2); }
+  function hat(t, v) {
+    const len = Math.floor(ctx.sampleRate * 0.04), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = ctx.createBufferSource(); s.buffer = buf; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
+    const g = ctx.createGain(); g.gain.value = v; s.connect(f); f.connect(g); g.connect(musicGain); s.start(t);
+  }
+  function snare(t) {
+    const len = Math.floor(ctx.sampleRate * 0.12), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    const s = ctx.createBufferSource(); s.buffer = buf; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800;
+    const g = ctx.createGain(); g.gain.value = 0.35; s.connect(f); f.connect(g); g.connect(musicGain); s.start(t);
+  }
+  function note(t, freq, dur, type, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.05);
+  }
+  let nextT = 0;
   function tick() {
     if (!ctx || !song || !musicOn) return;
-    const s = SONGS[song], beat = 60 / s.bpm / 2;
-    const m = s.mel[step % s.mel.length];
-    if (m) tone(m, beat * 0.9, 'triangle', 0.22, 0, 0, musicGain);
-    if (step % 4 === 0) tone(s.bass[Math.floor(step / 4) % s.bass.length], beat * 3.5, 'triangle', 0.35, 0, 0, musicGain);
-    if (step % 2 === 1) { /* hi-hat */ }
-    step++;
-    musicTimer = setTimeout(tick, beat * 1000);
+    const sg = SONGS[song] || SONGS.wald, st = 60 / sg.bpm / 4;
+    if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;
+    while (nextT < ctx.currentTime + 0.25) {
+      const i = step % 64, beat = i % 16, ch = sg.chords[Math.floor(i / 16)], notes = chordNotes(ch[0], ch[1]);
+      if (beat % 4 === 0) kick(nextT);
+      if (beat === 4 || beat === 12) snare(nextT);
+      if (beat % 2 === 0) hat(nextT, beat % 4 === 2 ? 0.12 : 0.06);
+      if (beat % 4 === 0 || beat === 6 || beat === 14) note(nextT, N(notes[0] - 12), st * 2.5, 'triangle', 0.45);
+      note(nextT, N(notes[beat % 3] + 12), st * 0.9, 'sine', 0.08);
+      const m = sg.mel[i]; if (m) note(nextT, N(m), st * 2.2, 'square', 0.07);
+      step++; nextT += st;
+    }
+    musicTimer = setTimeout(tick, 60);
   }
   function music(name) {
     init();
     if (song === name) return;
-    song = name; step = 0; clearTimeout(musicTimer);
+    song = name; step = 0; nextT = 0; clearTimeout(musicTimer);
     if (name) tick();
   }
   function toggleMusic() { musicOn = !musicOn; if (musicOn) { const s = song; song = null; music(s); } else clearTimeout(musicTimer); return musicOn; }
