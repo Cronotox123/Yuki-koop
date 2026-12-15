@@ -47,8 +47,9 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
   Neuladen, Wiederverbinden, neue Rätsel), Tests übers echte Internet auf Michis PC (stabil, keine Fehler)
 
 ## Offen / Risiken
-- Echter Test mit Yuki an ihrem PC steht aus (anderes Netz, andere Router). Falls die Verbindung scheitert:
-  eigenen TURN-Server-Eintrag ergänzen (z. B. kostenloses Kontingent eines TURN-Anbieters).
+- Echter Test mit Yuki an ihrem PC steht aus. Strenge Router: PeerJS-TURN antwortet nicht (getestet mit ?relay=1).
+  Deshalb Notfall-Umweg in net.js: nach 20 s ohne WebRTC laufen die Daten über öffentliche MQTT-Broker (EMQX, HiveMQ),
+  Snapshots dann 10/s. Testschalter: ?mqtt=1 (sofort Umweg), ?mqtthost=ws://... (eigener Broker).
 - Schwierigkeit nach dem ersten echten Spiel anpassen (Boss-Leben, Gegnerzahl).
 
 ## Plan Session 2+
