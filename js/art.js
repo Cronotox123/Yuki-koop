@@ -11,6 +11,7 @@ const HERO_KEYS = Object.keys(HEROES);
 const HATS = [
   { id: 'none', cost: 0 }, { id: 'cap', cost: 0 }, { id: 'krone', cost: 25 }, { id: 'pirat', cost: 50 },
   { id: 'wikinger', cost: 80 }, { id: 'zauber', cost: 120 }, { id: 'party', cost: 170 }, { id: 'astro', cost: 230 },
+  { id: 'cowboy', cost: 300 }, { id: 'ninja', cost: 380 }, { id: 'dinohut', cost: 480 },
 ];
 const HEAD_TOP = { mecha: [0, -66], robo: [0, -64], rex: [8, -58], dino: [6, -54] };
 
@@ -159,6 +160,9 @@ const Art = (() => {
       for (const sx of [-1, 1]) poly(c, [[sx * 12, -4], [sx * 22, -18], [sx * 15, -2]], '#f4f0e8', '#998'); }
     else if (id === 'zauber') { poly(c, [[-14, 2], [4, -34], [14, 2]], '#6a3fd0', '#3a1f80'); rrect(c, -17, -1, 34, 5, 2, '#3a1f80'); star(c, 2, -14, 4, 2, '#ffe066'); star(c, -4, -4, 3, 1.5, '#ffe066'); }
     else if (id === 'party') { poly(c, [[-11, 2], [0, -28], [11, 2]], '#ff6fa8', '#b0306a'); c.strokeStyle = '#ffe066'; c.lineWidth = 3; c.beginPath(); c.moveTo(-7, -6); c.lineTo(6, -9); c.moveTo(-4, -16); c.lineTo(3, -18); c.stroke(); circle(c, 0, -29, 4, '#4de3ff'); }
+    else if (id === 'cowboy') { c.fillStyle = '#9b5e2e'; c.beginPath(); c.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(-12, 0); c.quadraticCurveTo(-13, -20, -4, -16); c.lineTo(0, -12); c.lineTo(4, -16); c.quadraticCurveTo(13, -20, 12, 0); c.closePath(); c.fill(); rrect(c, -12, -5, 24, 4, 2, '#5a3215'); star(c, 0, -9, 3, 1.4, '#ffe066'); }
+    else if (id === 'ninja') { rrect(c, -15, -6, 30, 8, 3, '#d22', '#801'); c.strokeStyle = '#d22'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-14, -2); c.quadraticCurveTo(-24, -2 + Math.sin(t * 8) * 3, -30, 4 + Math.sin(t * 8 + 1) * 4); c.moveTo(-14, -2); c.quadraticCurveTo(-22, 4, -27, 12 + Math.sin(t * 8) * 3); c.stroke(); circle(c, 0, -2, 3, '#fff'); }
+    else if (id === 'dinohut') { c.fillStyle = '#4cbf5a'; c.beginPath(); c.ellipse(0, 0, 15, 13, 0, Math.PI, 0); c.fill(); c.strokeStyle = '#2a7a34'; c.lineWidth = 1.5; c.stroke(); for (let i = -2; i <= 2; i++) poly(c, [[i * 6 - 3, -11 + Math.abs(i) * 2.5], [i * 6, -19 + Math.abs(i) * 3], [i * 6 + 3, -11 + Math.abs(i) * 2.5]], '#ffd23f', '#b38f00'); circle(c, -7, -4, 2.6, '#fff'); circle(c, 7, -4, 2.6, '#fff'); circle(c, -7, -4, 1.3, '#111'); circle(c, 7, -4, 1.3, '#111'); }
     else if (id === 'astro') { circle(c, 0, -2, 15, 'rgba(180,230,255,0.35)', '#fff', 2.5); rrect(c, -14, 8, 28, 5, 2, '#ddd'); circle(c, -6, -8, 3, 'rgba(255,255,255,0.8)'); }
     c.restore();
   }
