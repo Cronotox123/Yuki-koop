@@ -17,6 +17,16 @@ const ENEMY_DEF = {
 const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone', y: 'bombenbot', k: 'schildbot', u: 'ufo' };
 const MAX_HP = 5;
 
+// Sammel-Album (pro PC): befreite Dino-Babys und besiegte Bosse
+const Album = {
+  get() { try { return Object.assign({ baby: 0, trici: 0, boss: {} }, JSON.parse(localStorage.getItem('koop-album') || '{}')); } catch (e) { return { baby: 0, trici: 0, boss: {} }; } },
+  add(kind, what) {
+    const a = this.get();
+    if (kind === 'baby') { if (what === 'trici') a.trici++; else a.baby++; }
+    else if (kind === 'boss' && typeof what === 'string') a.boss[what] = (a.boss[what] || 0) + 1;
+    try { localStorage.setItem('koop-album', JSON.stringify(a)); } catch (e) {}
+  },
+};
 const Bank = {
   get() { try { return +(localStorage.getItem('koop-schatz') || 0); } catch (e) { return 0; } },
   add(n) { try { localStorage.setItem('koop-schatz', String(this.get() + n)); } catch (e) {} },
@@ -153,6 +163,7 @@ const Game = (() => {
     const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
     if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
     if (ev.bub) addBubble(ev.bp, ev.bub, ev.bt || 3);
+    if (ev.alb) Album.add(ev.alb, ev.ab);
     if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
     if (ev.txt) G.texts.push({ x: ev.x, y: ev.y, txt: ev.txt, t: 1.2, col: ev.col || '#fff' });
     if (ev.banner && mine) showBanner(ev.banner, ev.sub);
@@ -271,7 +282,7 @@ const Game = (() => {
       emit({ s: 'cage', fx: 'metal', x: cx, y: cy, n: 8 });
       if (c.hp <= 0) {
         G.cages.delete(k);
-        emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: '♥', col: '#ff6fa8' });
+        emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: '♥', col: '#ff6fa8', alb: 'baby', ab: c.animal });
         for (let i = 0; i < 5; i++) addItem('coin', cx + U.rand(-30, 30), cy + U.rand(-20, 20));
         G.babies = (G.babies || 0) + 1;
       }
@@ -298,7 +309,7 @@ const Game = (() => {
     const d = ENEMY_DEF[e.type];
     e.dead = true;
     if (d.boss) {
-      emit({ s: 'win', fx: 'star', x: e.x, y: e.y, n: 60, shake: 0.6, banner: '🏆 Gewonnen! 🏆' });
+      emit({ s: 'win', fx: 'star', x: e.x, y: e.y, n: 60, shake: 0.6, banner: '🏆 Gewonnen! 🏆', alb: 'boss', ab: e.type });
       G.bossDead = true;
       for (let i = 0; i < 12; i++) addItem('coin', e.x + U.rand(-80, 80), e.y + U.rand(-50, 50));
       G.enemies.forEach(o => { if (!o.dead) { o.dead = true; emit({ fx: 'pop', x: o.x, y: o.y, n: 10 }); } });

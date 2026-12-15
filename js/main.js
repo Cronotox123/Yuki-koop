@@ -29,11 +29,12 @@
         <button class="btn orange" id="b-join">🤝 Mitspielen</button>
       </div>
       <div class="row"><button class="btn small" id="b-local">👥 Zu zweit an einem PC</button>
-      <button class="btn small" id="b-story">📖</button></div>
+      <button class="btn small" id="b-story">📖</button><button class="btn small" id="b-album">📒</button></div>
     </div>`);
     on('#b-host', () => withStory(() => heroSelect('host')));
     on('#b-join', () => withStory(() => heroSelect('client')));
     on('#b-story', () => story(() => titleScreen()));
+    on('#b-album', () => albumScreen());
     on('#b-local', () => heroSelect('local'));
     Sound.music(null);
   }
@@ -76,6 +77,27 @@
     c.globalAlpha = 1;
     // Fortschritts-Punkte
     for (let i = 0; i < 3; i++) Art.circle(c, W / 2 - 30 + i * 30, H - 24, 8, Math.floor(t / 4) === i ? '#ffe066' : 'rgba(255,255,255,0.5)', '#333', 2);
+  }
+  // Sammel-Album: was auf diesem PC schon geschafft wurde (nur Bilder und Zahlen)
+  function albumScreen() {
+    const a = Album.get(), bank = Bank.get();
+    const bosses = [['megabot', 0.42], ['lavarex', 0.42], ['frostbot', 0.42], ['kaiser', 0.42], ['ufoboss', 0.42]];
+    el(`<div class="screen"><h2>📒</h2>
+      <div class="row album">${bosses.map(([b]) => `<div class="hero-card ${a.boss[b] ? '' : 'locked'}" data-b="${b}"><canvas width="150" height="160"></canvas>${a.boss[b] ? '🏆 ' + a.boss[b] : '❔'}</div>`).join('')}</div>
+      <div class="row album"><div class="hero-card" data-pet="baby"><canvas width="150" height="160"></canvas>× ${a.baby}</div><div class="hero-card" data-pet="trici"><canvas width="150" height="160"></canvas>× ${a.trici}</div>
+      <div class="hero-card"><div style="font-size:54px;margin-top:30px">💎</div>${bank}</div>
+      <div class="hero-card"><div style="font-size:54px;margin-top:30px">🎩</div>${HATS.filter(h => h.id !== 'none' && h.cost <= bank).length} / ${HATS.length - 1}</div></div>
+      <button class="btn small" id="b-back">⬅ Zurück</button></div>`);
+    on('#b-back', () => titleScreen());
+    const t0 = performance.now();
+    const anim = () => {
+      if (!ui.querySelector('.album')) return;
+      const t = (performance.now() - t0) / 1000;
+      ui.querySelectorAll('[data-b]').forEach(card => { const c = card.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 150, 160); const sc = { megabot: 0.75, lavarex: 0.55, frostbot: 0.55, kaiser: 0.52, ufoboss: 0.6 }[card.dataset.b] || 0.5; c.save(); c.translate(75, 150); c.scale(sc, sc); try { Art.enemy(c, { type: card.dataset.b, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: 1, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore(); });
+      ui.querySelectorAll('[data-pet]').forEach(card => { const c = card.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 150, 160); c.save(); c.translate(75, 120); c.scale(2.2, 2.2); Art.pet(c, 0, 0, card.dataset.pet, t, true); c.restore(); });
+      requestAnimationFrame(anim);
+    };
+    anim();
   }
   function heroSelect(r, second) {
     role = r;

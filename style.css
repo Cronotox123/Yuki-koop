@@ -68,3 +68,6 @@ p.hint { font-size: 22px; margin: 0; opacity: .9; max-width: 800px; }
   .code { font-size: 48px; }
   .hint, .link, .status, .bank { font-size: 14px; margin: 0; }
 }
+.album .hero-card { width: 120px; height: 150px; font-size: 18px; }
+.album .hero-card canvas { width: 104px; height: 110px; }
+.album .hero-card.locked canvas { filter: brightness(0) opacity(.35); }
