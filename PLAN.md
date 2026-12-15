@@ -43,6 +43,7 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Koop: Retten per Blase, Team-Kraft (beide E = Team-Blitz), gemeinsame Kristalle, Zielpfeil, Freund-Pfeil, Denkblasen,
   Gefühls-Blasen (Taste 1/2/3) zum Verständigen ohne Worte
 - Reit-Dinos (je zwei in den ersten Leveln jeder Welt): 25 s reiten, schneller, rammt kleine Gegner, fängt einen Treffer ab
+- Flug-Dino 'V' (20 s, move() mit flying=true über ~; steigt über Leere erst an Land ab)
 - Gerettete Dino-Babys folgen den Helden (nur Grafik, max. 6)
 - Geheimverstecke hinter Riss-Steinen (Z, 3 Treffer) in 6 Leveln
 - Gegner: Schrott-Bot, Drohne, Panzer-Bot (rammt), Kanonen-Turm, Bomben-Bot (explodiert), Schild-Bot (nur von hinten)
@@ -60,5 +61,5 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 ## Plan Session 2+
 - Echtes Probespiel Michi + Yuki (🐣 Leicht) auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise, Tempo
 - Was Yuki gefällt ausbauen: mehr Reit-Tiere (Flug-Dino), neue Welt (Unterwasser), mehr Hüte
-- Zeitrennen, Flug-Dino
+- Zeitrennen
 - Evtl. Touch-Steuerung für Tablet; Gamepad im Titelmenü (dort noch keine Tasten-Navigation)
