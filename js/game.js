@@ -8,9 +8,11 @@ const ENEMY_DEF = {
   kanone:  { hp: 2,  speed: 0,   r: 16, gems: 0.8 },
   lavarex:    { hp: 50, speed: 55,  r: 50, gems: 0, boss: true },
   frostbot:   { hp: 60, speed: 0,   r: 46, gems: 0, boss: true },
+  bombenbot:  { hp: 1,  speed: 95,  r: 15, gems: 0.7 },
+  schildbot:  { hp: 3,  speed: 55,  r: 18, gems: 1 },
   kaiser:     { hp: 95, speed: 50,  r: 52, gems: 0, boss: true },
 };
-const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone' };
+const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone', y: 'bombenbot', k: 'schildbot' };
 const MAX_HP = 5;
 
 const Bank = {
@@ -39,6 +41,7 @@ const Game = (() => {
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
+    G.switches = []; G.redUp = true; G.levers = []; G.bridgeOn = false; G.iceblocks = new Map(); G.teles = [];
     G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.plateHintSaid = false;
     G.particles = []; G.texts = [];
     const spawns = [];
@@ -55,6 +58,11 @@ const Game = (() => {
       else if (ch === 'F') G.flags.push({ x, y, on: false });
       else if (ch === 'O') G.rocks.set(key(x, y), { x, y, ox: 0, oy: 0, push: [null, null] });
       else if (ch === 'v') { G.vents.push({ x, y }); floor = 'v'; }
+      else if (ch === 'S') { G.switches.push({ x, y, cd: 0 }); floor = 'S'; }
+      else if (ch === 'a' || ch === 'b' || ch === 'w') { floor = ch; }
+      else if (ch === 'L') { G.levers.push({ x, y }); floor = 'L'; }
+      else if (ch === 'I') { G.iceblocks.set(key(x, y), { x, y, dx: 0, dy: 0, mt: 0 }); floor = 'i'; }
+      else if (ch === 'T') { G.teles.push({ x, y }); }
       else if (ch === 'X') G.portal = { x, y, open: false };
       else if (ch === 'o') addItem('coin', cx, cy);
       else if (ch === 'H') addItem('heart', cx, cy);
@@ -63,7 +71,7 @@ const Game = (() => {
       else if (SPAWN_CH[ch]) { if (G.role !== 'client') addEnemy(SPAWN_CH[ch], cx, cy); }
       else if (ch === 'M') { if (G.role !== 'client') addEnemy(L.boss, cx, cy); }
       else floor = ch;
-      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>'].includes(floor)) floor = '.';
+      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>', 'S', 'a', 'b', 'w', 'L'].includes(floor)) floor = '.';
       if (ch === 'B') floor = 'B';
       G.grid[y][x] = floor;
     }
@@ -95,7 +103,11 @@ const Game = (() => {
     if (ch === 'G') return !G.gatesOpen;
     if (ch === 'D') return !G.doorOpen;
     if (ch === 'K') return G.cages.has(key(tx, ty));
-    if (G.rocks.has(key(tx, ty))) return true;
+    if (ch === 'S' || ch === 'L') return true;
+    if (ch === 'a') return G.redUp;
+    if (ch === 'b') return !G.redUp;
+    if (ch === 'w') return !G.bridgeOn && !flying;
+    if (G.rocks.has(key(tx, ty)) || G.iceblocks.has(key(tx, ty))) return true;
     return false;
   }
   function boxHits(x, y, hw, hh, flying) {
@@ -183,6 +195,11 @@ const Game = (() => {
       move(p, (inp.x * sp + p.vx) * dt, (inp.y * sp + p.vy) * dt);
     }
     p.vx *= Math.pow(0.002, dt); p.vy *= Math.pow(0.002, dt);
+    p.telCd = Math.max(0, (p.telCd || 0) - dt);
+    if (G.teles.length > 1 && p.telCd <= 0) {
+      const i = G.teles.findIndex(q => U.dist(p.x, p.y - 10, q.x * TILE + 24, q.y * TILE + 24) < 18);
+      if (i >= 0) { const o = G.teles[i ^ 1]; if (o) { p.x = o.x * TILE + 24; p.y = o.y * TILE + 34; p.telCd = 1.2; p.ix = p.iy = 0; burst(p.x, p.y, 'team', 20); Sound.play('portal'); } }
+    }
     p.x = U.clamp(p.x, 20, G.W * TILE - 20); p.y = U.clamp(p.y, 30, G.H * TILE - 4);
   }
 
@@ -215,6 +232,10 @@ const Game = (() => {
   }
   function hitTile(tx, ty) {
     const k = key(tx, ty);
+    const sw = G.switches.find(q => q.x === tx && q.y === ty);
+    if (sw) { if (sw.cd <= 0) { G.switches.forEach(q => q.cd = 0.6); G.redUp = !G.redUp; emit({ s: 'plate', fx: G.redUp ? 'hit' : 'gem', x: tx * TILE + 24, y: ty * TILE + 30, n: 10 }); } return true; }
+    const lv = G.levers.find(q => q.x === tx && q.y === ty);
+    if (lv) { if (!G.bridgeOn) { G.bridgeOn = true; emit({ s: 'gate', shake: 0.3, banner: '🌉' }); for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] === 'w') emit({ fx: 'dust', x: x * TILE + 24, y: y * TILE + 40, n: 4 }); } return true; }
     if (G.bushes.has(k)) {
       G.bushes.delete(k);
       const cx = tx * TILE + 24, cy = ty * TILE + 40;
@@ -240,7 +261,12 @@ const Game = (() => {
   }
   function damageEnemy(e, dmg, fromX, fromY, p) {
     if (e.hurt > 0.05 || e.hp <= 0) return;
+    p = p || { x: fromX, y: fromY };
     if ((e.type === 'frostbot' || e.type === 'kaiser') && e.state === 'stun') dmg *= 2;
+    if (e.type === 'schildbot') {
+      const [ax, ay] = U.norm(fromX - e.x, fromY - e.y);
+      if (ax * (e.dirx || e.fx || 1) + ay * (e.diry || 0) > 0.35) { e.hurt = 0.15; emit({ s: 'cage', fx: 'metal', x: e.x + (e.dirx || 0) * 20, y: e.y, n: 6 }); if (p && (!G.shieldHintT || G.time > G.shieldHintT)) { G.shieldHintT = G.time + 6; emit({ bub: 'shield', bp: p.idx, bt: 3 }); } return; }
+    }
     e.hp -= dmg; e.hurt = 0.25;
     const [nx, ny] = U.norm(e.x - fromX, e.y - fromY);
     if (!ENEMY_DEF[e.type].boss) { e.kx = nx * 320; e.ky = ny * 320; }
@@ -309,6 +335,25 @@ const Game = (() => {
       } else if (e.type === 'kanone') {
         if (tp && td < 400) { e.fx = Math.sign(tp.x - e.x) || 1; if (e.t <= 0) { e.t = U.rand(2, 2.8); e.state = 'spit'; e.st = 0.5; } }
         if (e.state === 'spit') { e.st -= dt; if (e.st <= 0) { e.state = 'idle'; if (tp) { const [nx, ny] = U.norm(tp.x - e.x, tp.y - e.y); enemyShot(e.x + nx * 20, e.y - 16, nx * 190, ny * 190, G.level.world === 'eis' ? 'schnee' : 'efeuer'); emit({ s: G.level.world === 'eis' ? 'shoot' : 'fire' }); } } }
+      } else if (e.type === 'bombenbot') {
+        if (e.state === 'arm') {
+          if (e.t <= 0) {
+            e.dead = true;
+            emit({ s: 'boss', fx: 'fire', x: e.x, y: e.y, n: 30, shake: 0.3 });
+            for (const p of G.players) if (U.dist(p.x, p.y, e.x, e.y) < 85) hurtPlayer(p, e.x, e.y);
+            for (const o of G.enemies) if (o !== e && !o.dead && U.dist(o.x, o.y, e.x, e.y) < 85 && !ENEMY_DEF[o.type].boss) { o.hurt = 0; damageEnemy(o, 3, e.x, e.y, null); }
+            for (let ty = Math.floor(e.y / TILE) - 1; ty <= Math.floor(e.y / TILE) + 1; ty++) for (let tx = Math.floor(e.x / TILE) - 1; tx <= Math.floor(e.x / TILE) + 1; tx++) { const k = key(tx, ty); if (G.bushes.has(k)) hitTile(tx, ty); }
+          }
+        } else if (tp && td < 320) {
+          const [nx, ny] = U.norm(tp.x - e.x, tp.y - e.y); move(e, nx * d.speed * dt, ny * d.speed * dt, 12); e.fx = Math.sign(nx) || e.fx;
+          if (td < 55) { e.state = 'arm'; e.t = 0.9; emit({ s: 'click' }); }
+        }
+      } else if (e.type === 'schildbot') {
+        if (tp && td < 340) {
+          const [nx, ny] = U.norm(tp.x - e.x, tp.y - e.y); e.dirx = U.lerp(e.dirx || 1, nx, dt * 3); e.diry = U.lerp(e.diry || 0, ny, dt * 3);
+          const n = U.norm(e.dirx, e.diry); e.dirx = n[0]; e.diry = n[1]; e.fx = Math.sign(e.dirx) || e.fx;
+          if (td > 50) move(e, e.dirx * d.speed * dt, e.diry * d.speed * dt, 14);
+        }
       } else if (e.type === 'megabot') updateBoss(e, dt, tp);
       else if (e.type === 'lavarex') updateGolem(e, dt, tp);
       else if (e.type === 'frostbot') updateFrost(e, dt, tp);
@@ -437,7 +482,7 @@ const Game = (() => {
       let n = 0;
       for (const pl of G.plates) {
         const was = pl.on;
-        pl.on = ps.some(p => !p.down && U.dist(p.x, p.y - 10, pl.x * TILE + 24, pl.y * TILE + 24) < 26);
+        pl.on = ps.some(p => !p.down && U.dist(p.x, p.y - 10, pl.x * TILE + 24, pl.y * TILE + 24) < 26) || G.iceblocks.has(key(pl.x, pl.y));
         if (pl.on && !was) emit({ s: 'plate' });
         if (pl.on) n++;
       }
@@ -448,7 +493,7 @@ const Game = (() => {
     }
     // Halte-Schalter: Tür ist nur offen, solange jemand drauf steht (und schließt nie auf einem Helden)
     if (G.holds.length) {
-      for (const h of G.holds) h.on = ps.some(p => !p.down && U.dist(p.x, p.y - 10, h.x * TILE + 24, h.y * TILE + 24) < 26);
+      for (const h of G.holds) h.on = ps.some(p => !p.down && U.dist(p.x, p.y - 10, h.x * TILE + 24, h.y * TILE + 24) < 26) || G.iceblocks.has(key(h.x, h.y));
       const solo = ps.filter(p => !p.down).length < 2;
       if (G.holds.some(h => h.on)) G.doorHoldT = 0.6; else G.doorHoldT = Math.max(0, (G.doorHoldT || 0) - dt);
       const want = solo || G.doorHoldT > 0;
@@ -458,6 +503,32 @@ const Game = (() => {
     }
     // Feuer-Düsen: Rhythmus kommt aus der gemeinsamen Zeit, damit beide PCs dasselbe sehen
     for (const v of G.vents) if (ventFire(v)) for (const p of ps) if (!p.down && U.dist(p.x, p.y - 10, v.x * TILE + 24, v.y * TILE + 24) < 30) hurtPlayer(p, v.x * TILE + 24, v.y * TILE + 60);
+    for (const q of G.switches) q.cd -= dt;
+    // Rutsch-Eisblöcke: einer reicht zum Anschubsen, dann rutscht der Block bis zum nächsten Hindernis
+    for (const p of ps) {
+      if (p.down || !p.moving) { p.iceT = 0; continue; }
+      const horiz = Math.abs(p.ax) >= Math.abs(p.ay), dx = horiz ? Math.sign(p.ax) : 0, dy = horiz ? 0 : Math.sign(p.ay);
+      const fx = Math.floor((p.x + dx * 22) / TILE), fy = Math.floor((p.y - 10 + dy * 18) / TILE);
+      const b = G.iceblocks.get(key(fx, fy));
+      if (b && !b.dx && !b.dy && (fx !== Math.floor(p.x / TILE) || fy !== Math.floor((p.y - 10) / TILE))) {
+        p.iceT = (p.iceB === b ? p.iceT : 0) + dt; p.iceB = b;
+        if (p.iceT > 0.18) { b.dx = dx; b.dy = dy; b.mt = 0; p.iceT = 0; emit({ s: 'swing' }); }
+      } else p.iceT = 0;
+    }
+    for (const b of [...G.iceblocks.values()]) {
+      if (!b.dx && !b.dy) continue;
+      b.mt += dt;
+      while (b.mt > 0.07) {
+        b.mt -= 0.07;
+        const nx = b.x + b.dx, ny = b.y + b.dy;
+        const hitsHero = ps.some(p => !p.down && Math.floor(p.x / TILE) === nx && Math.floor((p.y - 10) / TILE) === ny);
+        if (solidAt(nx, ny) || hitsHero || G.enemies.some(e => Math.floor(e.x / TILE) === nx && Math.floor((e.y - 10) / TILE) === ny)) {
+          b.dx = b.dy = 0; emit({ s: 'bounce', fx: 'dust', x: b.x * TILE + 24, y: b.y * TILE + 44, n: 8 }); break;
+        }
+        G.iceblocks.delete(key(b.x, b.y)); b.x = nx; b.y = ny; G.iceblocks.set(key(nx, ny), b);
+        // ein Block auf einem Stern sammelt ihn nicht ein – Sterne liegen nie in Rutschbahnen
+      }
+    }
     // Team-Felsblöcke: nur zu zweit schiebbar (allein, wenn der Freund fehlt)
     for (const r of G.rocks.values()) r.push = [null, null];
     for (const p of ps) {
@@ -571,6 +642,13 @@ const Game = (() => {
     const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
     // Boden-Objekte
     for (const pl of G.plates) Art.plate(c, pl.x * TILE, pl.y * TILE, pl.on || G.gatesOpen, t);
+    for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
+      const ch = G.grid[y][x]; if (ch !== 'a' && ch !== 'b' && ch !== 'w') continue;
+      if (!vis(x * TILE, y * TILE)) continue;
+      if (ch === 'w') Art.bridge(c, x * TILE, y * TILE, G.bridgeOn, G.level.world, t);
+      else Art.barrier(c, x * TILE, y * TILE, ch === 'a' ? '#ff4d4d' : '#3a7bff', ch === 'a' ? G.redUp : !G.redUp, t);
+    }
+    G.teles.forEach((q, i) => Art.tele(c, q.x * TILE, q.y * TILE, i >> 1, t));
     if (G.doors.length) for (const h of G.holds) {
       const d = G.doors.reduce((a, b) => U.dist(a.x, a.y, h.x, h.y) < U.dist(b.x, b.y, h.x, h.y) ? a : b);
       c.save(); c.setLineDash([8, 10]); c.lineDashOffset = -t * 40; c.strokeStyle = h.on ? 'rgba(80,255,255,0.9)' : 'rgba(80,160,255,0.45)'; c.lineWidth = 4;
@@ -585,6 +663,9 @@ const Game = (() => {
     for (const d of G.doors) list.push([d.y * TILE + (G.doorOpen ? 0 : 46), () => Art.door(c, d.x * TILE, d.y * TILE, G.doorOpen, t)]);
     for (const g of G.gates) list.push([g.y * TILE + (G.gatesOpen ? 0 : 46), () => Art.gate(c, g.x * TILE, g.y * TILE, G.gatesOpen, t)]);
     for (const cg of G.cages.values()) list.push([cg.y * TILE + 46, () => Art.cage(c, cg.x * TILE, cg.y * TILE, cg.hp, t, cg.animal)]);
+    for (const q of G.switches) list.push([q.y * TILE + 46, () => Art.colorSwitch(c, q.x * TILE, q.y * TILE, G.redUp, t)]);
+    for (const q of G.levers) list.push([q.y * TILE + 46, () => Art.lever(c, q.x * TILE, q.y * TILE, G.bridgeOn, t)]);
+    for (const b of G.iceblocks.values()) list.push([b.y * TILE + 46, () => Art.iceblock(c, b.x * TILE, b.y * TILE, t)]);
     for (const r of G.rocks.values()) { r.ox = U.lerp(r.ox || 0, 0, Math.min(1, dt * 12)); list.push([r.y * TILE + 46, () => Art.rock(c, r.x * TILE, r.y * TILE, t)]); }
     for (const v of G.vents) if (ventFire(v)) list.push([v.y * TILE + 47, () => Art.flame(c, v.x * TILE, v.y * TILE, t)]);
     for (const f of G.flags) list.push([f.y * TILE + 46, () => Art.flag(c, f.x * TILE, f.y * TILE, f.on, t)]);
@@ -723,11 +804,11 @@ const Game = (() => {
     return {
       t: 's', lv: G.lv, tm: +G.time.toFixed(2),
       p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat]),
-      e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp]),
+      e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp, +(e.dirx || 0).toFixed(2), +(e.diry || 0).toFixed(2)]),
       s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
       i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
       r: [...G.rocks.values()].map(r => [r.x, r.y]), b: [...G.bushes.keys()], c: [...G.cages.values()].map(c => [c.x, c.y, c.hp, c.animal]),
-      d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2), G.doorOpen ? 1 : 0, G.holds.map(h => h.on ? 1 : 0), G.babies || 0],
+      d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2), G.doorOpen ? 1 : 0, G.holds.map(h => h.on ? 1 : 0), G.babies || 0, G.redUp ? 1 : 0, G.bridgeOn ? 1 : 0, [...G.iceblocks.values()].map(b => [b.x, b.y])],
       ev,
     };
   }
@@ -746,7 +827,7 @@ const Game = (() => {
     G.enemies = s.e.map(a => {
       let e = old.get(a[0]);
       if (!e) e = { id: a[0], type: a[1], x: a[2], y: a[3], r: ENEMY_DEF[a[1]].r };
-      e.tx = a[2]; e.ty = a[3]; e.fx = a[4]; e.hurt = a[5] ? 0.2 : 0; e.state = a[6]; e.tz = a[7]; e.rage = !!a[8]; e.hp = a[9]; e.maxHp = a[10];
+      e.tx = a[2]; e.ty = a[3]; e.fx = a[4]; e.hurt = a[5] ? 0.2 : 0; e.state = a[6]; e.tz = a[7]; e.rage = !!a[8]; e.hp = a[9]; e.maxHp = a[10]; e.dirx = a[11]; e.diry = a[12];
       return e;
     });
     G.shots = s.s.map(a => ({ id: a[0], kind: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5] }));
@@ -755,7 +836,7 @@ const Game = (() => {
     G.bushes = new Map(s.b.map(k => [k, true]));
     G.cages = new Map(s.c.map(a => [key(a[0], a[1]), { x: a[0], y: a[1], hp: a[2], animal: a[3] }]));
     const d = s.d; G.gatesOpen = !!d[0]; d[1].forEach((v, i) => { if (G.plates[i]) G.plates[i].on = !!v; }); d[2].forEach((v, i) => { if (G.flags[i]) G.flags[i].on = !!v; });
-    G.portal = d[3] ? { x: d[3][0], y: d[3][1], open: !!d[3][2] } : null; G.stars = d[4]; G.starsTotal = d[5]; if (d[6] > G.gems && G.gems >= 0) Bank.add(d[6] - G.gems); G.gems = d[6]; G.team = d[7]; G.doorOpen = !!d[8]; (d[9] || []).forEach((v, i) => { if (G.holds[i]) G.holds[i].on = !!v; }); G.babies = d[10] || 0;
+    G.portal = d[3] ? { x: d[3][0], y: d[3][1], open: !!d[3][2] } : null; G.stars = d[4]; G.starsTotal = d[5]; if (d[6] > G.gems && G.gems >= 0) Bank.add(d[6] - G.gems); G.gems = d[6]; G.team = d[7]; G.doorOpen = !!d[8]; (d[9] || []).forEach((v, i) => { if (G.holds[i]) G.holds[i].on = !!v; }); G.babies = d[10] || 0; G.redUp = d[11] !== 0; G.bridgeOn = !!d[12]; if (d[13]) G.iceblocks = new Map(d[13].map(a => [key(a[0], a[1]), { x: a[0], y: a[1] }]));
     for (const ev of s.ev) handleEvent(ev);
   }
   // Client: weiche Bewegung zwischen den Snapshots
@@ -764,6 +845,7 @@ const Game = (() => {
     for (const e of G.enemies) { if (e.tx == null) continue; e.x = U.lerp(e.x, e.tx, k); e.y = U.lerp(e.y, e.ty, k); e.z = U.lerp(e.z || 0, e.tz || 0, k); }
     for (const s of G.shots) { s.x += s.vx * dt; s.y += s.vy * dt; }
     const o = G.players[1 - G.myIdx];
+    if (Math.hypot(o.tx - o.x, o.ty - o.y) > 200) { o.x = o.tx; o.y = o.ty; }
     if (G.role === 'client' || G.role === 'host') { o.x = U.lerp(o.x, o.tx, k); o.y = U.lerp(o.y, o.ty, k); if (o.atkT > 0) o.atkT = Math.max(0, o.atkT - dt * 5); }
     G.time += dt;
   }

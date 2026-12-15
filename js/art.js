@@ -201,6 +201,29 @@ const Art = (() => {
       const glow = e.state === 'spit';
       circle(c, e.x, e.y - 28, 5, glow ? '#ff0' : '#f33');
     },
+    // Bomben-Bot: rollt heran, blinkt und macht BUMM
+    bombenbot(c, e, t) {
+      shadow(c, e.x, e.y, 14);
+      const arm = e.state === 'arm', fl = arm && Math.floor(t * 12) % 2;
+      circle(c, e.x, e.y - 16, 15, fl ? '#ff3d3d' : '#2a2a2a', '#000', 2);
+      circle(c, e.x - 5, e.y - 22, 4, 'rgba(255,255,255,0.35)');
+      rrect(c, e.x - 4, e.y - 36, 8, 7, 2, '#777');
+      c.strokeStyle = '#a67c00'; c.lineWidth = 2; c.beginPath(); c.moveTo(e.x, e.y - 36); c.quadraticCurveTo(e.x + 6, e.y - 44, e.x + 2, e.y - 48); c.stroke();
+      circle(c, e.x + 2, e.y - 49, 3 + Math.sin(t * 20) * 1.5, '#ffd23f');
+      circle(c, e.x + (e.fx || 1) * 5, e.y - 16, 4, arm ? '#ff0' : '#f33');
+    },
+    // Schild-Bot: von vorne geschützt – einer lenkt ab, der andere haut von hinten!
+    schildbot(c, e, t) {
+      shadow(c, e.x, e.y, 18);
+      const dx = e.dirx != null ? e.dirx : (e.fx || 1), dy = e.diry || 0;
+      rrect(c, e.x - 13, e.y - 36, 26, 30, 7, '#6b4fa0', '#2a1a50', 2);
+      rrect(c, e.x - 9, e.y - 32, 18, 9, 3, '#111'); circle(c, e.x + dx * 4, e.y - 27.5, 3, '#f33');
+      rrect(c, e.x - 10, e.y - 8, 7, 8, 2, '#333'); rrect(c, e.x + 3, e.y - 8, 7, 8, 2, '#333');
+      // Schild vor dem Bot
+      c.save(); c.translate(e.x + dx * 20, e.y - 20 + dy * 12); c.rotate(Math.atan2(dy, dx));
+      rrect(c, -5, -20, 10, 40, 5, '#c9d3e0', '#555', 2); circle(c, 0, 0, 5, '#ffd23f');
+      c.restore();
+    },
     // Boss 1: Robo-König (springt und ruft Schrott-Bots)
     megabot(c, e, t) {
       const hgt = e.z || 0, y = e.y - hgt;
@@ -417,6 +440,51 @@ const Art = (() => {
     c.shadowBlur = 0; rrect(c, x, y - 10, TILE, 8, 3, '#556');
     circle(c, x + 24, y - 6, 4, '#3a7bff');
   }
+  // Farb-Schranke (rot/blau): oben = Laserzaun, unten = flache Schiene
+  function barrier(c, x, y, col, up, t) {
+    rrect(c, x + 2, y + 18, TILE - 4, 12, 4, '#333');
+    if (!up) { rrect(c, x + 6, y + 21, TILE - 12, 6, 3, col); c.globalAlpha = 0.35; rrect(c, x + 6, y + 21, TILE - 12, 6, 3, '#fff'); c.globalAlpha = 1; return; }
+    c.shadowColor = col; c.shadowBlur = 14;
+    for (let i = 0; i < 3; i++) { c.fillStyle = col; c.globalAlpha = 0.7 + Math.sin(t * 10 + i + x) * 0.25; c.fillRect(x + 4, y + 4 + i * 14, TILE - 8, 5); }
+    c.globalAlpha = 1; c.shadowBlur = 0;
+    rrect(c, x, y - 4, 8, 44, 3, '#555'); rrect(c, x + TILE - 8, y - 4, 8, 44, 3, '#555');
+  }
+  function colorSwitch(c, x, y, redUp, t) {
+    shadow(c, x + 24, y + 44, 16);
+    rrect(c, x + 12, y + 26, 24, 18, 4, '#555', '#222');
+    const col = redUp ? '#ff4d4d' : '#3a7bff';
+    c.shadowColor = col; c.shadowBlur = 16; circle(c, x + 24, y + 18 + Math.sin(t * 3) * 2, 13, col, '#fff', 2); c.shadowBlur = 0;
+    circle(c, x + 20, y + 14 + Math.sin(t * 3) * 2, 4, 'rgba(255,255,255,0.7)');
+  }
+  function lever(c, x, y, on, t) {
+    shadow(c, x + 24, y + 44, 14);
+    rrect(c, x + 10, y + 30, 28, 14, 4, '#6b4a2b', '#3e2510');
+    c.save(); c.translate(x + 24, y + 34); c.rotate(on ? 0.7 : -0.7);
+    rrect(c, -3, -28, 6, 28, 3, '#999', '#333', 1.5); circle(c, 0, -30, 7, on ? '#5f5' : '#ff4d4d', '#222', 2);
+    c.restore();
+    if (!on) { c.fillStyle = 'rgba(255,255,255,' + (0.4 + Math.sin(t * 5) * 0.4) + ')'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('⚔', x + 24, y - 6); }
+  }
+  function bridge(c, x, y, on, world, t) {
+    if (on) { rrect(c, x, y + 2, TILE, TILE - 4, 3, '#8b5a2b'); c.strokeStyle = '#5a3a1a'; c.lineWidth = 2; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x + i * 12, y + 3); c.lineTo(x + i * 12, y + TILE - 3); c.stroke(); } return; }
+    const lava = world === 'lava';
+    c.fillStyle = lava ? '#e84a10' : '#1f6fc8'; c.fillRect(x, y, TILE, TILE);
+    for (let i = 0; i < 2; i++) circle(c, x + 12 + i * 22, y + 24 + Math.sin(t * 3 + i + x) * 6, 6, lava ? '#ffb02e' : 'rgba(255,255,255,0.35)');
+    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.setLineDash([6, 6]); c.lineWidth = 2; c.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6); c.setLineDash([]);
+  }
+  function iceblock(c, x, y, t) {
+    shadow(c, x + 24, y + 46, 22);
+    rrect(c, x + 3, y + 2, TILE - 6, TILE - 4, 8, 'rgba(170,225,255,0.95)', '#5a9fd6', 3);
+    poly(c, [[x + 10, y + 10], [x + 26, y + 10], [x + 12, y + 26]], 'rgba(255,255,255,0.8)');
+    c.strokeStyle = '#7ab8e8'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 30, y + 30); c.lineTo(x + 38, y + 38); c.stroke();
+  }
+  function tele(c, x, y, pair, t) {
+    const col = ['#b06bff', '#ffb02e', '#4dff9a', '#ff6fa8'][pair % 4];
+    c.save(); c.translate(x + 24, y + 26);
+    c.fillStyle = col; c.globalAlpha = 0.35; c.beginPath(); c.ellipse(0, 0, 22, 14, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = col; c.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { const r = Math.abs((t * 20 + i * 8) % 24); c.globalAlpha = 1 - r / 24; c.beginPath(); c.ellipse(0, 0, r, r * 0.6, 0, 0, Math.PI * 2); c.stroke(); }
+    c.globalAlpha = 1; c.restore();
+  }
   function flag(c, x, y, on, t) {
     rrect(c, x + 20, y + 4, 5, 42, 2, '#ccc');
     c.fillStyle = on ? '#4caf50' : '#e53935';
@@ -447,6 +515,12 @@ const Art = (() => {
     } else if (kind === 'help') {
       circle(c, -12, -8, 18, 'rgba(150,220,255,0.6)', '#7cf', 2); head(-12, 4, 0.36);
       heartShape(c, 22, -10, 11 + Math.sin(t * 8) * 2, '#ff3d6e', '#fff');
+    } else if (kind === 'shield') {
+      rrect(c, 4, -26, 10, 34, 5, '#c9d3e0', '#555', 2);
+      rrect(c, 14, -20, 20, 26, 6, '#6b4fa0');
+      c.fillStyle = '#e33'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('✖', -18, -2);
+      c.fillStyle = '#2b2'; c.fillText('✔', 40, 14);
+      head(-24, 14, 0.3);
     } else if (kind === 'push') {
       c.fillStyle = '#8a8f99'; c.beginPath(); c.ellipse(16, -8, 16, 15, 0, 0, Math.PI * 2); c.fill();
       head(-14, 6, 0.32); c.save(); c.translate(-30, 6); c.scale(0.32, 0.32); hero(c, 0, 0, { hero: 'mecha', fx: 1, moving: true, atkT: 0, inv: 0 }, t); c.restore();
@@ -458,5 +532,5 @@ const Art = (() => {
     }
     c.restore(); c.globalAlpha = 1;
   }
-  return { hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

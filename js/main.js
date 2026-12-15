@@ -241,14 +241,15 @@
 
   // ---------- Spielschleife ----------
   let last = performance.now(), lastRaf = 0;
-  function frame(now) { lastRaf = now; tick(now, true); requestAnimationFrame(frame); }
+  // Absturzschutz: ein Fehler in einem Bild darf das Spiel nie einfrieren
+  function frame(now) { lastRaf = now; try { tick(now, true); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
   // Wenn das Fenster des Gastgebers im Hintergrund ist, läuft die Welt trotzdem weiter
   try {
     const W = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' })));
-    W.onmessage = () => { const n = performance.now(); if (role === 'host' && mode === 'play' && n - lastRaf > 100) tick(n, false); };
+    W.onmessage = () => { const n = performance.now(); if (role === 'host' && mode === 'play' && n - lastRaf > 100) { try { tick(n, false); } catch (e) { console.error(e); } } };
   } catch (e) {}
   function tick(now, draw) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);
     const dpr = window.devicePixelRatio || 1;
     const sc = Math.min(cv.width / VIEW_W, cv.height / VIEW_H);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -294,8 +295,10 @@
       const a = Input.read('left', 0), b = Input.read('right', 1);
       const prev = G.players.map(p => [p.x, p.y]);
       Game.controlPlayer(G.players[0], a, dt); Game.controlPlayer(G.players[1], b, dt);
-      // Leine: an einem Bildschirm dürfen sich die zwei nicht zu weit trennen
+      // Teleporter an einem PC: der Freund kommt mit (gemeinsamer Bildschirm)
       const [p, q] = G.players;
+      for (const [m, o] of [[p, q], [q, p]]) if ((m.telCd || 0) > 1.1 && !((o.telCd || 0) > 1.1) && !o.down) { o.x = m.x + 20; o.y = m.y; o.telCd = 1.2; prev[o.idx] = [o.x, o.y]; }
+      // Leine: an einem Bildschirm dürfen sich die zwei nicht zu weit trennen
       if (Math.abs(p.x - q.x) > 820) { if (Math.abs(prev[0][0] - q.x) < Math.abs(p.x - q.x)) p.x = prev[0][0]; if (Math.abs(prev[1][0] - p.x) < Math.abs(q.x - p.x)) q.x = prev[1][0]; }
       if (Math.abs(p.y - q.y) > 420) { if (Math.abs(prev[0][1] - q.y) < Math.abs(p.y - q.y)) p.y = prev[0][1]; if (Math.abs(prev[1][1] - p.y) < Math.abs(q.y - p.y)) q.y = prev[1][1]; }
       if (tryAttack(G.players[0], a)) Game.attack(G.players[0]);
@@ -308,6 +311,7 @@
       if (tryAttack(p, inp)) Game.attack(p);
       if (inp.sp) Game.special(p);
       p2.inv -= dt; if (p2.atkT > 0) p2.atkT = Math.max(0, p2.atkT - dt * 5);
+      if (p2.here && !p2.down && Math.hypot(p2.tx - p2.x, p2.ty - p2.y) > 200) { p2.x = p2.tx; p2.y = p2.ty; }
       if (p2.here && !p2.down) { const k = Math.min(1, dt * 15); p2.x = U.lerp(p2.x, p2.tx, k); p2.y = U.lerp(p2.y, p2.ty, k); }
       Game.updateWorld(dt);
       sendT -= dt;
