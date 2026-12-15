@@ -6,7 +6,7 @@
 //  1 / 2 Startpunkte   e Schrott-Bot   f Drohne   r Panzer-Bot   z Kanonen-Turm   M Boss
 //  S Farb-Schalter (hauen: rote a / blaue b Schranken wechseln)   L Hebel (hauen: Brücke w erscheint)
 //  I Rutsch-Eisblock (anschubsen, rutscht bis zum Hindernis, drückt Schalter)   T Teleporter (paarweise)
-//  y Bomben-Bot   k Schild-Bot (nur von hinten/der Seite verwundbar)   Z Riss-Stein (3x hauen, Geheimversteck)   u Ufo (fliegt, schießt)   U Reit-Dino (25 s reiten: schneller, rammt Gegner, fängt einen Treffer ab)
+//  y Bomben-Bot   k Schild-Bot (nur von hinten/der Seite verwundbar)   Z Riss-Stein (3x hauen, Geheimversteck)   u Ufo (fliegt, schießt)   V Flug-Dino (20 s, fliegt über Wasser/Lava/All)   U Reit-Dino (25 s reiten: schneller, rammt Gegner, fängt einen Treffer ab)
 //  < > Förderband   i Eis (rutschig)   Q Halte-Schalter (Tür D ist nur offen, solange jemand draufsteht)   D Energie-Tür
 //  O Team-Felsblock (nur zu zweit schiebbar)   v Feuer-Düse (Boden, faucht im Takt)
 //  Story: Die bösen Roboter vom Robo-König haben Dino-Babys eingesperrt und die Sternkristalle geklaut.
@@ -369,7 +369,7 @@ const LEVELS = [
       '#...^...B.......#oH#...................#',
       '#..o.o.o........#Z##.....~~~~~~........#',
       '#.......f..............~~~~~~~~~...B...#',
-      '#..o.......B...........~~~~~~~~~.......#',
+      '#..o.......B.......VV..~~~~~~~~~.......#',
       '#..o....^..........U....~~~~~~~...e....#',
       '#..o.......o.o.o.o.....................#',
       '#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#',
@@ -400,7 +400,7 @@ const LEVELS = [
       '#.............~~~........u...a...........#',
       '#.............~~~............a...........#',
       '#.............~~~............#.....u.....#',
-      '#....o.o.o....~~~...o.o.o....#...........#',
+      '#....o.o.o..V.~~~...o.o.o....#...........#',
       '#.......u.....~~~............#..P........#',
       '#.............~~~............#.......F...#',
       '#..F..........~~~.F.....*....#...........#',

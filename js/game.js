@@ -82,6 +82,7 @@ const Game = (() => {
       else if (ch === 'o') addItem('coin', cx, cy);
       else if (ch === 'H') addItem('heart', cx, cy);
       else if (ch === 'U') addItem('ride', cx, cy);
+      else if (ch === 'V') addItem('fly', cx, cy);
       else if (ch === '*') { addItem('star', cx, cy); G.starsTotal++; }
       else if (ch === '1' || ch === '2') spawns[+ch - 1] = { x: cx, y: cy };
       else if (SPAWN_CH[ch]) { if (G.role !== 'client') addEnemy(SPAWN_CH[ch], cx, cy); }
@@ -196,7 +197,7 @@ const Game = (() => {
     p.cd -= dt; p.inv -= dt; if (p.atkT > 0) p.atkT = Math.max(0, p.atkT - dt * 5);
     if (p.down) { p.moving = false; p.vx = p.vy = 0; return; }
     const h = HEROES[p.hero];
-    const sp = h.speed * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1) * (p.ride > 0 ? 1.45 : 1);
+    const sp = h.speed * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1) * (p.ride > 0 ? (p.rideKind === 'fly' ? 1.3 : 1.45) : 1);
     p.moving = !!(inp.x || inp.y);
     if (p.moving) { p.ax = inp.x; p.ay = inp.y; if (inp.x) p.fx = inp.x > 0 ? 1 : -1; const n = U.norm(p.ax, p.ay); p.ax = n[0]; p.ay = n[1]; }
     const row = G.grid[Math.floor((p.y - 6) / TILE)], tile = row && row[Math.floor(p.x / TILE)];
@@ -204,15 +205,15 @@ const Game = (() => {
       // Eis: man rutscht! (schwer lenkbar, aber nicht zu schwer)
       p.ix = U.lerp(p.ix || 0, inp.x * sp * 1.15, Math.min(1, dt * 1.8)); p.iy = U.lerp(p.iy || 0, inp.y * sp * 1.15, Math.min(1, dt * 1.8));
       const ox = p.x, oy = p.y;
-      move(p, (p.ix + p.vx) * dt, (p.iy + p.vy) * dt);
+      move(p, (p.ix + p.vx) * dt, (p.iy + p.vy) * dt, 13, p.ride > 0 && p.rideKind === 'fly');
       if (Math.abs(p.x - ox) < Math.abs(p.ix * dt) * 0.5) p.ix *= -0.3;
       if (Math.abs(p.y - oy) < Math.abs(p.iy * dt) * 0.5) p.iy *= -0.3;
       p.moving = p.moving || Math.hypot(p.ix, p.iy) > 30;
       if (Math.hypot(p.ix, p.iy) > 120 && Math.random() < dt * 20) G.particles.push({ x: p.x + U.rand(-8, 8), y: p.y + 10, vx: -p.ix * 0.2, vy: -40, t: 0.4, col: '#ffffff', r: U.rand(2, 4) });
     } else {
-      if (tile === '<' || tile === '>') move(p, (tile === '>' ? 130 : -130) * dt, 0);
+      if (tile === '<' || tile === '>') move(p, (tile === '>' ? 130 : -130) * dt, 0, 13, p.ride > 0 && p.rideKind === 'fly');
       p.ix = inp.x * sp; p.iy = inp.y * sp;
-      move(p, (inp.x * sp + p.vx) * dt, (inp.y * sp + p.vy) * dt);
+      move(p, (inp.x * sp + p.vx) * dt, (inp.y * sp + p.vy) * dt, 13, p.ride > 0 && p.rideKind === 'fly');
     }
     p.vx *= Math.pow(0.002, dt); p.vy *= Math.pow(0.002, dt);
     p.telCd = Math.max(0, (p.telCd || 0) - dt);
@@ -321,15 +322,18 @@ const Game = (() => {
     else if (Math.random() < 0.15) addItem('heart', e.x, e.y);
   }
   // Reit-Dino: Absteigen, der Dino läuft zurück an seinen Platz
+  function overVoid(p) { return p.rideKind === 'fly' && boxHits(p.x, p.y - 10, 13, 9, false); }
   function dismount(p) {
     if (!(p.ride > 0) && !p.rideHome) return;
+    if (overVoid(p) && !p.down && p.here) { p.ride = Math.max(p.ride, 0.25); return; } // über Wasser/All erst an Land absteigen
     p.ride = 0; p.rideCd = G.time + 2;
-    if (p.rideHome) { addItem('ride', p.rideHome.x, p.rideHome.y); emit({ fx: 'dust', x: p.rideHome.x, y: p.rideHome.y, n: 10 }); p.rideHome = null; }
+    if (p.rideHome) { addItem(p.rideKind === 'fly' ? 'fly' : 'ride', p.rideHome.x, p.rideHome.y); emit({ fx: 'dust', x: p.rideHome.x, y: p.rideHome.y, n: 10 }); p.rideHome = null; }
     emit({ s: 'bounce', fx: 'dust', x: p.x, y: p.y, n: 10 });
   }
   function hurtPlayer(p, fromX, fromY) {
     if (p.inv > 0 || p.down || !p.here) return;
     if (p.ride > 0) {
+      if (overVoid(p)) { p.inv = 1.3; p.ride = Math.min(p.ride, 0.25); emit({ s: 'bounce' }); return; }
       // der Reit-Dino fängt den Treffer ab
       p.inv = 1.3; const [nx, ny] = U.norm(p.x - fromX, p.y - fromY); p.vx = nx * 300; p.vy = ny * 300;
       emit({ kb: p.idx, vx: p.vx, vy: p.vy, shake: 0.1 }); dismount(p); return;
@@ -540,7 +544,7 @@ const Game = (() => {
       for (const p of ps) {
         if (p.down || it.dead || U.dist(p.x, p.y, it.x, it.y) > 34) continue;
         if (it.type === 'coin') { G.gems++; Bank.add(1); it.dead = true; emit({ s: 'coin', fx: 'gem', x: it.x, y: it.y, n: 6 }); }
-        else if (it.type === 'ride') { if (!(p.ride > 0) && !((p.rideCd || 0) > G.time)) { p.ride = 25; p.rideHome = { x: it.x, y: it.y }; it.dead = true; emit({ s: 'team', fx: 'team', x: it.x, y: it.y, n: 16 }); } }
+        else if (it.type === 'ride' || it.type === 'fly') { if (!(p.ride > 0) && !((p.rideCd || 0) > G.time)) { p.rideKind = it.type; p.ride = it.type === 'fly' ? 20 : 25; p.rideHome = { x: it.x, y: it.y }; it.dead = true; emit({ s: 'team', fx: 'team', x: it.x, y: it.y, n: 16 }); } }
         else if (it.type === 'heart') { if (p.hp < MAX_HP) { p.hp++; it.dead = true; emit({ s: 'heart', fx: 'heart', x: it.x, y: it.y, n: 8, txt: '+1', col: '#ff3d6e' }); } }
         else if (it.type === 'star') {
           it.dead = true; G.stars++;
@@ -926,7 +930,7 @@ const Game = (() => {
     const ev = G.outEvents; G.outEvents = [];
     return {
       t: 's', lv: G.lv, tm: +G.time.toFixed(2),
-      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat, +Math.max(0, p.ride || 0).toFixed(1)]),
+      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat, +Math.max(0, p.ride || 0).toFixed(1), p.rideKind === 'fly' ? 1 : 0]),
       e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp, +(e.dirx || 0).toFixed(2), +(e.diry || 0).toFixed(2)]),
       s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
       i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
@@ -941,7 +945,7 @@ const Game = (() => {
     s.p.forEach((a, i) => {
       const p = G.players[i];
       const mine = i === G.myIdx;
-      p.hero = a[12]; p.here = !!a[13]; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8]; p.ride = a[15] || 0;
+      p.hero = a[12]; p.here = !!a[13]; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8]; p.ride = a[15] || 0; p.rideKind = a[16] ? 'fly' : 'ride';
       if (!mine) { p.tx = a[0]; p.ty = a[1]; p.fx = a[2]; p.ax = a[3]; p.ay = a[4]; p.moving = !!a[5]; p.inv = a[9]; if (a[10] > p.atkT) p.atkT = a[10]; }
       if (mine && p.down) { p.x = a[0]; p.y = a[1]; }
       if (p.tp !== a[11]) { p.tp = a[11]; p.x = p.tx = a[0]; p.y = p.ty = a[1]; p.vx = p.vy = 0; }

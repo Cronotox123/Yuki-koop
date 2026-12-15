@@ -60,12 +60,28 @@ const Art = (() => {
     rrect(c, -10, -37, 22, 9, 4, '#d94b3d', '#7a1f17', 1.5);
     c.restore();
   }
+  // Flug-Dino (Pteranodon): trägt den Helden über Wasser, Lava und Sternenhimmel
+  function ptero(c, x, y, fx, t, lift) {
+    shadow(c, x, y + (lift ? 0 : 0), 20);
+    c.save(); c.translate(x, y - (lift || 0)); c.scale((fx || 1) * 1.35, 1.35);
+    const flap = Math.sin(t * 10) * 14;
+    c.fillStyle = '#e0763a';
+    for (const s2 of [-1, 1]) { c.beginPath(); c.moveTo(-6, -24); c.lineTo(s2 > 0 ? 30 : -34, -30 - flap); c.lineTo(s2 > 0 ? 22 : -26, -18); c.closePath(); c.fill(); }
+    c.fillStyle = '#f39a5b'; c.beginPath(); c.ellipse(0, -22, 18, 9, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e0763a'; c.beginPath(); c.ellipse(20, -30, 9, 7, -0.3, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(24, -34); c.lineTo(40, -30); c.lineTo(26, -27); c.fill();
+    c.beginPath(); c.moveTo(16, -34); c.lineTo(6, -44); c.lineTo(20, -36); c.fill();
+    circle(c, 22, -32, 2.6, '#fff'); circle(c, 23, -32, 1.3, '#111');
+    rrect(c, -9, -33, 18, 7, 3, '#3d7ad9', '#1d3f80', 1.5);
+    c.restore();
+  }
   function hero(c, x, y, p, t) {
     if (p.down) { bubble(c, x, y - 24, p, t); return; }
     if (p.ride > 0) {
       const blink = p.ride < 4 && Math.floor(t * 8) % 2;
-      if (!blink) mount(c, x, y, p.fx, p.moving, t);
-      const q = Object.assign({}, p, { ride: 0 }); c.save(); c.translate(0, -20); hero(c, x, y, q, t); c.restore(); return;
+      const fly = p.rideKind === 'fly', lift = fly ? 18 + Math.sin(t * 4) * 4 : 0;
+      if (!blink) { if (fly) ptero(c, x, y, p.fx, t, lift); else mount(c, x, y, p.fx, p.moving, t); }
+      const q = Object.assign({}, p, { ride: 0 }); c.save(); c.translate(0, -20 - lift); hero(c, x, y, q, t); c.restore(); return;
     }
     if (p.inv > 0 && Math.floor(t * 20) % 2 === 0) c.globalAlpha = 0.45;
     const bob = p.moving ? Math.abs(Math.sin(t * 14)) * 3 : Math.sin(t * 3) * 1;
@@ -368,6 +384,9 @@ const Art = (() => {
       const w = Math.abs(Math.sin(t * 3 + it.id)) * 9 + 2;
       c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(it.x, it.y - 26 + b); c.lineTo(it.x + w, it.y - 16 + b); c.lineTo(it.x, it.y - 6 + b); c.lineTo(it.x - w, it.y - 16 + b); c.fill();
       c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+    } else if (it.type === 'fly') {
+      ptero(c, it.x, it.y + 6, Math.sin(t * 0.7 + it.id) > 0 ? 1 : -1, t, 6 + Math.sin(t * 3 + it.id) * 3);
+      for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; star(c, it.x + Math.cos(a) * 30, it.y - 36 + Math.sin(a) * 14, 5, 2.2, '#ffe066'); }
     } else if (it.type === 'ride') {
       mount(c, it.x, it.y + 6, Math.sin(t * 0.7 + it.id) > 0 ? 1 : -1, false, t);
       for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; star(c, it.x + Math.cos(a) * 30, it.y - 30 + Math.sin(a) * 14, 5, 2.2, '#ffe066'); }
