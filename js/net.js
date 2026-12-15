@@ -11,6 +11,8 @@ const Net = (() => {
   // Nur zum Testen: ?peerhost=127.0.0.1:9000 nutzt einen eigenen Vermittlungsserver
   function opts() {
     const ph = new URLSearchParams(location.search).get('peerhost');
+    // Nur zum Testen: ?relay=1 erzwingt den Umweg über den TURN-Server (prüft, ob strenge Router klappen würden)
+    if (new URLSearchParams(location.search).get('relay')) return { debug: 1, config: { iceTransportPolicy: 'relay', iceServers: [{ urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] } };
     if (!ph) return { debug: 1 };
     const [host, port] = ph.split(':');
     return { debug: 1, host, port: +port || 9000, path: '/myapp', secure: false, config: { iceServers: [] } };
