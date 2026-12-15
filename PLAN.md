@@ -56,7 +56,7 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Schwierigkeit nach dem ersten echten Spiel anpassen (Boss-Leben, Gegnerzahl).
 
 ## Plan Session 2+
-- Echtes Probespiel Michi + Yuki auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise
-- Neue Ideen: Zeitrennen
-- Hinweis-Linien vom Halte-Schalter zur Tür, Schneespuren auf Eis, Phasen-Effekt beim Endboss
+- Echtes Probespiel Michi + Yuki (🐣 Leicht) auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise, Tempo
+- Was Yuki gefällt ausbauen: mehr Reit-Tiere (Flug-Dino), neue Welt (Unterwasser/Weltraum), mehr Hüte
+- Zeitrennen oder Sammel-Album für gerettete Dinos, Hinweis-Linien vom Halte-Schalter zur Tür
 - Gamepad-Feinschliff, evtl. Touch-Steuerung für Tablet
