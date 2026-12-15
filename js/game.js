@@ -660,7 +660,9 @@ const Game = (() => {
   function nextLevel() {
     if (G.won) return;
     const n = G.lv + 1;
-    if (n >= LEVELS.length) {
+    if (n >= LEVELS.length || LEVELS[G.lv].boss === 'kaiser' || LEVELS[G.lv].bonus) {
+      // nach dem Endboss wird der Bonus-Park freigeschaltet
+      try { if (G.role !== 'client' && +(localStorage.getItem('koop-max') || 0) < LEVELS.length - 1) localStorage.setItem('koop-max', String(LEVELS.length - 1)); } catch (e) {}
       emit({ win: true, s: 'win' });
       return;
     }

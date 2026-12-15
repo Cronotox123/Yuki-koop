@@ -93,8 +93,8 @@
     roomCode = (!again && localStorage.getItem('koop-raum')) || Net.newCode();
     localStorage.setItem('koop-raum', roomCode);
     const maxLv = Math.min(LEVELS.length - 1, +(localStorage.getItem('koop-max') || 0));
-    if (startLevel < 0 || startLevel > maxLv) { startLevel = maxLv; while (startLevel > 0 && LEVELS[startLevel - 1].world === LEVELS[maxLv].world) startLevel--; }
-    const icon = L => L.boss ? '👑' : ({ lava: '🌋', eis: '❄️', burg: '🏰' }[L.world] || '🌴');
+    if (startLevel < 0 || startLevel > maxLv) { startLevel = LEVELS[maxLv].bonus ? 0 : maxLv; if (startLevel) while (startLevel > 0 && LEVELS[startLevel - 1].world === LEVELS[maxLv].world) startLevel--; }
+    const icon = L => L.boss ? '👑' : ({ lava: '🌋', eis: '❄️', burg: '🏰', bonus: '🎁' }[L.world] || '🌴');
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
       <div class="code">${roomCode}</div>
