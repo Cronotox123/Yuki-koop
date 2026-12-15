@@ -241,6 +241,29 @@ const Art = (() => {
       circle(c, e.x + (e.fx || 1) * 5, e.y - 16, 4, arm ? '#ff0' : '#f33');
     },
     // Schild-Bot: von vorne geschützt – einer lenkt ab, der andere haut von hinten!
+    // fliegende Untertasse, schießt grüne Plasma-Kugeln
+    ufo(c, e, t) {
+      const fy = e.y - 34 + Math.sin(t * 4 + e.id) * 6;
+      shadow(c, e.x, e.y, 14);
+      c.fillStyle = 'rgba(150,255,190,0.18)'; c.beginPath(); c.moveTo(e.x - 8, fy + 6); c.lineTo(e.x + 8, fy + 6); c.lineTo(e.x + 14, e.y - 2); c.lineTo(e.x - 14, e.y - 2); c.fill();
+      c.fillStyle = 'rgba(160,230,255,0.8)'; c.beginPath(); c.ellipse(e.x, fy - 6, 10, 9, 0, Math.PI, 0); c.fill();
+      circle(c, e.x, fy - 8, 4, '#7d5');  circle(c, e.x - 1.5, fy - 9, 1, '#111'); circle(c, e.x + 1.5, fy - 9, 1, '#111');
+      c.fillStyle = '#9aa3b5'; c.beginPath(); c.ellipse(e.x, fy, 20, 7, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#444'; c.lineWidth = 1.5; c.stroke();
+      for (let i = 0; i < 4; i++) circle(c, e.x - 12 + i * 8, fy + 1, 2, Math.floor(t * 6 + i) % 2 ? '#ff5' : '#f55');
+    },
+    // Boss 5: Ufo-Kapitän – riesige Untertasse
+    ufoboss(c, e, t) {
+      const fy = e.y - 70 + Math.sin(t * 2.5) * 8, r = e.rage;
+      shadow(c, e.x, e.y, 64);
+      c.fillStyle = r ? 'rgba(255,120,160,0.16)' : 'rgba(150,255,190,0.16)'; c.beginPath(); c.moveTo(e.x - 26, fy + 14); c.lineTo(e.x + 26, fy + 14); c.lineTo(e.x + 56, e.y - 4); c.lineTo(e.x - 56, e.y - 4); c.fill();
+      c.fillStyle = 'rgba(160,230,255,0.85)'; c.beginPath(); c.ellipse(e.x, fy - 14, 30, 26, 0, Math.PI, 0); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+      circle(c, e.x, fy - 20, 13, r ? '#e7a' : '#7d5'); circle(c, e.x - 5, fy - 23, 3, '#111'); circle(c, e.x + 5, fy - 23, 3, '#111');
+      c.strokeStyle = r ? '#e7a' : '#7d5'; c.lineWidth = 3; c.beginPath(); c.moveTo(e.x - 6, fy - 32); c.lineTo(e.x - 10, fy - 42); c.moveTo(e.x + 6, fy - 32); c.lineTo(e.x + 10, fy - 42); c.stroke(); circle(c, e.x - 10, fy - 43, 3, '#ff5'); circle(c, e.x + 10, fy - 43, 3, '#ff5');
+      c.fillStyle = '#8a93a8'; c.beginPath(); c.ellipse(e.x, fy, 62, 18, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = '#6b7389'; c.beginPath(); c.ellipse(e.x, fy + 6, 44, 9, 0, 0, Math.PI); c.fill();
+      for (let i = 0; i < 8; i++) circle(c, e.x - 49 + i * 14, fy + 2, 3.5, Math.floor(t * 8 + i) % 2 ? '#ff5' : r ? '#f36' : '#5ff');
+      if (e.state === 'charge') { c.globalAlpha = 0.5 + Math.sin(t * 30) * 0.3; circle(c, e.x, fy + 14, 18, '#7f7'); c.globalAlpha = 1; }
+    },
     schildbot(c, e, t) {
       shadow(c, e.x, e.y, 18);
       const dx = e.dirx != null ? e.dirx : (e.fx || 1), dy = e.diry || 0;
@@ -375,6 +398,7 @@ const Art = (() => {
     burg: { floor: ['#5a6170', '#535a68'], path: '#6b7383', wall: 'metal', rock: '#2f343d', water: '#1a1d24' },
     eis:  { floor: ['#e8f4ff', '#deeefc'], path: '#c9def2', wall: 'ice', rock: '#9cb8d6', water: '#1f5fa8' },
     lava: { floor: ['#5b4636', '#54402f'], path: '#7a5a3a', wall: 'volcano', rock: '#4a3a35', water: '#ff6a1a', lava: true },
+    weltall: { floor: ['#3b3f5c', '#363a55'], path: '#5a5f86', wall: 'space', rock: '#6b5a8a', water: '#05060f', space: true },
   };
   function prerender(level, grid, W, H) {
     const cv = document.createElement('canvas'); cv.width = W * TILE; cv.height = H * TILE;
@@ -389,7 +413,8 @@ const Art = (() => {
       if (ch === ',') { c.fillStyle = th.path; c.fillRect(px, py, TILE, TILE); c.fillStyle = 'rgba(0,0,0,0.06)'; circle(c, px + 12 + rnd() * 24, py + 12 + rnd() * 24, 3, 'rgba(120,90,40,0.35)'); }
       if (ch === '^') for (let i = 0; i < 3; i++) { const fx = px + 8 + rnd() * 32, fy = py + 8 + rnd() * 32; circle(c, fx, fy, 4, ['#ff6fa8', '#ffe14d', '#fff'][i]); circle(c, fx, fy, 1.5, '#f90'); }
       if ((ch === '.' || ch === '1' || ch === '2') && rnd() < 0.25 && th.wall === 'tree') { c.strokeStyle = 'rgba(0,80,0,0.35)'; c.lineWidth = 2; const gx = px + rnd() * 40, gy = py + 10 + rnd() * 30; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx - 3, gy - 7); c.moveTo(gx + 4, gy); c.lineTo(gx + 5, gy - 8); c.stroke(); }
-      if (ch === '~' && th.lava) { c.fillStyle = '#e84a10'; c.fillRect(px, py, TILE, TILE); for (let i = 0; i < 3; i++) circle(c, px + 8 + rnd() * 32, py + 8 + rnd() * 32, 4 + rnd() * 5, ['#ffb02e', '#ffd23f', '#ff7a1a'][i]); }
+      if (ch === '~' && th.space) { c.fillStyle = '#05060f'; c.fillRect(px, py, TILE, TILE); for (let i = 0; i < 3; i++) circle(c, px + rnd() * 48, py + rnd() * 48, rnd() * 1.6 + 0.4, ['#fff', '#9cf', '#ffd'][i]); }
+      else if (ch === '~' && th.lava) { c.fillStyle = '#e84a10'; c.fillRect(px, py, TILE, TILE); for (let i = 0; i < 3; i++) circle(c, px + 8 + rnd() * 32, py + 8 + rnd() * 32, 4 + rnd() * 5, ['#ffb02e', '#ffd23f', '#ff7a1a'][i]); }
       else if (ch === '~') { c.fillStyle = th.water; c.fillRect(px, py, TILE, TILE); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 8, py + 18); c.quadraticCurveTo(px + 16, py + 12, px + 24, py + 18); c.moveTo(px + 22, py + 34); c.quadraticCurveTo(px + 30, py + 28, px + 38, py + 34); c.stroke(); }
     }
     // Wände in zweitem Durchgang (damit sie überlappen dürfen)
@@ -400,6 +425,7 @@ const Art = (() => {
           c.fillStyle = '#2d6a2a'; c.fillRect(px, py, TILE, TILE);
           circle(c, px + 24, py + 22, 24, '#2f8a34'); circle(c, px + 14 + rnd() * 6, py + 16, 12, '#3fa344'); circle(c, px + 30, py + 12 + rnd() * 6, 9, '#4fb854');
         } else if (th.wall === 'ice') { rrect(c, px, py, TILE, TILE, 6, '#7fb0dc'); rrect(c, px + 3, py + 3, TILE - 6, TILE - 10, 6, '#b8dcff'); poly(c, [[px + 8, py + 8], [px + 20, py + 8], [px + 10, py + 22]], 'rgba(255,255,255,0.7)'); }
+        else if (th.wall === 'space') { rrect(c, px, py, TILE, TILE, 4, '#2a2340'); rrect(c, px + 4, py + 4, TILE - 8, TILE - 8, 6, '#4a3f72'); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(px + 8, py + 8, TILE - 16, 6); circle(c, px + 24, py + 30, 4, rnd() < 0.5 ? '#5ff' : '#f5c'); }
         else if (th.wall === 'volcano') { rrect(c, px, py, TILE, TILE, 6, '#3a2a24'); poly(c, [[px + 6, py + 40], [px + 18 + rnd() * 10, py + 8], [px + 40, py + 40]], '#4d3a30'); if (rnd() < 0.3) { c.strokeStyle = '#ff7a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 10, py + 30); c.lineTo(px + 22, py + 22); c.lineTo(px + 30, py + 34); c.stroke(); } }
         else { rrect(c, px, py, TILE, TILE, 3, '#2a2f38'); rrect(c, px + 4, py + 4, TILE - 8, TILE - 8, 3, '#353b46'); for (const [a, b2] of [[8, 8], [40, 8], [8, 40], [40, 40]]) circle(c, px + a, py + b2, 2.5, '#59606d'); if (rnd() < 0.15) { c.fillStyle = '#ffd23f'; for (let i = 0; i < 4; i++) poly(c, [[px + 4 + i * 10, py + 20], [px + 9 + i * 10, py + 20], [px + 4 + i * 10, py + 28], [px - 1 + i * 10, py + 28]], i % 2 ? '#222' : '#ffd23f'); } }
       }
@@ -518,8 +544,10 @@ const Art = (() => {
     if (!on) { c.fillStyle = 'rgba(255,255,255,' + (0.4 + Math.sin(t * 5) * 0.4) + ')'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('⚔', x + 24, y - 6); }
   }
   function bridge(c, x, y, on, world, t) {
+    if (on && world === 'weltall') { c.fillStyle = '#05060f'; c.fillRect(x, y, TILE, TILE); rrect(c, x, y + 4, TILE, TILE - 8, 4, 'rgba(90,230,255,0.75)', '#bff', 2); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(x, y + 10 + ((t * 40) % 28), TILE, 3); return; }
     if (on) { rrect(c, x, y + 2, TILE, TILE - 4, 3, '#8b5a2b'); c.strokeStyle = '#5a3a1a'; c.lineWidth = 2; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x + i * 12, y + 3); c.lineTo(x + i * 12, y + TILE - 3); c.stroke(); } return; }
     const lava = world === 'lava';
+    if (world === 'weltall') { c.fillStyle = '#05060f'; c.fillRect(x, y, TILE, TILE); for (let i = 0; i < 3; i++) circle(c, x + ((i * 17 + x) % 44) + 2, y + ((i * 29 + y) % 44) + 2, 1, '#fff'); c.strokeStyle = 'rgba(120,220,255,0.5)'; c.setLineDash([6, 6]); c.lineWidth = 2; c.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6); c.setLineDash([]); return; }
     c.fillStyle = lava ? '#e84a10' : '#1f6fc8'; c.fillRect(x, y, TILE, TILE);
     for (let i = 0; i < 2; i++) circle(c, x + 12 + i * 22, y + 24 + Math.sin(t * 3 + i + x) * 6, 6, lava ? '#ffb02e' : 'rgba(255,255,255,0.35)');
     c.strokeStyle = 'rgba(255,255,255,0.35)'; c.setLineDash([6, 6]); c.lineWidth = 2; c.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6); c.setLineDash([]);

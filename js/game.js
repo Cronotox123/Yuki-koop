@@ -11,8 +11,10 @@ const ENEMY_DEF = {
   bombenbot:  { hp: 1,  speed: 95,  r: 15, gems: 0.7 },
   schildbot:  { hp: 3,  speed: 55,  r: 18, gems: 1 },
   kaiser:     { hp: 95, speed: 50,  r: 52, gems: 0, boss: true },
+  ufo:        { hp: 2,  speed: 100, r: 16, gems: 0.8, flying: true },
+  ufoboss:    { hp: 80, speed: 70,  r: 54, gems: 0, boss: true },
 };
-const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone', y: 'bombenbot', k: 'schildbot' };
+const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone', y: 'bombenbot', k: 'schildbot', u: 'ufo' };
 const MAX_HP = 5;
 
 const Bank = {
@@ -352,6 +354,11 @@ const Game = (() => {
         if (tp && td < 360) { const [nx, ny] = U.norm(tp.x - e.x + Math.sin(G.time * 3 + e.id) * 60, tp.y - e.y); e.vx = U.lerp(e.vx, nx * d.speed, dt * 2); e.vy = U.lerp(e.vy, ny * d.speed, dt * 2); }
         else { e.vx = Math.sin(G.time + e.id) * 40; e.vy = Math.cos(G.time * 0.7 + e.id) * 40; }
         move(e, e.vx * dt, e.vy * dt, 10, true);
+      } else if (e.type === 'ufo') {
+        if (tp && td < 380) { const [nx, ny] = U.norm(tp.x - e.x + Math.cos(G.time * 2 + e.id) * 120, tp.y - e.y + Math.sin(G.time * 2 + e.id) * 90); e.vx = U.lerp(e.vx, nx * d.speed, dt * 2); e.vy = U.lerp(e.vy, ny * d.speed, dt * 2); }
+        else { e.vx = Math.sin(G.time * 0.8 + e.id) * 50; e.vy = Math.cos(G.time * 0.6 + e.id) * 40; }
+        move(e, e.vx * dt, e.vy * dt, 10, true);
+        if (e.t <= 0) { e.t = U.rand(2, 3); if (tp && td < 340) { const [nx, ny] = U.norm(tp.x - e.x, tp.y - e.y); enemyShot(e.x, e.y - 30, nx * 170, ny * 170, 'plasma'); emit({ s: 'shoot' }); } }
       } else if (e.type === 'panzerbot') {
         if (e.state === 'idle') {
           if (e.t <= 0) { const a = Math.random() * 6.28; e.vx = Math.cos(a) * d.speed; e.vy = Math.sin(a) * d.speed; e.t = U.rand(1, 2); }
@@ -386,6 +393,7 @@ const Game = (() => {
         }
       } else if (e.type === 'megabot') updateBoss(e, dt, tp);
       else if (e.type === 'lavarex') updateGolem(e, dt, tp);
+      else if (e.type === 'ufoboss') updateUfoBoss(e, dt, tp);
       else if (e.type === 'frostbot') updateFrost(e, dt, tp);
       else if (e.type === 'kaiser') updateKaiser(e, dt, tp);
       // Berührung tut weh
@@ -422,6 +430,29 @@ const Game = (() => {
   }
 
   function enemyShot(x, y, vx, vy, kind = 'efeuer') { G.shots.push({ id: G.nextId++, kind, x, y, vx, vy, t: 3.5, owner: -1 }); }
+  // Boss 5: Ufo-Kapitän schwebt hinterher, feuert Plasma-Ringe und gezielte Dreier-Salven, ruft später kleine Ufos
+  function updateUfoBoss(e, dt, tp) {
+    if (!e.rage && e.hp <= e.maxHp / 2) { e.rage = true; emit({ s: 'boss', shake: 0.5, fx: 'star', x: e.x, y: e.y - 70, n: 40 }); }
+    if (e.state === 'idle' || e.state === 'walk') {
+      if (!e.met) { e.met = true; e.state = 'walk'; e.t = 2; e.n = 0; emit({ s: 'boss', shake: 0.5 }); }
+      if (tp) { const [nx, ny] = U.norm(tp.x - e.x + Math.sin(G.time) * 140, tp.y - e.y); move(e, nx * (e.rage ? 85 : 60) * dt, ny * (e.rage ? 85 : 60) * dt, 30); e.fx = Math.sign(nx) || e.fx; }
+      if (e.t <= 0) { e.state = 'charge'; e.t = 0.9; emit({ s: 'click' }); }
+    } else if (e.state === 'charge') {
+      if (e.t <= 0) {
+        e.n = (e.n || 0) + 1;
+        if (e.n % 2 && tp) {
+          const [nx, ny] = U.norm(tp.x - e.x, tp.y - (e.y - 50));
+          for (const a of [-0.28, 0, 0.28]) { const ca = Math.cos(a), sa = Math.sin(a); enemyShot(e.x, e.y - 50, (nx * ca - ny * sa) * 200, (nx * sa + ny * ca) * 200, 'plasma'); }
+        } else {
+          const n = e.rage ? 14 : 10, off = Math.random() * 6.28;
+          for (let i = 0; i < n; i++) { const a = off + i * Math.PI * 2 / n; enemyShot(e.x + Math.cos(a) * 50, e.y - 50 + Math.sin(a) * 20, Math.cos(a) * 160, Math.sin(a) * 160, 'plasma'); }
+        }
+        emit({ s: 'shoot', fx: 'star', x: e.x, y: e.y - 50, n: 12, shake: 0.2 });
+        e.state = 'walk'; e.t = e.rage ? 1.7 : 2.5;
+        if (e.rage && G.enemies.filter(o => o.type === 'ufo' && !o.dead).length < 3 && Math.random() < 0.5) addEnemy('ufo', e.x + U.rand(-80, 80), e.y - 20);
+      }
+    }
+  }
   function updateGolem(e, dt, tp) {
     if (!e.rage && e.hp <= e.maxHp / 2) { e.rage = true; emit({ s: 'boss', shake: 0.5, fx: 'fire', x: e.x, y: e.y - 60, n: 40 }); }
     if (e.state === 'idle' || e.state === 'walk') {
@@ -663,9 +694,10 @@ const Game = (() => {
   function nextLevel() {
     if (G.won) return;
     const n = G.lv + 1;
-    if (n >= LEVELS.length || LEVELS[G.lv].boss === 'kaiser' || LEVELS[G.lv].bonus) {
-      // nach dem Endboss wird der Bonus-Park freigeschaltet
-      try { if (G.role !== 'client' && +(localStorage.getItem('koop-max') || 0) < LEVELS.length - 1) localStorage.setItem('koop-max', String(LEVELS.length - 1)); } catch (e) {}
+    if (n >= LEVELS.length || LEVELS[G.lv].final || LEVELS[G.lv].bonus) {
+      // nach dem Endboss werden Bonus-Park und Weltraum-Welt freigeschaltet
+      const unlock = Math.max(LEVELS.findIndex(L => L.world === 'weltall'), LEVELS.findIndex(L => L.bonus));
+      try { if (G.role !== 'client' && +(localStorage.getItem('koop-max') || 0) < unlock) localStorage.setItem('koop-max', String(unlock)); } catch (e) {}
       emit({ win: true, s: 'win' });
       return;
     }
@@ -756,6 +788,7 @@ const Game = (() => {
       if (s.kind === 'laser') { c.strokeStyle = '#4ff'; c.lineWidth = 6; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
       else if (s.kind === 'schnee') { Art.circle(c, s.x, s.y, 10, '#fff', '#9cc8ff', 2); }
       else if (s.kind === 'zapfen') { c.fillStyle = '#bfe6ff'; c.beginPath(); c.moveTo(s.x - 8, s.y - 20); c.lineTo(s.x + 8, s.y - 20); c.lineTo(s.x, s.y + 14); c.closePath(); c.fill(); c.strokeStyle = '#6aa8e0'; c.lineWidth = 2; c.stroke(); }
+      else if (s.kind === 'plasma') { Art.circle(c, s.x, s.y, 11, 'rgba(110,255,140,0.85)', '#063', 2); Art.circle(c, s.x, s.y, 5, '#efe'); }
       else if (s.kind === 'efeuer') { Art.circle(c, s.x, s.y, 13, 'rgba(255,60,20,0.85)', '#600', 2); Art.circle(c, s.x, s.y, 6, '#ffd23f'); }
       else { Art.circle(c, s.x, s.y, 10, 'rgba(255,140,26,0.8)'); Art.circle(c, s.x, s.y, 5, '#ffe066'); }
     }
@@ -826,7 +859,7 @@ const Game = (() => {
     if (boss) {
       const w = 400; Art.rrect(c, midX - w / 2 - 4, 56, w + 8, 24, 10, 'rgba(0,0,0,0.6)');
       Art.rrect(c, midX - w / 2, 60, w * boss.hp / boss.maxHp, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
-      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser' }[boss.type], midX, 73);
+      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän' }[boss.type], midX, 73);
     }
     // Pfeil zum Freund, wenn er nicht zu sehen ist
     if (G.role !== 'local') {
