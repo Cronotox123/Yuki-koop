@@ -51,3 +51,5 @@ p.hint { font-size: 22px; margin: 0; opacity: .9; max-width: 800px; }
 }
 #lvls { max-width: 760px; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .btn.locked { opacity: .4; cursor: not-allowed; filter: grayscale(1); }
+#diff .btn { font-size: 30px; padding: 2px 18px; }
+.hat-card span { white-space: nowrap; letter-spacing: -0.5px; }

@@ -44,6 +44,7 @@ const Game = (() => {
     G.switches = []; G.redUp = true; G.levers = []; G.bridgeOn = false; G.iceblocks = new Map(); G.teles = []; G.cracks = new Map(); G.crackCd = {};
     G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.plateHintSaid = false;
     G.particles = []; G.texts = [];
+    try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
     for (const p of G.players || []) { p.ride = 0; p.rideHome = null; p.rideCd = 0; }
     const spawns = [];
     let cageN = 0;
@@ -92,7 +93,9 @@ const Game = (() => {
   function addItem(type, x, y) { const it = { id: G.nextId++, type, x, y }; G.items.push(it); return it; }
   function addEnemy(type, x, y) {
     const d = ENEMY_DEF[type];
-    const e = { id: G.nextId++, type, x, y, hp: d.hp, maxHp: d.hp, r: d.r, fx: 1, hurt: 0, state: 'idle', t: U.rand(0, 1.5), vx: 0, vy: 0, kx: 0, ky: 0, z: 0, homeX: x, homeY: y };
+    // Leicht-Modus (🐣): Gegner haben weniger Leben
+    const hp = G.easy ? Math.max(1, Math.ceil(d.hp * (d.boss ? 0.65 : 0.6))) : d.hp;
+    const e = { id: G.nextId++, type, x, y, hp, maxHp: hp, r: d.r, fx: 1, hurt: 0, state: 'idle', t: U.rand(0, 1.5), vx: 0, vy: 0, kx: 0, ky: 0, z: 0, homeX: x, homeY: y };
     G.enemies.push(e); return e;
   }
 
@@ -318,7 +321,7 @@ const Game = (() => {
       p.inv = 1.3; const [nx, ny] = U.norm(p.x - fromX, p.y - fromY); p.vx = nx * 300; p.vy = ny * 300;
       emit({ kb: p.idx, vx: p.vx, vy: p.vy, shake: 0.1 }); dismount(p); return;
     }
-    p.hp--; p.inv = 1.3;
+    p.hp--; p.inv = G.easy ? 2.2 : 1.3;
     const [nx, ny] = U.norm(p.x - fromX, p.y - fromY);
     p.vx = nx * 380; p.vy = ny * 380;
     emit({ s: 'hurt', fx: 'heart', x: p.x, y: p.y, n: 6, kb: p.idx, vx: p.vx, vy: p.vy, shake: 0.15 });

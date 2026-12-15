@@ -87,6 +87,7 @@
       <div class="heroes">${HERO_KEYS.map(k => `<div class="hero-card" data-h="${k}"><canvas width="150" height="160"></canvas>${HEROES[k].name}</div>`).join('')}</div>
       <div class="hats">${HATS.map(h => `<div class="hat-card ${h.cost > bank ? 'locked' : ''}" data-hat="${h.id}"><canvas width="70" height="60"></canvas><span>${h.cost > bank ? '🔒 💎' + h.cost : h.id === 'none' ? '✖' : '✔'}</span></div>`).join('')}</div>
       <div class="bank">💎 ${bank}</div>
+      ${r !== 'client' && !second ? `<div class="row" id="diff"><button class="btn small" data-easy="1">🐣</button><button class="btn small" data-easy="0">🦖</button></div>` : ''}
       <button class="btn green" id="b-ok">✔ Los!</button>
       <button class="btn small" id="b-back">⬅ Zurück</button></div>`);
     const cards = [...ui.querySelectorAll('.hero-card')];
@@ -95,6 +96,9 @@
     hatCards.forEach(c => c.addEventListener('click', () => { Sound.init(); if (c.classList.contains('locked')) { Sound.play('hurt'); return; } hsel = c.dataset.hat; mark(); Sound.play('coin'); }));
     cards.forEach(c => c.addEventListener('click', () => { Sound.init(); sel = c.dataset.h; mark(); Sound.play('coin'); }));
     mark();
+    const markDiff = () => { let e = '0'; try { e = localStorage.getItem('koop-easy') === '1' ? '1' : '0'; } catch (x) {} ui.querySelectorAll('[data-easy]').forEach(b => b.classList.toggle('orange', b.dataset.easy === e)); };
+    ui.querySelectorAll('[data-easy]').forEach(b => b.addEventListener('click', () => { Sound.init(); Sound.play('click'); try { localStorage.setItem('koop-easy', b.dataset.easy); } catch (x) {} markDiff(); }));
+    markDiff();
     const t0 = performance.now();
     const anim = () => {
       if (!document.body.contains(cards[0])) return;
