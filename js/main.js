@@ -318,7 +318,23 @@
     const W = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' })));
     W.onmessage = () => { const n = performance.now(); if (role === 'host' && mode === 'play' && n - lastRaf > 100) { try { tick(n, false); } catch (e) { console.error(e); } } };
   } catch (e) {}
+  // Gamepad: Start = Pause (im Spiel) bzw. Geschichte überspringen; im Menü Steuerkreuz/A wie Pfeiltasten/Enter
+  const padPrev = {};
+  function pollPadMenu() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (let i = 0; i < pads.length; i++) {
+      const p = pads[i]; if (!p) continue;
+      const b = k => !!(p.buttons[k] && p.buttons[k].pressed), pv = padPrev[i] || {};
+      const now = { st: b(9), a: b(0), l: b(14), r: b(15), u: b(12), d: b(13) };
+      const edge = k => now[k] && !pv[k];
+      const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); };
+      if (edge('st')) { if (mode === 'play') togglePause(); else if (mode === 'story' && storyDone) storyDone(); }
+      if (mode !== 'play') { if (edge('a')) key('Enter'); if (edge('l')) key('ArrowLeft'); if (edge('r')) key('ArrowRight'); if (edge('u')) key('ArrowUp'); if (edge('d')) key('ArrowDown'); }
+      padPrev[i] = now;
+    }
+  }
   function tick(now, draw) {
+    if (draw) { try { pollPadMenu(); } catch (e) {} }
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);
     const dpr = window.devicePixelRatio || 1;
     const sc = Math.min(cv.width / VIEW_W, cv.height / VIEW_H);
