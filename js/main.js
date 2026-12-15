@@ -20,7 +20,7 @@
   // ---------- Bildschirme ----------
   function titleScreen() {
     mode = 'menu'; role = null; Net.close();
-    el(`<div class="screen">
+    el(`<div class="screen see-through title">
       <h1>🦖 Dino-Robo-Rangers 🤖</h1>
       <p class="hint">🦖 + 🤖 = ⭐</p>
       <div class="row">
@@ -242,6 +242,7 @@
     const sc = Math.min(cv.width / VIEW_W, cv.height / VIEW_H);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.setTransform(sc, 0, 0, sc, (cv.width - VIEW_W * sc) / 2, (cv.height - VIEW_H * sc) / 2);
+    if (mode === 'menu' && draw) drawMenuBg(now / 1000);
     if (mode === 'play' && Game.G && Game.G.lv >= 0) {
       const G = Game.G;
       if (!paused) step(G, dt);
@@ -253,6 +254,21 @@
       }
     }
     if (draw) Input.endFrame();
+  }
+  // Hintergrund im Menü: Dschungel mit Vulkan, die Helden laufen vor den bösen Robotern weg... und dann andersherum!
+  function drawMenuBg(t) {
+    const c = ctx, g = c.createLinearGradient(0, 0, 0, VIEW_H);
+    g.addColorStop(0, '#ff9a5a'); g.addColorStop(0.5, '#ffcf7a'); g.addColorStop(1, '#7ac65a');
+    c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H);
+    c.fillStyle = '#5a3a32'; c.beginPath(); c.moveTo(560, 330); c.lineTo(700, 120); c.lineTo(760, 120); c.lineTo(900, 330); c.fill();
+    c.fillStyle = '#ff6a1a'; c.beginPath(); c.moveTo(700, 120); c.lineTo(760, 120); c.lineTo(745, 170); c.lineTo(715, 160); c.fill();
+    for (let i = 0; i < 5; i++) Art.circle(c, 730 + Math.sin(t + i) * 20, 100 - ((t * 30 + i * 30) % 150), 14 + i * 3, 'rgba(90,90,90,' + (0.5 - i * 0.08) + ')');
+    c.fillStyle = '#4fa83a'; c.fillRect(0, 330, VIEW_W, VIEW_H - 330);
+    for (let i = 0; i < 8; i++) { const x = (i * 140 + 40) % VIEW_W; c.fillStyle = '#7a5530'; c.fillRect(x - 5, 250, 10, 90); for (let k = 0; k < 5; k++) { c.save(); c.translate(x, 252); c.rotate(-1.2 + k * 0.6); c.fillStyle = '#2f8a34'; c.beginPath(); c.ellipse(28, 0, 30, 8, 0, 0, Math.PI * 2); c.fill(); c.restore(); } }
+    const dir = Math.floor(t / 8) % 2 ? -1 : 1, ph = (t % 8) / 8;
+    const baseX = dir > 0 ? -300 + ph * (VIEW_W + 600) : VIEW_W + 300 - ph * (VIEW_W + 600);
+    HERO_KEYS.forEach((h, i) => Art.hero(c, baseX - dir * i * 70, 470 + (i % 2) * 14, { hero: h, fx: dir, moving: true, atkT: dir < 0 ? (t * 3 + i) % 1 : 0, inv: 0 }, t + i));
+    for (let i = 0; i < 3; i++) Art.enemy(c, { type: i === 1 ? 'drohne' : 'schrottbot', x: baseX + dir * (180 + i * 60), y: 480 + i * 8, fx: -dir, id: i }, t);
   }
   function overlay(txt) {
     ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);

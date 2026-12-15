@@ -599,6 +599,25 @@ const Game = (() => {
         }
       }
     }
+    // Tasten-Hilfe in Bildern (die ersten 30 Sekunden)
+    G.helpT = (G.helpT == null ? 30 : G.helpT) - dt;
+    if (G.helpT > 0) {
+      c.globalAlpha = Math.min(1, G.helpT);
+      const key = (x, y, w, txt) => { Art.rrect(c, x, y, w, 30, 6, '#eee', '#333', 2); c.fillStyle = '#222'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText(txt, x + w / 2, y + 21); };
+      const hx = VIEW_W - 256, hy = VIEW_H - 196;
+      Art.rrect(c, hx - 6, hy - 8, 250, 140, 14, 'rgba(0,0,0,0.5)');
+      const local = G.role === 'local';
+      // Laufen
+      key(hx + 32, hy, 30, local ? 'W' : '▲'); key(hx, hy + 32, 30, local ? 'A' : '◀'); key(hx + 32, hy + 32, 30, local ? 'S' : '▼'); key(hx + 64, hy + 32, 30, local ? 'D' : '▶');
+      c.save(); c.translate(hx + 130, hy + 62); c.scale(0.55, 0.55); Art.hero(c, 0, 0, { hero: me.hero, fx: 1, moving: true, atkT: 0, inv: 0 }, t); c.restore();
+      // Angriff
+      key(hx, hy + 76, 96, local ? 'Leer / Enter' : 'Leertaste');
+      c.save(); c.translate(hx + 130, hy + 126); c.scale(0.55, 0.55); Art.hero(c, 0, 0, { hero: me.hero, fx: 1, moving: false, atkT: (t * 2) % 1, inv: 0 }, t); c.restore();
+      // Team
+      key(hx + 168, hy + 76, 30, 'E');
+      c.fillStyle = `hsl(${(t * 200) % 360},90%,55%)`; c.beginPath(); const bx = hx + 214, by = hy + 74; c.moveTo(bx + 8, by); c.lineTo(bx - 4, by + 18); c.lineTo(bx + 4, by + 18); c.lineTo(bx - 2, by + 34); c.lineTo(bx + 14, by + 12); c.lineTo(bx + 6, by + 12); c.lineTo(bx + 12, by); c.closePath(); c.fill();
+      c.globalAlpha = 1;
+    }
     // Großes Banner
     if (G.banner) {
       const b = G.banner; b.t -= dt;
