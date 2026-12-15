@@ -57,6 +57,8 @@ const Game = (() => {
     G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.plateHintSaid = false;
     G.particles = []; G.texts = [];
     try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
+    // Zielhelfer für den Laser: in Leicht immer an, in Normal an (abschaltbar mit 🎯)
+    try { G.aim = G.easy || localStorage.getItem('koop-aim') !== '0'; } catch (e) { G.aim = true; }
     for (const p of G.players || []) { p.ride = 0; p.rideHome = null; p.rideCd = 0; }
     const spawns = [];
     let cageN = 0;
@@ -236,7 +238,20 @@ const Game = (() => {
       hitArea(hx, hy, h.atk === 'biss' ? 40 : 38, 1, p);
     } else if (h.atk === 'laser') {
       emit({ s: 'shoot', by: p.idx });
-      G.shots.push({ id: G.nextId++, kind: 'laser', x: p.x + p.ax * 20, y: p.y - 22 + p.ay * 14, vx: p.ax * 560, vy: p.ay * 560, t: 0.75, dmg: 1, owner: p.idx });
+      const sx = p.x + p.ax * 20, sy = p.y - 22 + p.ay * 14;
+      let vx = p.ax, vy = p.ay, dmg = 1;
+      if (G.aim) {
+        // weicher Zielhelfer: nächster Gegner grob in Blickrichtung (bis ~60°), dafür 70 % Schaden
+        const al = Math.hypot(p.ax, p.ay) || 1; let best = null, bd = 430;
+        for (const e of G.enemies) {
+          if (e.hp <= 0) continue;
+          const dx = e.x - sx, dy = e.y - 12 - (e.z || 0) - sy, d = Math.hypot(dx, dy);
+          if (d < bd && d > 1 && (dx * p.ax + dy * p.ay) / (d * al) > 0.5) { bd = d; best = [dx / d, dy / d]; }
+        }
+        if (best) { vx = best[0]; vy = best[1]; dmg = 0.7; }
+      }
+      const vl = Math.hypot(vx, vy) || 1;
+      G.shots.push({ id: G.nextId++, kind: 'laser', x: sx, y: sy, vx: vx / vl * 560, vy: vy / vl * 560, t: 0.75, dmg, owner: p.idx });
     } else {
       emit({ s: 'fire', by: p.idx });
       for (const a of [-0.3, 0, 0.3]) {
