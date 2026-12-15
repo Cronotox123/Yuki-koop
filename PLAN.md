@@ -38,6 +38,7 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Koop: Retten per Blase, Team-Kraft (beide E = Team-Blitz), gemeinsame Kristalle, Zielpfeil, Freund-Pfeil, Denkblasen,
   Gefühls-Blasen (Taste 1/2/3) zum Verständigen ohne Worte
 - Reit-Dinos (je zwei in den ersten Leveln jeder Welt): 25 s reiten, schneller, rammt kleine Gegner, fängt einen Treffer ab
+- Geheimverstecke hinter Riss-Steinen (Z, 3 Treffer) in 6 Leveln
 - Gegner: Schrott-Bot, Drohne, Panzer-Bot (rammt), Kanonen-Turm, Bomben-Bot (explodiert), Schild-Bot (nur von hinten)
 - Level-Auswahl im Warteraum (gesperrte Level mit Schloss)
 - Musik je Welt (Schlagzeug, Bass, Melodie), Effekte, keine Sprache
@@ -51,6 +52,6 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 
 ## Plan Session 2+
 - Echtes Probespiel Michi + Yuki auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise
-- Neue Ideen: Geheimräume, Zeitrennen, Bonus-Level
+- Neue Ideen: Zeitrennen, Bonus-Level
 - Hinweis-Linien vom Halte-Schalter zur Tür, Schneespuren auf Eis, Phasen-Effekt beim Endboss
 - Gamepad-Feinschliff, evtl. Touch-Steuerung für Tablet

@@ -408,6 +408,17 @@ const Art = (() => {
     return cv;
   }
   // Dynamische Kacheln: Busch, Tor, Schalter, Käfig, Fahne, Portal
+  // Riss-Stein (zerhaubar, Geheimversteck dahinter) – Risse werden mit jedem Treffer größer
+  function crack(c, x, y, hp, t) {
+    rrect(c, x + 1, y + 2, TILE - 2, TILE - 3, 10, '#8b8f98', 'rgba(0,0,0,0.45)', 2);
+    rrect(c, x + 5, y + 5, TILE - 12, 14, 6, 'rgba(255,255,255,0.18)');
+    c.strokeStyle = '#2b2d33'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath();
+    c.moveTo(x + 24, y + 6); c.lineTo(x + 20, y + 18); c.lineTo(x + 28, y + 26); c.lineTo(x + 22, y + 40);
+    if (hp < 3) { c.moveTo(x + 20, y + 18); c.lineTo(x + 8, y + 24); c.moveTo(x + 28, y + 26); c.lineTo(x + 40, y + 20); }
+    if (hp < 2) { c.moveTo(x + 8, y + 24); c.lineTo(x + 6, y + 38); c.moveTo(x + 40, y + 20); c.lineTo(x + 42, y + 36); c.moveTo(x + 22, y + 40); c.lineTo(x + 34, y + 44); }
+    c.stroke();
+    const tw = (Math.sin(t * 3 + x) + 1) / 2; if (tw > 0.6) star(c, x + 36, y + 12, 4 * tw, 1.6 * tw, '#ffe066');
+  }
   function bush(c, x, y) {
     // Urzeit-Farn
     for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; c.save(); c.translate(x + 24, y + 42); c.rotate(a + Math.PI / 2);
@@ -569,5 +580,5 @@ const Art = (() => {
     }
     c.restore(); c.globalAlpha = 1;
   }
-  return { mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

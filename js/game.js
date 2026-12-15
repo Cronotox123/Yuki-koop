@@ -41,7 +41,7 @@ const Game = (() => {
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
-    G.switches = []; G.redUp = true; G.levers = []; G.bridgeOn = false; G.iceblocks = new Map(); G.teles = [];
+    G.switches = []; G.redUp = true; G.levers = []; G.bridgeOn = false; G.iceblocks = new Map(); G.teles = []; G.cracks = new Map();
     G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.plateHintSaid = false;
     G.particles = []; G.texts = [];
     for (const p of G.players || []) { p.ride = 0; p.rideHome = null; }
@@ -51,6 +51,7 @@ const Game = (() => {
       const ch = G.grid[y][x], cx = x * TILE + 24, cy = y * TILE + 40;
       let floor = '.';
       if (ch === 'B') G.bushes.set(key(x, y), true);
+      else if (ch === 'Z') { G.cracks.set(key(x, y), 3); floor = 'Z'; }
       else if (ch === 'G') { G.gates.push({ x, y }); floor = 'G'; }
       else if (ch === 'Q') { G.holds.push({ x, y, on: false }); }
       else if (ch === 'D') { G.doors.push({ x, y }); floor = 'D'; }
@@ -73,7 +74,7 @@ const Game = (() => {
       else if (SPAWN_CH[ch]) { if (G.role !== 'client') addEnemy(SPAWN_CH[ch], cx, cy); }
       else if (ch === 'M') { if (G.role !== 'client') addEnemy(L.boss, cx, cy); }
       else floor = ch;
-      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>', 'S', 'a', 'b', 'w', 'L'].includes(floor)) floor = '.';
+      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>', 'S', 'a', 'b', 'w', 'L', 'Z'].includes(floor)) floor = '.';
       if (ch === 'B') floor = 'B';
       G.grid[y][x] = floor;
     }
@@ -102,6 +103,7 @@ const Game = (() => {
     if (ch === '#' || ch === 'R') return true;
     if (ch === '~') return !flying;
     if (ch === 'B') return G.bushes.has(key(tx, ty));
+    if (ch === 'Z') return G.cracks.has(key(tx, ty));
     if (ch === 'G') return !G.gatesOpen;
     if (ch === 'D') return !G.doorOpen;
     if (ch === 'K') return G.cages.has(key(tx, ty));
@@ -240,6 +242,13 @@ const Game = (() => {
     if (sw) { if (sw.cd <= 0) { G.switches.forEach(q => q.cd = 0.6); G.redUp = !G.redUp; emit({ s: 'plate', fx: G.redUp ? 'hit' : 'gem', x: tx * TILE + 24, y: ty * TILE + 30, n: 10 }); } return true; }
     const lv = G.levers.find(q => q.x === tx && q.y === ty);
     if (lv) { if (!G.bridgeOn) { G.bridgeOn = true; emit({ s: 'gate', shake: 0.3, banner: '🌉' }); for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] === 'w') emit({ fx: 'dust', x: x * TILE + 24, y: y * TILE + 40, n: 4 }); } return true; }
+    if (G.cracks.has(k)) {
+      // Riss-Stein: 3 Treffer, dahinter ein Geheimversteck
+      const hp = G.cracks.get(k) - 1, cx = tx * TILE + 24, cy = ty * TILE + 30;
+      if (hp > 0) { G.cracks.set(k, hp); emit({ s: 'cage', fx: 'dust', x: cx, y: cy, n: 8 }); }
+      else { G.cracks.delete(k); emit({ s: 'gate', fx: 'dust', x: cx, y: cy, n: 24, shake: 0.2 }); emit({ fx: 'star', x: cx, y: cy, n: 12 }); }
+      return true;
+    }
     if (G.bushes.has(k)) {
       G.bushes.delete(k);
       const cx = tx * TILE + 24, cy = ty * TILE + 40;
@@ -696,6 +705,7 @@ const Game = (() => {
     if (G.portal) Art.portal(c, G.portal.x * TILE, G.portal.y * TILE, G.portal.open, t);
     // Sortierte Objekte (nach y)
     const list = [];
+    for (const [k, hp] of G.cracks) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.crack(c, x * TILE, y * TILE, hp, t)]); }
     for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.bush(c, x * TILE, y * TILE)]); }
     for (const d of G.doors) list.push([d.y * TILE + (G.doorOpen ? 0 : 46), () => Art.door(c, d.x * TILE, d.y * TILE, G.doorOpen, t)]);
     for (const g of G.gates) list.push([g.y * TILE + (G.gatesOpen ? 0 : 46), () => Art.gate(c, g.x * TILE, g.y * TILE, G.gatesOpen, t)]);
@@ -846,7 +856,7 @@ const Game = (() => {
       e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp, +(e.dirx || 0).toFixed(2), +(e.diry || 0).toFixed(2)]),
       s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
       i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
-      r: [...G.rocks.values()].map(r => [r.x, r.y]), b: [...G.bushes.keys()], c: [...G.cages.values()].map(c => [c.x, c.y, c.hp, c.animal]),
+      r: [...G.rocks.values()].map(r => [r.x, r.y]), b: [...G.bushes.keys()], z: [...G.cracks.entries()], c: [...G.cages.values()].map(c => [c.x, c.y, c.hp, c.animal]),
       d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2), G.doorOpen ? 1 : 0, G.holds.map(h => h.on ? 1 : 0), G.babies || 0, G.redUp ? 1 : 0, G.bridgeOn ? 1 : 0, [...G.iceblocks.values()].map(b => [b.x, b.y])],
       ev,
     };
@@ -873,6 +883,7 @@ const Game = (() => {
     G.items = s.i.map(a => ({ id: a[0], type: a[1], x: a[2], y: a[3] }));
     G.rocks = new Map(s.r.map(a => [key(a[0], a[1]), { x: a[0], y: a[1] }]));
     G.bushes = new Map(s.b.map(k => [k, true]));
+    G.cracks = new Map(s.z || []);
     G.cages = new Map(s.c.map(a => [key(a[0], a[1]), { x: a[0], y: a[1], hp: a[2], animal: a[3] }]));
     const d = s.d; G.gatesOpen = !!d[0]; d[1].forEach((v, i) => { if (G.plates[i]) G.plates[i].on = !!v; }); d[2].forEach((v, i) => { if (G.flags[i]) G.flags[i].on = !!v; });
     G.portal = d[3] ? { x: d[3][0], y: d[3][1], open: !!d[3][2] } : null; G.stars = d[4]; G.starsTotal = d[5]; if (d[6] > G.gems && G.gems >= 0) Bank.add(d[6] - G.gems); G.gems = d[6]; G.team = d[7]; G.doorOpen = !!d[8]; (d[9] || []).forEach((v, i) => { if (G.holds[i]) G.holds[i].on = !!v; }); G.babies = d[10] || 0; G.redUp = d[11] !== 0; G.bridgeOn = !!d[12]; if (d[13]) G.iceblocks = new Map(d[13].map(a => [key(a[0], a[1]), { x: a[0], y: a[1] }]));
