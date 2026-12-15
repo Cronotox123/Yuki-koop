@@ -34,7 +34,8 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
   3. Eis-Gletscher (Rutsch-Eis, Halte-Schalter + Energie-Tür), Eis-Labyrinth (Eisblöcke auf Schalter schubsen,
      festgefahrene Blöcke rutschen nach 7 s zurück) → Boss Mammut-Bot (rammt, ist dann benommen)
   4. Robo-Festung (Förderbänder), Teleporter-Halle (4 Teleporter-Paare, Farb-Barrieren) → Endboss Robo-Kaiser (3 Phasen)
-- Bonus-Level Dino-Park (nach dem Endboss freigeschaltet, viele Kristalle, Reit-Dinos, Geheimverstecke)
+- Nach dem Endboss (final: true) freigeschaltet: Bonus-Level Dino-Park und Welt 5 Weltraum (Mond-Basis, Sternen-Brücke,
+  Boss Ufo-Kapitän, Gegner Ufo 'u', Theme weltall mit Sternen-Leere statt Wasser, Licht-Brücke, Song weltall)
 - Bilder-Geschichte ohne Worte beim ersten Start (localStorage koop-story), 📖 im Titel
 - Leicht-Modus 🐣 (localStorage koop-easy, nur Gastgeber): Gegner-Leben x0.6 (Bosse x0.65), Schutzzeit 2.2 s
 - Sieg-Bildschirm mit Feuerwerk, tanzenden Helden und Abspann (Bosse laufen mit Herzchen vorbei)
@@ -57,6 +58,6 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 
 ## Plan Session 2+
 - Echtes Probespiel Michi + Yuki (🐣 Leicht) auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise, Tempo
-- Was Yuki gefällt ausbauen: mehr Reit-Tiere (Flug-Dino), neue Welt (Unterwasser/Weltraum), mehr Hüte
+- Was Yuki gefällt ausbauen: mehr Reit-Tiere (Flug-Dino), neue Welt (Unterwasser), mehr Hüte
 - Zeitrennen oder Sammel-Album für gerettete Dinos
 - Gamepad-Feinschliff, evtl. Touch-Steuerung für Tablet
