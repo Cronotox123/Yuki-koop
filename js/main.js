@@ -28,14 +28,55 @@
         <button class="btn green" id="b-host">🏰 Spiel starten</button>
         <button class="btn orange" id="b-join">🤝 Mitspielen</button>
       </div>
-      <button class="btn small" id="b-local">👥 Zu zweit an einem PC</button>
+      <div class="row"><button class="btn small" id="b-local">👥 Zu zweit an einem PC</button>
+      <button class="btn small" id="b-story">📖</button></div>
     </div>`);
-    on('#b-host', () => heroSelect('host'));
-    on('#b-join', () => heroSelect('client'));
+    on('#b-host', () => withStory(() => heroSelect('host')));
+    on('#b-join', () => withStory(() => heroSelect('client')));
+    on('#b-story', () => story(() => titleScreen()));
     on('#b-local', () => heroSelect('local'));
     Sound.music(null);
   }
 
+  // Bilder-Geschichte ohne Worte (beim allerersten Start, danach über 📖)
+  let storyT0 = 0, storyDone = null;
+  function withStory(next) { let seen = false; try { seen = !!localStorage.getItem('koop-story'); } catch (e) {} if (seen) next(); else story(next); }
+  function story(next) {
+    try { localStorage.setItem('koop-story', '1'); } catch (e) {}
+    mode = 'story'; storyT0 = performance.now(); storyDone = () => { storyDone = null; mode = 'menu'; next(); };
+    el(`<div class="topbtns" style="top:auto;bottom:3%;right:3%"><button class="btn small" id="b-skip">⏭</button></div>`);
+    on('#b-skip', () => storyDone && storyDone());
+    Sound.music('wald');
+  }
+  function drawStory(t) {
+    const c = ctx, W = VIEW_W, H = VIEW_H;
+    const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, t < 4 ? '#8fd3ff' : t < 8 ? '#5a4a8a' : '#ffb36b'); sky.addColorStop(1, '#e8f7ff');
+    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#4c3a6b'; c.beginPath(); c.moveTo(560, 330); c.lineTo(700, 140); c.lineTo(840, 330); c.fill();
+    c.fillStyle = '#5cbf4a'; c.fillRect(0, 320, W, H - 320); c.fillStyle = '#4aa83c'; for (let i = 0; i < 12; i++) Art.circle(c, 40 + i * 85, 330, 34, '#3f9a36');
+    const enemy = (type, x, y, s, fx) => { c.save(); c.translate(x, y); c.scale(s * (fx || 1), s); try { Art.enemy(c, { type, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: 1, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore(); };
+    const fade = Math.min(1, (t % 4) * 3, (4 - (t % 4)) * 3);
+    c.globalAlpha = t >= 12 ? 1 : Math.max(0.15, fade);
+    if (t < 4) {
+      // 1: Dino-Babys spielen glücklich, dann kommt der Robo-Kaiser
+      for (let i = 0; i < 4; i++) Art.pet(c, 200 + i * 90, 430, i % 2 ? 'trici' : 'baby', t + i, true);
+      Art.heartShape(c, 330, 340 + Math.sin(t * 4) * 6, 14, '#ff3d6e', '#fff');
+      enemy('kaiser', W + 120 - Math.min(1, t / 2.5) * 360, 450, 0.9, -1);
+    } else if (t < 8) {
+      // 2: die Babys sind eingesperrt, Roboter klauen die Sternkristalle
+      for (let i = 0; i < 3; i++) Art.cage(c, 150 + i * 90, 386, 3, t, i % 2 ? 'trici' : 'baby');
+      enemy('kaiser', 640, 450 + Math.sin(t * 10) * 4, 0.9, -1);
+      for (let i = 0; i < 3; i++) { const x = 380 + ((t - 4) * 160 + i * 120) % 600; enemy('schrottbot', x, 470, 1, 1); Art.star(c, x, 418, 16, 7, '#ffe066', '#c79100'); }
+    } else {
+      // 3: die Helden kommen!
+      const k = Math.min(1, (t - 8) / 1.5);
+      HERO_KEYS.forEach((h, i) => Art.hero(c, -100 + k * (240 + i * 150), 460 - Math.abs(Math.sin(t * 8 + i)) * 10, { hero: h, fx: 1, moving: true, atkT: (t * 2 + i * 0.3) % 1, inv: 0 }, t + i));
+      if (t > 9.5) { c.textAlign = 'center'; c.font = 'bold 64px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000'; c.strokeText('⭐ LOS! ⭐', W / 2, 200); c.fillStyle = '#ffe066'; c.fillText('⭐ LOS! ⭐', W / 2, 200); }
+    }
+    c.globalAlpha = 1;
+    // Fortschritts-Punkte
+    for (let i = 0; i < 3; i++) Art.circle(c, W / 2 - 30 + i * 30, H - 24, 8, Math.floor(t / 4) === i ? '#ffe066' : 'rgba(255,255,255,0.5)', '#333', 2);
+  }
   function heroSelect(r, second) {
     role = r;
     const title = r === 'local' ? (second ? 'Spieler 2: Wähle deinen Helden!' : 'Spieler 1: Wähle deinen Helden!') : 'Wähle deinen Helden!';
@@ -258,6 +299,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.setTransform(sc, 0, 0, sc, (cv.width - VIEW_W * sc) / 2, (cv.height - VIEW_H * sc) / 2);
     if (mode === 'menu' && draw) drawMenuBg(now / 1000);
+    if (mode === 'story' && draw) { const st = (now - storyT0) / 1000; drawStory(Math.max(0, st)); if (st > 12.5 || (st > 1 && Input.anyPressed())) storyDone && storyDone(); }
     if (mode === 'play' && Game.G && Game.G.lv >= 0) {
       const G = Game.G;
       if (!paused) step(G, dt);
@@ -362,7 +404,7 @@
 
   requestAnimationFrame(frame);
   titleScreen();
-  if (params.get('raum')) { heroSelect('client'); }
+  if (params.get('raum')) { withStory(() => heroSelect('client')); }
   // Testhilfe: ?test=local startet sofort lokal, ?level=n wählt das Level
   if (params.get('level')) startLevel = +params.get('level') || 0;
   if (params.get('test') === 'local') { myHero = 'mecha'; hero2 = 'dino'; startGame('local'); }
