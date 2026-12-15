@@ -27,7 +27,7 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 
 ## Stand nach Session 1 (15.12., bis 0:50 Uhr)
 - 4 Helden: T-Rex (Biss), Feuer-Dino (Feuer), Laser-Robo (Laser), Schwert-Bot (Energie-Schwert)
-- 7 Hüte zum Freischalten (Kristalle werden pro PC über alle Spiele gesammelt)
+- 10 Hüte zum Freischalten (Kristalle werden pro PC über alle Spiele gesammelt)
 - 4 Welten, 12 Level (je zwei Abenteuer-Level + Boss):
   1. Urzeit-Dschungel (Team-Schalter + Tor, Käfige), Dino-Tal (Farb-Schalter rot/blau, Teleporter zur Insel) → Boss Robo-König
   2. Feuerberg (Feuer-Düsen, Team-Felsblock), Lava-Fluss (Hebel → Brücke) → Boss Robo-Rex (Feuerkugel-Ringe)
@@ -37,6 +37,7 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Sieg-Bildschirm mit Feuerwerk, tanzenden Helden und Abspann (Bosse laufen mit Herzchen vorbei)
 - Koop: Retten per Blase, Team-Kraft (beide E = Team-Blitz), gemeinsame Kristalle, Zielpfeil, Freund-Pfeil, Denkblasen,
   Gefühls-Blasen (Taste 1/2/3) zum Verständigen ohne Worte
+- Reit-Dinos (je zwei in den ersten Leveln jeder Welt): 25 s reiten, schneller, rammt kleine Gegner, fängt einen Treffer ab
 - Gegner: Schrott-Bot, Drohne, Panzer-Bot (rammt), Kanonen-Turm, Bomben-Bot (explodiert), Schild-Bot (nur von hinten)
 - Level-Auswahl im Warteraum (gesperrte Level mit Schloss)
 - Musik je Welt (Schlagzeug, Bass, Melodie), Effekte, keine Sprache
@@ -50,6 +51,6 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 
 ## Plan Session 2+
 - Echtes Probespiel Michi + Yuki auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise
-- Neue Ideen: Dino-Reiten, Geheimräume, Zeitrennen, Bonus-Level
+- Neue Ideen: Geheimräume, Zeitrennen, Bonus-Level
 - Hinweis-Linien vom Halte-Schalter zur Tür, Schneespuren auf Eis, Phasen-Effekt beim Endboss
 - Gamepad-Feinschliff, evtl. Touch-Steuerung für Tablet
