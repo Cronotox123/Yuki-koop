@@ -17,6 +17,7 @@ const Spr = (() => {
     metal: ['dino', 130, 0.18, 0.85], // Metall-grau (Robo-Rex)
     trici: ['dino', 118, 0.95, 1.05], // blau
     pink: ['dino', -120, 0.8, 1.1],
+    ptero: ['dino', -38, 1.1, 1.05],  // gelb-orange (Flug-Dino)
   };
   const img = {};
   let ready = 0;

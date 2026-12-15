@@ -70,6 +70,20 @@ const Art = (() => {
   // Flug-Dino (Pteranodon): trägt den Helden über Wasser, Lava und Sternenhimmel
   function ptero(c, x, y, fx, t, lift) {
     shadow(c, x, y + (lift ? 0 : 0), 20);
+    if (Spr.has('ptero')) {
+      c.save(); c.translate(x, y - (lift || 0)); c.scale(fx || 1, 1);
+      const fl = Math.sin(t * 10);
+      for (const [ox, k] of [[-4, 0.8], [6, 1]]) {
+        c.save(); c.translate(ox, -46); c.scale(0.75, 0.75); c.rotate(-0.9 - fl * 0.45 * k);
+        c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-30, -50, -12, -78); c.quadraticCurveTo(-4, -60, 6, -62); c.quadraticCurveTo(10, -44, 22, -46); c.quadraticCurveTo(16, -20, 0, 0);
+        c.fillStyle = k < 1 ? '#c25a1e' : '#f08a3a'; c.fill(); c.strokeStyle = '#1a1a1a'; c.lineWidth = 3; c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(2, -6); c.quadraticCurveTo(-14, -40, -10, -70); c.stroke();
+        c.restore();
+      }
+      Spr.draw(c, 'ptero', 5 + Math.floor(t * 8) % 8, 0, 0, 76, 1);
+      rrect(c, -16, -46, 26, 9, 4, '#3d7ad9', '#0d2350', 2);
+      c.restore(); return;
+    }
     c.save(); c.translate(x, y - (lift || 0)); c.scale((fx || 1) * 1.35, 1.35);
     const flap = Math.sin(t * 10) * 14;
     c.fillStyle = '#e0763a';
@@ -86,9 +100,9 @@ const Art = (() => {
     if (p.down) { bubble(c, x, y - 24, p, t); return; }
     if (p.ride > 0) {
       const blink = p.ride < 4 && Math.floor(t * 8) % 2;
-      const fly = p.rideKind === 'fly', lift = fly ? 18 + Math.sin(t * 4) * 4 : 0;
+      const fly = p.rideKind === 'fly', lift = fly ? 18 + Math.sin(t * 4) * 4 : 0, flyS = fly && Spr.has('ptero');
       if (!blink) { if (fly) ptero(c, x, y, p.fx, t, lift); else mount(c, x, y, p.fx, p.moving, t); }
-      const q = Object.assign({}, p, { ride: 0 }); c.save(); c.translate(fly ? 0 : Spr.has('mount') ? -4 * (p.fx || 1) : 0, (fly || !Spr.has('mount') ? -20 : -46) - lift); hero(c, x, y, q, t); c.restore(); return;
+      const q = Object.assign({}, p, { ride: 0 }); c.save(); c.translate(flyS ? -4 * (p.fx || 1) : fly ? 0 : Spr.has('mount') ? -4 * (p.fx || 1) : 0, (flyS ? -40 : fly || !Spr.has('mount') ? -20 : -46) - lift); hero(c, x, y, q, t); c.restore(); return;
     }
     if (p.inv > 0 && Math.floor(t * 20) % 2 === 0) c.globalAlpha = 0.45;
     const bob = p.moving ? Math.abs(Math.sin(t * 14)) * 3 : Math.sin(t * 3) * 1;
@@ -240,6 +254,7 @@ const Art = (() => {
     c.beginPath(); c.moveTo(x1 - r * 1.6, ey - r * 2.6); c.lineTo(x1 + r * 1.4, ey - r * 1.4); c.moveTo(x2 + r * 1.6, ey - r * 2.6); c.lineTo(x2 - r * 1.4, ey - r * 1.4); c.stroke(); c.lineCap = 'butt';
     c.restore(); return true;
   }
+  function gloss(c, x, y, rx, ry) { c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.ellipse(x, y, rx, ry, -0.5, 0, Math.PI * 2); c.fill(); }
   // Augenbrauen + rote Augen über ein Roboter-Gesicht (für Bosse)
   function angry(c, x, y, gap, r) {
     for (const sx of [-1, 1]) { c.shadowColor = '#f00'; c.shadowBlur = 12; circle(c, x + sx * gap, y, r, '#ff2a2a', '#000', 1.5); c.shadowBlur = 0; circle(c, x + sx * gap + r * 0.3, y - r * 0.3, r * 0.35, '#fff'); }
@@ -273,8 +288,8 @@ const Art = (() => {
       c.strokeStyle = '#444'; c.lineWidth = 3;
       for (const s of [-1, 1]) { c.beginPath(); c.moveTo(e.x + s * 8, fy - 4); c.lineTo(e.x + s * 18, fy - 12); c.stroke();
         const w = Math.abs(Math.sin(t * 40 + s)) * 14; c.fillStyle = 'rgba(200,200,200,0.7)'; c.beginPath(); c.ellipse(e.x + s * 18, fy - 13, w, 3, 0, 0, Math.PI * 2); c.fill(); }
-      circle(c, e.x, fy, 12, '#5d6673', '#222');
-      circle(c, e.x, fy, 6, '#111'); circle(c, e.x, fy, 3.5, '#f33');
+      circle(c, e.x, fy, 14, '#7d8aa0', '#111', 3); gloss(c, e.x - 5, fy - 6, 5, 3);
+      angry(c, e.x + (e.fx || 1) * 2, fy + 1, 5, 3.4);
     },
     // Panzer-Roboter mit Ketten, rammt
     panzerbot(c, e, t) {
@@ -295,22 +310,21 @@ const Art = (() => {
     // Kanonen-Turm, schießt rote Energiekugeln
     kanone(c, e, t) {
       shadow(c, e.x, e.y, 18);
-      rrect(c, e.x - 18, e.y - 14, 36, 14, 4, '#444', '#111');
-      circle(c, e.x, e.y - 26, 15, '#6b6f7a', '#111');
-      c.save(); c.translate(e.x, e.y - 26); c.rotate(e.fx < 0 ? Math.PI : 0); rrect(c, 4, -5, 20, 10, 3, '#333', '#111'); c.restore();
+      rrect(c, e.x - 20, e.y - 15, 40, 15, 5, '#5a5f6b', '#111', 3);
+      c.save(); c.translate(e.x, e.y - 28); c.rotate(e.fx < 0 ? Math.PI : 0); rrect(c, 4, -6, 24, 12, 4, '#3a3d45', '#111', 3); rrect(c, 24, -7, 6, 14, 2, '#e8661f', '#111', 2); c.restore();
+      circle(c, e.x, e.y - 28, 16, '#d9a63a', '#111', 3); gloss(c, e.x - 6, e.y - 35, 6, 3.5);
       const glow = e.state === 'spit';
-      circle(c, e.x, e.y - 28, 5, glow ? '#ff0' : '#f33');
+      if (glow) { circle(c, e.x - 5, e.y - 27, 4, '#ff0'); circle(c, e.x + 5, e.y - 27, 4, '#ff0'); } else angry(c, e.x, e.y - 27, 5, 3.4);
     },
     // Bomben-Bot: rollt heran, blinkt und macht BUMM
     bombenbot(c, e, t) {
       shadow(c, e.x, e.y, 14);
       const arm = e.state === 'arm', fl = arm && Math.floor(t * 12) % 2;
-      circle(c, e.x, e.y - 16, 15, fl ? '#ff3d3d' : '#2a2a2a', '#000', 2);
-      circle(c, e.x - 5, e.y - 22, 4, 'rgba(255,255,255,0.35)');
+      circle(c, e.x, e.y - 16, 16, fl ? '#ff3d3d' : '#33363d', '#000', 3);
+      gloss(c, e.x - 6, e.y - 23, 5, 3); angry(c, e.x + (e.fx || 1) * 3, e.y - 15, 5, 3.4);
       rrect(c, e.x - 4, e.y - 36, 8, 7, 2, '#777');
       c.strokeStyle = '#a67c00'; c.lineWidth = 2; c.beginPath(); c.moveTo(e.x, e.y - 36); c.quadraticCurveTo(e.x + 6, e.y - 44, e.x + 2, e.y - 48); c.stroke();
       circle(c, e.x + 2, e.y - 49, 3 + Math.sin(t * 20) * 1.5, '#ffd23f');
-      circle(c, e.x + (e.fx || 1) * 5, e.y - 16, 4, arm ? '#ff0' : '#f33');
     },
     // Schild-Bot: von vorne geschützt – einer lenkt ab, der andere haut von hinten!
     // fliegende Untertasse, schießt grüne Plasma-Kugeln
@@ -320,7 +334,7 @@ const Art = (() => {
       c.fillStyle = 'rgba(150,255,190,0.18)'; c.beginPath(); c.moveTo(e.x - 8, fy + 6); c.lineTo(e.x + 8, fy + 6); c.lineTo(e.x + 14, e.y - 2); c.lineTo(e.x - 14, e.y - 2); c.fill();
       c.fillStyle = 'rgba(160,230,255,0.8)'; c.beginPath(); c.ellipse(e.x, fy - 6, 10, 9, 0, Math.PI, 0); c.fill();
       circle(c, e.x, fy - 8, 4, '#7d5');  circle(c, e.x - 1.5, fy - 9, 1, '#111'); circle(c, e.x + 1.5, fy - 9, 1, '#111');
-      c.fillStyle = '#9aa3b5'; c.beginPath(); c.ellipse(e.x, fy, 20, 7, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#444'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#b8c2d6'; c.beginPath(); c.ellipse(e.x, fy, 22, 8, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 3; c.stroke(); gloss(c, e.x - 9, fy - 3, 6, 2);
       for (let i = 0; i < 4; i++) circle(c, e.x - 12 + i * 8, fy + 1, 2, Math.floor(t * 6 + i) % 2 ? '#ff5' : '#f55');
     },
     // Boss 5: Ufo-Kapitän – riesige Untertasse
@@ -329,9 +343,9 @@ const Art = (() => {
       shadow(c, e.x, e.y, 64);
       c.fillStyle = r ? 'rgba(255,120,160,0.16)' : 'rgba(150,255,190,0.16)'; c.beginPath(); c.moveTo(e.x - 26, fy + 14); c.lineTo(e.x + 26, fy + 14); c.lineTo(e.x + 56, e.y - 4); c.lineTo(e.x - 56, e.y - 4); c.fill();
       c.fillStyle = 'rgba(160,230,255,0.85)'; c.beginPath(); c.ellipse(e.x, fy - 14, 30, 26, 0, Math.PI, 0); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
-      circle(c, e.x, fy - 20, 13, r ? '#e7a' : '#7d5'); circle(c, e.x - 5, fy - 23, 3, '#111'); circle(c, e.x + 5, fy - 23, 3, '#111');
+      circle(c, e.x, fy - 20, 13, r ? '#e7a' : '#7d5', '#111', 2); angry(c, e.x, fy - 21, 5, 3);
       c.strokeStyle = r ? '#e7a' : '#7d5'; c.lineWidth = 3; c.beginPath(); c.moveTo(e.x - 6, fy - 32); c.lineTo(e.x - 10, fy - 42); c.moveTo(e.x + 6, fy - 32); c.lineTo(e.x + 10, fy - 42); c.stroke(); circle(c, e.x - 10, fy - 43, 3, '#ff5'); circle(c, e.x + 10, fy - 43, 3, '#ff5');
-      c.fillStyle = '#8a93a8'; c.beginPath(); c.ellipse(e.x, fy, 62, 18, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = '#b8c2d6'; c.beginPath(); c.ellipse(e.x, fy, 64, 19, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 4; c.stroke(); gloss(c, e.x - 28, fy - 7, 16, 4);
       c.fillStyle = '#6b7389'; c.beginPath(); c.ellipse(e.x, fy + 6, 44, 9, 0, 0, Math.PI); c.fill();
       for (let i = 0; i < 8; i++) circle(c, e.x - 49 + i * 14, fy + 2, 3.5, Math.floor(t * 8 + i) % 2 ? '#ff5' : r ? '#f36' : '#5ff');
       if (e.state === 'charge') { c.globalAlpha = 0.5 + Math.sin(t * 30) * 0.3; circle(c, e.x, fy + 14, 18, '#7f7'); c.globalAlpha = 1; }
@@ -416,14 +430,14 @@ const Art = (() => {
       c.save(); c.translate(e.x, e.y); c.scale(fx, 1);
       const leg = ch ? Math.sin(t * 30) * 6 : 0;
       for (const [lx, d] of [[-34, 1], [-14, -1], [14, 1], [34, -1]]) rrect(c, lx - 8, -30, 16, 30 + leg * d * 0.5, 5, '#5f6b7a', '#2a2f38', 2);
-      rrect(c, -50, -92, 100, 66, 26, e.rage ? '#8a5a7a' : '#7d8ea3', '#2a2f38', 3);
+      rrect(c, -50, -92, 100, 66, 26, e.rage ? '#8a5a7a' : '#7d8ea3', '#111', 4); gloss(c, -20, -80, 18, 6);
       for (let i = 0; i < 4; i++) rrect(c, -40 + i * 22, -84, 14, 8, 3, '#a8b8cc');
       // Kopf + Rüssel
       c.save(); c.translate(44, -78);
-      circle(c, 0, 0, 28, '#8fa0b6', '#2a2f38', 3);
+      circle(c, 0, 0, 28, '#8fa0b6', '#111', 4); gloss(c, -8, -12, 8, 4);
       c.strokeStyle = '#8fa0b6'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(16, 10); c.quadraticCurveTo(34, 30 + Math.sin(t * 4) * 6, 24, 52); c.stroke(); c.lineCap = 'butt';
       c.fillStyle = '#e8f6ff'; c.beginPath(); c.moveTo(6, 16); c.quadraticCurveTo(40, 30, 46, 4); c.lineTo(42, 14); c.quadraticCurveTo(30, 34, 2, 24); c.fill(); c.strokeStyle = '#7ab0dc'; c.lineWidth = 2; c.stroke();
-      rrect(c, -2, -12, 16, 10, 3, '#111'); rrect(c, 2, -10, 9, 6, 2, st ? '#888' : e.rage ? '#ff3d3d' : '#5ff');
+      if (st) { rrect(c, -2, -12, 16, 10, 3, '#111'); rrect(c, 2, -10, 9, 6, 2, '#888'); } else { c.shadowColor = '#f00'; c.shadowBlur = 10; circle(c, 7, -6, 6, '#ff2a2a', '#000', 2); c.shadowBlur = 0; circle(c, 9, -8, 2, '#fff'); c.strokeStyle = '#111'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, -18); c.lineTo(15, -12); c.stroke(); c.lineCap = 'butt'; }
       c.restore();
       if (e.state === 'aim') { c.fillStyle = '#ff0'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText('!', 0, -110); }
       c.restore();
