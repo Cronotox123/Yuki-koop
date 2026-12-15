@@ -1,12 +1,14 @@
-# Sternkristall-Helden – Plan & Stand
+# Dino-Robo-Rangers – Plan & Stand
 
-Koop-Abenteuer im Browser für zwei Spieler an zwei PCs (übers Internet). Kindgerecht (7 Jahre),
+Koop-Abenteuer im Browser für zwei Spieler an zwei PCs (übers Internet). Kindgerecht (7 Jahre), Dinos + Roboter,
 Action/Abenteuer, **keine Sprachausgabe** – alle Hinweise über Bilder, Denkblasen, Symbole und Zielpfeile.
+Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die Sternkristalle geklaut.
 
 **Spielen:** https://cronotox123.github.io/Yuki-koop/
 1. Michi: „Spiel starten“ → Held wählen → 4-stelliger Raum-Code erscheint (bleibt nach Neuladen gleich).
 2. Yuki: Link mit `?raum=CODE` öffnen (oder „Mitspielen“ + Code eintippen) → Held wählen → los.
 3. Steuerung: Laufen WASD/Pfeile · Angreifen Leertaste · Team-Kraft E · Pause Esc. Gamepad geht auch.
+4. Gastgeber kann im Warteraum ein freigeschaltetes Level wählen (Fortschritt wird gespeichert).
 
 ## Technik
 - Reines HTML/JS ohne Build. Alles (Figuren, Musik, Effekte) wird per Code erzeugt, keine fremden Assets.
@@ -23,24 +25,28 @@ Action/Abenteuer, **keine Sprachausgabe** – alle Hinweise über Bilder, Denkbl
 - `js/art.js` alle Zeichnungen (Helden, Gegner, Kacheln, Denkblasen)
 - `js/net.js` Verbindung · `js/main.js` Menüs + Spielschleife · `js/audio.js` Musik/Effekte · `js/input.js` Tastatur/Gamepad
 
-## Stand nach Session 1
-- [x] 4 Helden: Ritter (Schwert), Ninja (schnell), Robo (Laser), Dino (Feuer)
-- [x] Welt 1 „Zauberwald“: Sternkristalle, Büsche, Käfige mit Tierbabys, Speicher-Fahnen, Team-Schalter + Tor, Portal
-- [x] Boss „Schleim-König“ (springt, ruft Mini-Schleime, wird wütend)
-- [x] Koop: Retten per Blase, Team-Kraft (beide E = Team-Blitz), gemeinsame Kristalle, Zielpfeil, Freund-Pfeil
-- [x] Online-Verbindung getestet (lokal + echtes Internet auf Michis PC)
+## Stand nach Session 1 (15.12., bis 0:50 Uhr)
+- 4 Helden: T-Rex (Biss), Feuer-Dino (Feuer), Laser-Robo (Laser), Schwert-Bot (Energie-Schwert)
+- 8 Hüte als Belohnung (Kristalle werden pro PC über alle Spiele gesammelt)
+- 4 Welten mit je einem Erkundungs-Level und einem Boss:
+  1. Urzeit-Dschungel (Team-Schalter + Tor, Käfige mit Dino-Babys) → Boss Robo-König (springt, ruft Schrott-Bots)
+  2. Feuerberg (Lava, Feuer-Düsen, Kanonen, Team-Felsblock) → Boss Robo-Rex (Feuerkugel-Ringe)
+  3. Eis-Gletscher (Rutsch-Eis, Halte-Schalter + Energie-Tür, Schneeball-Kanonen) → Boss Mammut-Bot (rammt, ist dann benommen)
+  4. Robo-Festung (Förderbänder + alles von vorher) → Endboss Robo-Kaiser (3 Phasen), Sieg-Bildschirm
+- Koop: Retten per Blase, Team-Kraft (beide E = Team-Blitz), gemeinsame Kristalle, Zielpfeil, Freund-Pfeil, Denkblasen
+- Gegner: Schrott-Bot, Drohne, Panzer-Bot (rammt), Kanonen-Turm
+- Musik je Welt (Schlagzeug, Bass, Melodie), Effekte, keine Sprache
+- Getestet: alle 8 Level per Bot durchgespielt, 2 Prüfrunden (Menüs, Online-Sync, Neuladen, Wiederverbinden),
+  60-Sekunden-Test übers echte Internet auf Michis PC (stabil, keine Fehler)
 
-## Plan Session 2 (0:10–1:00)
-- Welt 2 „Feuerberg“: Lava-Kacheln (tun weh), Feuerspucker-Gegner, Team-Felsblock (nur zu zweit schiebbar), Boss
-- Weltkarte / Levelauswahl mit Fortschritt (localStorage beim Gastgeber)
-- Feinschliff Schwierigkeit (Gegnerschaden, Boss-Leben) nach Gefühl
+## Offen / Risiken
+- Echter Test mit Yuki an ihrem PC steht aus (anderes Netz, andere Router). Falls die Verbindung scheitert:
+  eigenen TURN-Server-Eintrag ergänzen (z. B. kostenloses Kontingent eines TURN-Anbieters).
+- Schwierigkeit nach dem ersten echten Spiel anpassen (Boss-Leben, Gegnerzahl).
 
-## Plan Session 3
-- Welt 3 „Eiswelt“ (rutschiger Boden, Schneemann-Gegner, Eiskristall-Boss)
-- Kristall-Laden: Hüte/Umhänge/Farben für die Helden (Belohnung für gesammelte Kristalle)
-- Gamepad-Feinschliff, Bildschirm-Tastenhilfe beim ersten Start (nur Bilder)
-
-## Plan Session 4
-- Welt 4 „Weltraum-Burg“ + Endboss, Abspann mit beiden Helden
-- Großer Durchspieltest übers Internet (Michi + Yuki), Ruckler/Verbindung prüfen
-- Optional: eigener TURN-Server-Eintrag, falls die Verbindung bei Yuki scheitert
+## Plan Session 2+
+- Echtes Probespiel Michi + Yuki auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise
+- Je Welt ein zweites Erkundungs-Level (mehr Abwechslung, z. B. Dino-Reiten, Fahrstuhl-Rätsel)
+- Hinweis-Linien vom Halte-Schalter zur Tür, Schneespuren auf Eis, Phasen-Effekt beim Endboss
+- Abspann mit allen geretteten Dino-Babys, Statistik (Kristalle, Babys)
+- Gamepad-Feinschliff, evtl. Touch-Steuerung für Tablet
