@@ -40,8 +40,32 @@ const Art = (() => {
   }
 
   // Held zeichnen: x,y = Füße. p: {hero, fx (-1/1), moving, atkT (0..1 Angriff), inv (blinken), down}
+  // Reit-Dino (lila Raptor mit Sattel)
+  function mount(c, x, y, fx, moving, t) {
+    shadow(c, x, y, 26);
+    c.save(); c.translate(x, y); c.scale(fx || 1, 1);
+    const st = moving ? Math.sin(t * 16) * 6 : 0, bob = moving ? Math.abs(Math.sin(t * 16)) * 2 : 0;
+    c.strokeStyle = '#5b3a99'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-6, -16); c.lineTo(-6 + st, -2); c.moveTo(8, -16); c.lineTo(8 - st, -2); c.stroke();
+    c.translate(0, -bob);
+    c.fillStyle = '#8e5bd6'; c.beginPath(); c.moveTo(-16, -28); c.lineTo(-48, -34 + Math.sin(t * 6) * 3); c.lineTo(-16, -16); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(0, -22, 24, 13, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#c9b2f0'; c.beginPath(); c.ellipse(4, -16, 16, 6, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#8e5bd6'; c.beginPath(); c.moveTo(14, -30); c.lineTo(26, -44); c.lineTo(32, -36); c.lineTo(20, -22); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(32, -44, 13, 9, 0.15, 0, Math.PI * 2); c.fill();
+    circle(c, 35, -47, 3.4, '#fff'); circle(c, 36, -47, 1.8, '#111');
+    c.strokeStyle = '#3b2266'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(30, -39); c.lineTo(44, -40); c.stroke();
+    c.fillStyle = '#ffd23f'; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-14 + i * 10, -33); c.lineTo(-10 + i * 10, -40); c.lineTo(-6 + i * 10, -33); c.fill(); }
+    rrect(c, -10, -37, 22, 9, 4, '#d94b3d', '#7a1f17', 1.5);
+    c.restore();
+  }
   function hero(c, x, y, p, t) {
     if (p.down) { bubble(c, x, y - 24, p, t); return; }
+    if (p.ride > 0) {
+      const blink = p.ride < 4 && Math.floor(t * 8) % 2;
+      if (!blink) mount(c, x, y, p.fx, p.moving, t);
+      const q = Object.assign({}, p, { ride: 0 }); c.save(); c.translate(0, -20); hero(c, x, y, q, t); c.restore(); return;
+    }
     if (p.inv > 0 && Math.floor(t * 20) % 2 === 0) c.globalAlpha = 0.45;
     const bob = p.moving ? Math.abs(Math.sin(t * 14)) * 3 : Math.sin(t * 3) * 1;
     const leg = p.moving ? Math.sin(t * 14) * 4 : 0;
@@ -317,6 +341,9 @@ const Art = (() => {
       const w = Math.abs(Math.sin(t * 3 + it.id)) * 9 + 2;
       c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(it.x, it.y - 26 + b); c.lineTo(it.x + w, it.y - 16 + b); c.lineTo(it.x, it.y - 6 + b); c.lineTo(it.x - w, it.y - 16 + b); c.fill();
       c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+    } else if (it.type === 'ride') {
+      mount(c, it.x, it.y + 6, Math.sin(t * 0.7 + it.id) > 0 ? 1 : -1, false, t);
+      for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; star(c, it.x + Math.cos(a) * 30, it.y - 30 + Math.sin(a) * 14, 5, 2.2, '#ffe066'); }
     } else if (it.type === 'heart') {
       shadow(c, it.x, it.y, 9); heartShape(c, it.x, it.y - 18 + b, 11, '#ff3d6e');
     } else if (it.type === 'star') {
@@ -538,5 +565,5 @@ const Art = (() => {
     }
     c.restore(); c.globalAlpha = 1;
   }
-  return { barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

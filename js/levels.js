@@ -6,7 +6,7 @@
 //  1 / 2 Startpunkte   e Schrott-Bot   f Drohne   r Panzer-Bot   z Kanonen-Turm   M Boss
 //  S Farb-Schalter (hauen: rote a / blaue b Schranken wechseln)   L Hebel (hauen: Brücke w erscheint)
 //  I Rutsch-Eisblock (anschubsen, rutscht bis zum Hindernis, drückt Schalter)   T Teleporter (paarweise)
-//  y Bomben-Bot   k Schild-Bot (nur von hinten/der Seite verwundbar)
+//  y Bomben-Bot   k Schild-Bot (nur von hinten/der Seite verwundbar)   U Reit-Dino (25 s reiten: schneller, rammt Gegner, fängt einen Treffer ab)
 //  < > Förderband   i Eis (rutschig)   Q Halte-Schalter (Tür D ist nur offen, solange jemand draufsteht)   D Energie-Tür
 //  O Team-Felsblock (nur zu zweit schiebbar)   v Feuer-Düse (Boden, faucht im Takt)
 //  Story: Die bösen Roboter vom Robo-König haben Dino-Babys eingesperrt und die Sternkristalle geklaut.
@@ -19,7 +19,7 @@ const LEVELS = [
       '############################################',
       '#,,,,,..^...#######.....B.....#####.......*#',
       '#,1,2,....e.#######..e....B...#####...f....#',
-      '#,,,,,......#######.......e...........e....#',
+      '#,,,,,.UU...#######.......e...........e....#',
       '#..^.....B......o.....B...........B........#',
       '#.....F.........o..........###.............#',
       '#..B............o...e......###....o.o.o....#',
@@ -70,7 +70,7 @@ const LEVELS = [
       '#..........BB#............a........k...#',
       '#.......F....#.........K..a............#',
       '#............#....y.......#...e........#',
-      '#..1.2.......#.ooo..S.....#..........X.#',
+      '#..1.2.UU....#.ooo..S.....#..........X.#',
       '#.........e..#..........H.#...ooo......#',
       '#.,,,,,,,,,,.#............#.B..........#',
       '########################################',
@@ -126,7 +126,7 @@ const LEVELS = [
       '#.........,,...#......~~~..........#.ooo...e.#',
       '#............B.#.f....~~~.....e....G.........#',
       '#.......F......#........r..........G.....*...#',
-      '#..1.2.........#....e.......RRR....#.........#',
+      '#..1.2.UU......#....e.......RRR....#.........#',
       '#............B.#...P......K......B.#...e..X..#',
       '#..............#H..................#........H#',
       '##############################################',
@@ -212,7 +212,7 @@ const LEVELS = [
       '#.....................#.o.iiiiRRRiiiiiiii..#',
       '#......F.ooo..........#.o.ieiiiiiiiiRRiii..#',
       '#.....................#...iiiiiiiiiiiiiii..#',
-      '#..1.2......e.........#...iiiiiiiiiiiiiii..#',
+      '#..1.2.UU...e.........#...iiiiiiiiiiiiiii..#',
       '#...................B.#.....z..........*...#',
       '#.....................#.......K....f......H#',
       '############################################',
@@ -298,7 +298,7 @@ const LEVELS = [
       '#....................#..............#..f.*...#',
       '#.....e............z.#..............G........#',
       '#..<<<<<<<<<<<<<<<...#...K........z.G........#',
-      '#............ooo.....#..P......e....#...e....#',
+      '#......UU....ooo.....#..P......e....#...e....#',
       '#..1.2..F......e.....#....ooo.......#.....X..#',
       '#....................#H.............#......H.#',
       '##############################################',

@@ -44,6 +44,7 @@ const Game = (() => {
     G.switches = []; G.redUp = true; G.levers = []; G.bridgeOn = false; G.iceblocks = new Map(); G.teles = [];
     G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.plateHintSaid = false;
     G.particles = []; G.texts = [];
+    for (const p of G.players || []) { p.ride = 0; p.rideHome = null; }
     const spawns = [];
     let cageN = 0;
     for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
@@ -66,6 +67,7 @@ const Game = (() => {
       else if (ch === 'X') G.portal = { x, y, open: false };
       else if (ch === 'o') addItem('coin', cx, cy);
       else if (ch === 'H') addItem('heart', cx, cy);
+      else if (ch === 'U') addItem('ride', cx, cy);
       else if (ch === '*') { addItem('star', cx, cy); G.starsTotal++; }
       else if (ch === '1' || ch === '2') spawns[+ch - 1] = { x: cx, y: cy };
       else if (SPAWN_CH[ch]) { if (G.role !== 'client') addEnemy(SPAWN_CH[ch], cx, cy); }
@@ -176,7 +178,7 @@ const Game = (() => {
     p.cd -= dt; p.inv -= dt; if (p.atkT > 0) p.atkT = Math.max(0, p.atkT - dt * 5);
     if (p.down) { p.moving = false; p.vx = p.vy = 0; return; }
     const h = HEROES[p.hero];
-    const sp = h.speed * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1);
+    const sp = h.speed * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1) * (p.ride > 0 ? 1.45 : 1);
     p.moving = !!(inp.x || inp.y);
     if (p.moving) { p.ax = inp.x; p.ay = inp.y; if (inp.x) p.fx = inp.x > 0 ? 1 : -1; const n = U.norm(p.ax, p.ay); p.ax = n[0]; p.ay = n[1]; }
     const row = G.grid[Math.floor((p.y - 6) / TILE)], tile = row && row[Math.floor(p.x / TILE)];
@@ -291,8 +293,20 @@ const Game = (() => {
     if (Math.random() < d.gems) addItem('coin', e.x, e.y);
     else if (Math.random() < 0.15) addItem('heart', e.x, e.y);
   }
+  // Reit-Dino: Absteigen, der Dino läuft zurück an seinen Platz
+  function dismount(p) {
+    if (!(p.ride > 0) && !p.rideHome) return;
+    p.ride = 0;
+    if (p.rideHome) { addItem('ride', p.rideHome.x, p.rideHome.y); emit({ fx: 'dust', x: p.rideHome.x, y: p.rideHome.y, n: 10 }); p.rideHome = null; }
+    emit({ s: 'bounce', fx: 'dust', x: p.x, y: p.y, n: 10 });
+  }
   function hurtPlayer(p, fromX, fromY) {
     if (p.inv > 0 || p.down || !p.here) return;
+    if (p.ride > 0) {
+      // der Reit-Dino fängt den Treffer ab
+      p.inv = 1.3; const [nx, ny] = U.norm(p.x - fromX, p.y - fromY); p.vx = nx * 300; p.vy = ny * 300;
+      emit({ kb: p.idx, vx: p.vx, vy: p.vy, shake: 0.1 }); dismount(p); return;
+    }
     p.hp--; p.inv = 1.3;
     const [nx, ny] = U.norm(p.x - fromX, p.y - fromY);
     p.vx = nx * 380; p.vy = ny * 380;
@@ -361,7 +375,7 @@ const Game = (() => {
       else if (e.type === 'frostbot') updateFrost(e, dt, tp);
       else if (e.type === 'kaiser') updateKaiser(e, dt, tp);
       // Berührung tut weh
-      if (!((e.type === 'frostbot' || e.type === 'kaiser') && e.state === 'stun')) for (const p of G.players) if (!p.down && p.here && U.dist(p.x, p.y - 10, e.x, e.y - 10) < e.r + 10 && (e.z || 0) < 25) hurtPlayer(p, e.x, e.y);
+      if (!((e.type === 'frostbot' || e.type === 'kaiser') && e.state === 'stun')) for (const p of G.players) if (!p.down && p.here && U.dist(p.x, p.y - 10, e.x, e.y - 10) < e.r + 10 && (e.z || 0) < 25) { if (p.ride > 0 && !ENEMY_DEF[e.type].boss) damageEnemy(e, 1, p.x, p.y, p); else hurtPlayer(p, e.x, e.y); }
     }
     G.enemies = G.enemies.filter(e => !e.dead);
   }
@@ -464,11 +478,13 @@ const Game = (() => {
     updateEnemies(dt);
     updateShots(dt);
     const ps = G.players.filter(p => p.here);
+    for (const p of G.players) if (p.ride > 0 || p.rideHome) { p.ride -= dt; if (p.ride <= 0 || p.down || !p.here) dismount(p); }
     // Gegenstände einsammeln
     for (const it of G.items) {
       for (const p of ps) {
         if (p.down || it.dead || U.dist(p.x, p.y, it.x, it.y) > 34) continue;
         if (it.type === 'coin') { G.gems++; Bank.add(1); it.dead = true; emit({ s: 'coin', fx: 'gem', x: it.x, y: it.y, n: 6 }); }
+        else if (it.type === 'ride') { if (!(p.ride > 0)) { p.ride = 25; p.rideHome = { x: it.x, y: it.y }; it.dead = true; emit({ s: 'team', fx: 'team', x: it.x, y: it.y, n: 16 }); } }
         else if (it.type === 'heart') { if (p.hp < MAX_HP) { p.hp++; it.dead = true; emit({ s: 'heart', fx: 'heart', x: it.x, y: it.y, n: 8, txt: '+1', col: '#ff3d6e' }); } }
         else if (it.type === 'star') {
           it.dead = true; G.stars++;
@@ -826,7 +842,7 @@ const Game = (() => {
     const ev = G.outEvents; G.outEvents = [];
     return {
       t: 's', lv: G.lv, tm: +G.time.toFixed(2),
-      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat]),
+      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat, +Math.max(0, p.ride || 0).toFixed(1)]),
       e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp, +(e.dirx || 0).toFixed(2), +(e.diry || 0).toFixed(2)]),
       s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
       i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
@@ -841,7 +857,7 @@ const Game = (() => {
     s.p.forEach((a, i) => {
       const p = G.players[i];
       const mine = i === G.myIdx;
-      p.hero = a[12]; p.here = !!a[13]; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8];
+      p.hero = a[12]; p.here = !!a[13]; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8]; p.ride = a[15] || 0;
       if (!mine) { p.tx = a[0]; p.ty = a[1]; p.fx = a[2]; p.ax = a[3]; p.ay = a[4]; p.moving = !!a[5]; p.inv = a[9]; if (a[10] > p.atkT) p.atkT = a[10]; }
       if (mine && p.down) { p.x = a[0]; p.y = a[1]; }
       if (p.tp !== a[11]) { p.tp = a[11]; p.x = p.tx = a[0]; p.y = p.ty = a[1]; p.vx = p.vy = 0; }
