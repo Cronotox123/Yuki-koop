@@ -41,10 +41,10 @@ const Game = (() => {
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
-    G.switches = []; G.redUp = true; G.levers = []; G.bridgeOn = false; G.iceblocks = new Map(); G.teles = []; G.cracks = new Map();
+    G.switches = []; G.redUp = true; G.levers = []; G.bridgeOn = false; G.iceblocks = new Map(); G.teles = []; G.cracks = new Map(); G.crackCd = {};
     G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.plateHintSaid = false;
     G.particles = []; G.texts = [];
-    for (const p of G.players || []) { p.ride = 0; p.rideHome = null; }
+    for (const p of G.players || []) { p.ride = 0; p.rideHome = null; p.rideCd = 0; }
     const spawns = [];
     let cageN = 0;
     for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
@@ -244,6 +244,8 @@ const Game = (() => {
     if (lv) { if (!G.bridgeOn) { G.bridgeOn = true; emit({ s: 'gate', shake: 0.3, banner: '🌉' }); for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] === 'w') emit({ fx: 'dust', x: x * TILE + 24, y: y * TILE + 40, n: 4 }); } return true; }
     if (G.cracks.has(k)) {
       // Riss-Stein: 3 Treffer, dahinter ein Geheimversteck
+      if ((G.crackCd && G.crackCd[k] || 0) > G.time) return true;
+      (G.crackCd = G.crackCd || {})[k] = G.time + 0.2;
       const hp = G.cracks.get(k) - 1, cx = tx * TILE + 24, cy = ty * TILE + 30;
       if (hp > 0) { G.cracks.set(k, hp); emit({ s: 'cage', fx: 'dust', x: cx, y: cy, n: 8 }); }
       else { G.cracks.delete(k); emit({ s: 'gate', fx: 'dust', x: cx, y: cy, n: 24, shake: 0.2 }); emit({ fx: 'star', x: cx, y: cy, n: 12 }); }
@@ -305,7 +307,7 @@ const Game = (() => {
   // Reit-Dino: Absteigen, der Dino läuft zurück an seinen Platz
   function dismount(p) {
     if (!(p.ride > 0) && !p.rideHome) return;
-    p.ride = 0;
+    p.ride = 0; p.rideCd = G.time + 2;
     if (p.rideHome) { addItem('ride', p.rideHome.x, p.rideHome.y); emit({ fx: 'dust', x: p.rideHome.x, y: p.rideHome.y, n: 10 }); p.rideHome = null; }
     emit({ s: 'bounce', fx: 'dust', x: p.x, y: p.y, n: 10 });
   }
@@ -367,7 +369,7 @@ const Game = (() => {
             emit({ s: 'boss', fx: 'fire', x: e.x, y: e.y, n: 30, shake: 0.3 });
             for (const p of G.players) if (U.dist(p.x, p.y, e.x, e.y) < 85) hurtPlayer(p, e.x, e.y);
             for (const o of G.enemies) if (o !== e && !o.dead && U.dist(o.x, o.y, e.x, e.y) < 85 && !ENEMY_DEF[o.type].boss) { o.hurt = 0; damageEnemy(o, 3, e.x, e.y, null); }
-            for (let ty = Math.floor(e.y / TILE) - 1; ty <= Math.floor(e.y / TILE) + 1; ty++) for (let tx = Math.floor(e.x / TILE) - 1; tx <= Math.floor(e.x / TILE) + 1; tx++) { const k = key(tx, ty); if (G.bushes.has(k)) hitTile(tx, ty); }
+            for (let ty = Math.floor(e.y / TILE) - 1; ty <= Math.floor(e.y / TILE) + 1; ty++) for (let tx = Math.floor(e.x / TILE) - 1; tx <= Math.floor(e.x / TILE) + 1; tx++) { const k = key(tx, ty); if (G.bushes.has(k) || G.cracks.has(k)) hitTile(tx, ty); }
           }
         } else if (tp && td < 320) {
           const [nx, ny] = U.norm(tp.x - e.x, tp.y - e.y); move(e, nx * d.speed * dt, ny * d.speed * dt, 12); e.fx = Math.sign(nx) || e.fx;
@@ -493,7 +495,7 @@ const Game = (() => {
       for (const p of ps) {
         if (p.down || it.dead || U.dist(p.x, p.y, it.x, it.y) > 34) continue;
         if (it.type === 'coin') { G.gems++; Bank.add(1); it.dead = true; emit({ s: 'coin', fx: 'gem', x: it.x, y: it.y, n: 6 }); }
-        else if (it.type === 'ride') { if (!(p.ride > 0)) { p.ride = 25; p.rideHome = { x: it.x, y: it.y }; it.dead = true; emit({ s: 'team', fx: 'team', x: it.x, y: it.y, n: 16 }); } }
+        else if (it.type === 'ride') { if (!(p.ride > 0) && !((p.rideCd || 0) > G.time)) { p.ride = 25; p.rideHome = { x: it.x, y: it.y }; it.dead = true; emit({ s: 'team', fx: 'team', x: it.x, y: it.y, n: 16 }); } }
         else if (it.type === 'heart') { if (p.hp < MAX_HP) { p.hp++; it.dead = true; emit({ s: 'heart', fx: 'heart', x: it.x, y: it.y, n: 8, txt: '+1', col: '#ff3d6e' }); } }
         else if (it.type === 'star') {
           it.dead = true; G.stars++;
