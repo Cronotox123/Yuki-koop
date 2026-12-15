@@ -9,7 +9,7 @@
   const params = new URLSearchParams(location.search);
 
   // ---------- Hilfen ----------
-  function el(html) { ui.innerHTML = html; ui.querySelectorAll('[data-say]').forEach(b => b.addEventListener('mouseenter', () => Sound.say(b.dataset.say))); return ui; }
+  function el(html) { ui.innerHTML = html; return ui; }
   function on(sel, fn) { const b = ui.querySelector(sel); if (b) b.addEventListener('click', e => { Sound.init(); Sound.play('click'); fn(e); }); }
   function resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -24,10 +24,10 @@
       <h1>⭐ Sternkristall-Helden ⭐</h1>
       <p class="hint">Ein Abenteuer für zwei Helden!</p>
       <div class="row">
-        <button class="btn green" id="b-host" data-say="Neues Spiel starten">🏰 Spiel starten</button>
-        <button class="btn orange" id="b-join" data-say="Mitspielen">🤝 Mitspielen</button>
+        <button class="btn green" id="b-host">🏰 Spiel starten</button>
+        <button class="btn orange" id="b-join">🤝 Mitspielen</button>
       </div>
-      <button class="btn small" id="b-local" data-say="Zu zweit an einem Computer">👥 Zu zweit an einem PC</button>
+      <button class="btn small" id="b-local">👥 Zu zweit an einem PC</button>
     </div>`);
     on('#b-host', () => heroSelect('host'));
     on('#b-join', () => heroSelect('client'));
@@ -41,12 +41,11 @@
     let sel = second ? hero2 : myHero;
     el(`<div class="screen"><h2>${title}</h2>
       <div class="heroes">${HERO_KEYS.map(k => `<div class="hero-card" data-h="${k}"><canvas width="150" height="160"></canvas>${HEROES[k].name}</div>`).join('')}</div>
-      <button class="btn green" id="b-ok" data-say="Los gehts!">✔ Los!</button>
+      <button class="btn green" id="b-ok">✔ Los!</button>
       <button class="btn small" id="b-back">⬅ Zurück</button></div>`);
-    Sound.say(title);
     const cards = [...ui.querySelectorAll('.hero-card')];
     const mark = () => cards.forEach(c => c.classList.toggle('sel', c.dataset.h === sel));
-    cards.forEach(c => c.addEventListener('click', () => { Sound.init(); sel = c.dataset.h; mark(); Sound.play('coin'); Sound.say(HEROES[sel].say); }));
+    cards.forEach(c => c.addEventListener('click', () => { Sound.init(); sel = c.dataset.h; mark(); Sound.play('coin'); }));
     mark();
     const t0 = performance.now();
     const anim = () => {
@@ -64,8 +63,8 @@
     anim();
     keyNav = k => {
       const i = HERO_KEYS.indexOf(sel);
-      if (k === 'ArrowRight' || k === 'KeyD') { sel = HERO_KEYS[(i + 1) % 4]; mark(); Sound.say(HEROES[sel].say); }
-      if (k === 'ArrowLeft' || k === 'KeyA') { sel = HERO_KEYS[(i + 3) % 4]; mark(); Sound.say(HEROES[sel].say); }
+      if (k === 'ArrowRight' || k === 'KeyD') { sel = HERO_KEYS[(i + 1) % 4]; mark(); Sound.play('click'); }
+      if (k === 'ArrowLeft' || k === 'KeyA') { sel = HERO_KEYS[(i + 3) % 4]; mark(); Sound.play('click'); }
       if (k === 'Enter' || k === 'Space') ui.querySelector('#b-ok').click();
     };
     on('#b-back', () => titleScreen());
@@ -126,8 +125,8 @@
       const G = Game.G, p2 = G.players[1], p1 = G.players[0];
       p2.hero = hero2; p2.here = true; p2.down = false; p2.hp = Math.max(p2.hp, 3);
       p2.x = p2.tx = p1.x; p2.y = p2.ty = p1.y; p2.tp++;
-      G.banner = { title: 'Dein Freund ist da!', sub: HEROES[hero2].name + ' spielt mit!', t: 3.2 };
-      Sound.say('Dein Freund ist da!'); Sound.play('revive');
+      G.banner = { title: '🤝', sub: HEROES[hero2].name, t: 3.2 };
+      Sound.play('revive');
     } else if (m.t === 'i' && mode === 'play') {
       const G = Game.G, p = G.players[1];
       if (!p.here) return;
@@ -145,14 +144,13 @@
       <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button class="btn" data-n="${n}">${n}</button>`).join('')}
       <button class="btn orange" data-n="del">⌫</button><button class="btn" data-n="0">0</button><button class="btn green" data-n="ok">✔</button></div>
       <button class="btn small" id="b-back">⬅ Zurück</button></div>`);
-    Sound.say('Gib den Code von deinem Freund ein!');
     const boxes = [...ui.querySelectorAll('.code-boxes div')];
     const show = () => boxes.forEach((b, i) => b.textContent = code[i] || '');
     const press = n => {
       Sound.init(); Sound.play('click');
       if (n === 'del') code = code.slice(0, -1);
       else if (n === 'ok') { if (code.length === 4) { keyNav = null; joinRoom(code); } return; }
-      else if (code.length < 4) { code += n; Sound.say(n); }
+      else if (code.length < 4) { code += n; }
       show();
     };
     ui.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => press(b.dataset.n)));
@@ -219,13 +217,11 @@
       <div><b>Angreifen:</b> <span class="key">Leertaste</span></div><div><b>Team-Kraft:</b> <span class="key">E</span></div></div>
       ${role === 'host' || role === 'client' ? `<p class="hint">Raum-Code: <b>${roomCode || '-'}</b></p>` : ''}
       <div class="row"><button class="btn green" id="p-go">▶ Weiter</button>
-      <button class="btn small" id="p-mus">🎵 Musik: ${Sound.musicOn ? 'an' : 'aus'}</button>
-      <button class="btn small" id="p-say">🗣 Vorlesen: ${Sound.speakOn ? 'an' : 'aus'}</button></div>
+      <button class="btn small" id="p-mus">🎵 Musik: ${Sound.musicOn ? 'an' : 'aus'}</button></div>
       <button class="btn small orange" id="p-menu">🏠 Hauptmenü</button>`;
     ui.appendChild(s);
     s.querySelector('#p-go').onclick = togglePause;
     s.querySelector('#p-mus').onclick = e => { e.target.textContent = '🎵 Musik: ' + (Sound.toggleMusic() ? 'an' : 'aus'); };
-    s.querySelector('#p-say').onclick = e => { e.target.textContent = '🗣 Vorlesen: ' + (Sound.toggleSpeak() ? 'an' : 'aus'); };
     s.querySelector('#p-menu').onclick = () => { paused = false; mode = 'menu'; titleScreen(); };
   }
   addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); });
@@ -304,7 +300,7 @@
 
   requestAnimationFrame(frame);
   titleScreen();
-  if (params.get('raum')) { Sound.say(''); heroSelect('client'); }
+  if (params.get('raum')) { heroSelect('client'); }
   // Testhilfe: ?test=local startet sofort lokal, ?level=n wählt das Level
   if (params.get('level')) startLevel = +params.get('level') || 0;
   if (params.get('test') === 'local') { myHero = 'ritter'; hero2 = 'dino'; startGame('local'); }

@@ -59,7 +59,6 @@ const Game = (() => {
     G.bg = Art.prerender(L, G.grid, G.W, G.H);
     Sound.music(L.music);
     showBanner(L.name, L.intro);
-    Sound.say(L.intro);
   }
   function addItem(type, x, y) { const it = { id: G.nextId++, type, x, y }; G.items.push(it); return it; }
   function addEnemy(type, x, y) {
@@ -104,7 +103,7 @@ const Game = (() => {
   function handleEvent(ev) {
     const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
     if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
-    if (ev.say && mine) Sound.say(ev.say);
+    if (ev.bub) addBubble(ev.bp, ev.bub, ev.bt || 3);
     if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
     if (ev.txt) G.texts.push({ x: ev.x, y: ev.y, txt: ev.txt, t: 1.2, col: ev.col || '#fff' });
     if (ev.banner && mine) showBanner(ev.banner, ev.sub);
@@ -121,6 +120,8 @@ const Game = (() => {
     }
   }
   function showBanner(title, sub) { G.banner = { title, sub, t: 3.2 }; }
+  // Denkblasen über einem Helden (Bild statt Text)
+  function addBubble(idx, kind, t) { if (idx == null) return; G.bubbles = (G.bubbles || []).filter(b => !(b.p === idx && b.kind === kind)); G.bubbles.push({ p: idx, kind, t, t0: t }); }
 
   // ---------- Simulation (nur Gastgeber / lokal) ----------
   function alivePlayers() { return G.players.filter(p => !p.down && p.here); }
@@ -187,7 +188,7 @@ const Game = (() => {
       emit({ s: 'cage', fx: 'metal', x: cx, y: cy, n: 8 });
       if (c.hp <= 0) {
         G.cages.delete(k);
-        emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: 'Danke!', col: '#ffe066', say: c.animal === 'fuchs' ? 'Das Fuchs-Baby ist frei! Danke!' : 'Das Hasen-Baby ist frei! Danke!' });
+        emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: '♥', col: '#ff6fa8' });
         for (let i = 0; i < 5; i++) addItem('coin', cx + U.rand(-30, 30), cy + U.rand(-20, 20));
         G.freedAnimals = (G.freedAnimals || 0) + 1;
       }
@@ -208,7 +209,7 @@ const Game = (() => {
     const d = ENEMY_DEF[e.type];
     e.dead = true;
     if (d.boss) {
-      emit({ s: 'win', fx: 'star', x: e.x, y: e.y, n: 60, shake: 0.6, banner: 'Gewonnen!', sub: 'Der Schleim-König ist besiegt!', say: 'Juhu! Der Schleim-König ist besiegt! Ihr seid super!' });
+      emit({ s: 'win', fx: 'star', x: e.x, y: e.y, n: 60, shake: 0.6, banner: 'Gewonnen!', sub: 'Der Schleim-König ist besiegt!' });
       G.bossDead = true;
       for (let i = 0; i < 12; i++) addItem('coin', e.x + U.rand(-80, 80), e.y + U.rand(-50, 50));
       G.enemies.forEach(o => { if (!o.dead) { o.dead = true; emit({ fx: 'pop', x: o.x, y: o.y, n: 10 }); } });
@@ -229,8 +230,8 @@ const Game = (() => {
     if (p.hp <= 0) {
       p.down = true; p.rv = 0;
       const other = G.players[1 - p.idx];
-      emit({ s: 'down', to: p.idx, say: other.here && !other.down ? 'Oh nein! Dein Freund muss dich retten!' : null });
-      if (other.here && !other.down) emit({ to: other.idx, say: 'Hilfe! Lauf zur Blase und rette deinen Freund!', banner: 'Rette deinen Freund!', sub: 'Lauf zur Blase!' });
+      emit({ s: 'down', to: p.idx });
+      if (other.here && !other.down) emit({ bub: 'help', bp: other.idx, bt: 4 });
     }
   }
 
@@ -270,7 +271,7 @@ const Game = (() => {
     G.enemies = G.enemies.filter(e => !e.dead);
   }
   function updateBoss(e, dt, tp) {
-    if (!e.rage && e.hp <= e.maxHp / 2) { e.rage = true; emit({ s: 'boss', say: 'Jetzt ist er wütend! Passt auf!', shake: 0.4 }); }
+    if (!e.rage && e.hp <= e.maxHp / 2) { e.rage = true; emit({ s: 'boss', shake: 0.4, fx: 'fire', x: e.x, y: e.y - 60, n: 30 }); }
     if (e.state === 'idle') {
       if (e.t <= 0) {
         if (!e.met) { e.met = true; emit({ s: 'boss', shake: 0.5 }); }
@@ -330,8 +331,8 @@ const Game = (() => {
         else if (it.type === 'star') {
           it.dead = true; G.stars++;
           const left = G.starsTotal - G.stars;
-          if (left > 0) emit({ s: 'star', fx: 'star', x: it.x, y: it.y, n: 30, banner: 'Sternkristall!', sub: '★ ' + G.stars + ' von ' + G.starsTotal, say: 'Ein Sternkristall! Noch ' + (left === 1 ? 'einer' : left) + '!' });
-          else { if (G.portal) G.portal.open = true; emit({ s: 'portal', fx: 'star', x: it.x, y: it.y, n: 40, banner: 'Alle Sterne!', sub: 'Das Portal ist offen!', say: 'Alle Sternkristalle! Das Portal ist jetzt offen! Lauft hin!' }); }
+          if (left > 0) emit({ s: 'star', fx: 'star', x: it.x, y: it.y, n: 30, banner: '★ ' + G.stars + ' / ' + G.starsTotal });
+          else { if (G.portal) G.portal.open = true; emit({ s: 'portal', fx: 'star', x: it.x, y: it.y, n: 40, banner: '★ ★ ★', sub: '🌀 ➜' }); }
         }
       }
     }
@@ -345,14 +346,14 @@ const Game = (() => {
         if (pl.on && !was) emit({ s: 'plate' });
         if (pl.on) n++;
       }
-      if (n === G.plates.length) { G.gatesOpen = true; emit({ s: 'gate', shake: 0.3, banner: 'Super Teamarbeit!', sub: 'Das Tor ist offen!', say: 'Super Teamarbeit! Das Tor ist offen!' }); }
-      else if (n > 0) { G.plateHintT += dt; if (G.plateHintT > 1.5 && !G.plateHintSaid) { G.plateHintSaid = true; emit({ say: 'Das ist ein Team-Schalter! Der andere Held muss auf den anderen roten Knopf!', banner: 'Team-Schalter!', sub: 'Beide müssen drücken!' }); } }
+      if (n === G.plates.length) { G.gatesOpen = true; emit({ s: 'gate', shake: 0.3, banner: '🤝 Super!', fx: 'star', x: G.gates[0].x * TILE + 24, y: G.gates[0].y * TILE + 40, n: 40 }); }
+      else if (n > 0) { G.plateHintT += dt; if (G.plateHintT > 1.2) { G.plateHintT = -3; const on = ps.find(p => G.plates.some(pl => pl.on && U.dist(p.x, p.y - 10, pl.x * TILE + 24, pl.y * TILE + 24) < 26)); if (on) emit({ bub: 'plate', bp: on.idx, bt: 3.5 }); } }
       else G.plateHintT = 0;
     }
     // Fahnen
     for (const f of G.flags) if (!f.on) for (const p of ps) if (!p.down && U.dist(p.x, p.y, f.x * TILE + 24, f.y * TILE + 40) < 40) {
       f.on = true; G.checkpoint = [{ x: f.x * TILE + 10, y: f.y * TILE + 44 }, { x: f.x * TILE + 40, y: f.y * TILE + 44 }];
-      emit({ s: 'heart', fx: 'star', x: f.x * TILE + 24, y: f.y * TILE + 30, n: 12, txt: 'Gespeichert!', col: '#7f7' });
+      emit({ s: 'heart', fx: 'star', x: f.x * TILE + 24, y: f.y * TILE + 30, n: 12, txt: '✔', col: '#7f7' });
       for (const q of ps) if (!q.down) q.hp = MAX_HP;
     }
     // Retten
@@ -361,7 +362,7 @@ const Game = (() => {
       const o = G.players[1 - p.idx];
       if (o.here && !o.down && U.dist(o.x, o.y, p.x, p.y) < 64) {
         p.rv += dt / 1.3;
-        if (p.rv >= 1) { p.down = false; p.hp = 3; p.inv = 2; p.rv = 0; emit({ s: 'revive', fx: 'star', x: p.x, y: p.y, n: 25, txt: 'Gerettet!', col: '#7f7', say: 'Gerettet! Super!' }); }
+        if (p.rv >= 1) { p.down = false; p.hp = 3; p.inv = 2; p.rv = 0; emit({ s: 'revive', fx: 'star', x: p.x, y: p.y, n: 25, txt: '♥', col: '#7f7' }); }
       } else p.rv = Math.max(0, p.rv - dt * 0.5);
     }
     // Alle umgefallen -> zurück zur Fahne
@@ -370,11 +371,11 @@ const Game = (() => {
       if (G.bothDownT > 2.2) {
         G.bothDownT = 0;
         G.players.forEach((p, i) => { const s = G.checkpoint[i] || G.checkpoint[0]; p.x = p.tx = s.x; p.y = p.ty = s.y; p.hp = MAX_HP; p.down = false; p.rv = 0; p.inv = 2; p.tp++; p.vx = p.vy = 0; });
-        emit({ s: 'revive', banner: 'Nochmal!', sub: 'Ihr schafft das!', say: 'Macht nichts! Nochmal! Ihr schafft das!' });
+        emit({ s: 'revive', banner: '↺ 🚩' });
       }
     } else G.bothDownT = 0;
     // Team-Kraft
-    if (G.team >= 1 && !G.teamSaid) { G.teamSaid = true; emit({ s: 'star', banner: 'Team-Kraft voll!', sub: 'Beide drücken E!', say: 'Die Team-Kraft ist voll! Drückt beide die Taste E!' }); }
+    if (G.team >= 1 && !G.teamSaid) { G.teamSaid = true; G.teamBubT = 0; } if (G.team >= 1) { G.teamBubT = (G.teamBubT || 0) - dt; if (G.teamBubT <= 0) { G.teamBubT = 7; for (const q of ps) if (!q.down) emit({ bub: 'team', bp: q.idx, bt: 3 }); if (!G.teamSoundDone) { G.teamSoundDone = true; emit({ s: 'star' }); } } } else G.teamSoundDone = false;
     for (const p of G.players) p.spReady = Math.max(0, p.spReady - dt);
     // Portal
     if (G.portal && G.portal.open) {
@@ -386,25 +387,24 @@ const Game = (() => {
   }
   function special(p) {
     if (p.down) return;
-    if (G.team < 1) { emit({ to: p.idx, s: 'click', txt: 'Noch nicht voll', x: p.x, y: p.y - 60 }); return; }
+    if (G.team < 1) { emit({ to: p.idx, s: 'click' }); return; }
     p.spReady = 1.5;
     const o = G.players[1 - p.idx];
     const partnerOk = !o.here || o.down;
     if (o.spReady > 0 || partnerOk) {
       G.team = 0; G.teamSaid = false; p.spReady = o.spReady = 0;
-      emit({ s: 'team', fx: 'team', x: p.x, y: p.y, n: 60, shake: 0.6, banner: 'TEAM-BLITZ!', say: 'Team-Blitz!' });
+      emit({ s: 'team', fx: 'team', x: p.x, y: p.y, n: 60, shake: 0.6, banner: '⚡ TEAM-BLITZ ⚡' });
       if (o.here && !o.down) emit({ fx: 'team', x: o.x, y: o.y, n: 40 });
       for (const e of G.enemies) {
         const near = G.players.some(q => q.here && U.dist(q.x, q.y, e.x, e.y) < 560);
         if (near) { e.hurt = 0; damageEnemy(e, ENEMY_DEF[e.type].boss ? 6 : 3, p.x, p.y, p); }
       }
-    } else emit({ to: p.idx, s: 'click', txt: 'Warte auf Freund...', x: p.x, y: p.y - 60, col: '#ffe066' });
-    if (!(o.spReady > 0) && o.here && !o.down && G.team >= 1) emit({ to: o.idx, say: 'Schnell! Drück auch E!' });
+    } else emit({ s: 'click', bub: 'team', bp: o.idx, bt: 1.5 });
   }
   function nextLevel() {
     const n = G.lv + 1;
     if (n >= LEVELS.length) {
-      emit({ win: true, s: 'win', say: 'Ihr habt alle Welten geschafft! Ihr seid echte Helden!' });
+      emit({ win: true, s: 'win' });
       return;
     }
     emit({ s: 'portal' });
@@ -459,11 +459,33 @@ const Game = (() => {
       c.lineWidth = 5; c.strokeStyle = '#000'; c.strokeText(tx.txt, tx.x, tx.y - 40); c.fillStyle = tx.col; c.fillText(tx.txt, tx.x, tx.y - 40);
     }
     c.globalAlpha = 1; G.texts = G.texts.filter(x => x.t > 0);
-    // Boss-Lebensbalken über dem Boss
+    // Denkblasen
+    G.bubbles = (G.bubbles || []).filter(b => (b.t -= dt) > 0);
+    for (const b of G.bubbles) { const p = G.players[b.p]; if (p && p.here && !p.down) Art.thought(c, p.x, p.y - 70, b.kind, t, Math.min(1, b.t * 3, (b.t0 - b.t) * 6), G.players[1 - b.p]); }
+    drawGoalArrow(c);
     c.restore();
     drawHud(c, dt, ox - camX, oy - camY);
   }
 
+  // Pfeil zum nächsten Ziel (Stern, sonst offenes Portal)
+  function drawGoalArrow(c) {
+    const me = G.role === 'local' ? null : G.players[G.myIdx];
+    const from = me || { x: camX + VIEW_W / 2, y: camY + VIEW_H / 2 };
+    let target = null, bd = 1e9;
+    for (const it of G.items) if (it.type === 'star') { const d = U.dist(from.x, from.y, it.x, it.y); if (d < bd) { bd = d; target = it; } }
+    if (!target && G.portal && G.portal.open) target = { x: G.portal.x * TILE + 24, y: G.portal.y * TILE + 40 };
+    if (!target) return;
+    const sx = target.x - camX, sy = target.y - 30 - camY;
+    if (sx > 30 && sx < VIEW_W - 30 && sy > 30 && sy < VIEW_H - 30) return;
+    const cx = camX + VIEW_W / 2, cy = camY + VIEW_H / 2, a = Math.atan2(target.y - 30 - cy, target.x - cx);
+    const ex = camX + U.clamp(VIEW_W / 2 + Math.cos(a) * 1000, 70, VIEW_W - 70), ey = camY + U.clamp(VIEW_H / 2 + Math.sin(a) * 1000, 90, VIEW_H - 70);
+    const pulse = 1 + Math.sin(G.time * 6) * 0.12;
+    c.save(); c.translate(ex, ey); c.scale(pulse, pulse);
+    Art.circle(c, 0, 0, 22, 'rgba(0,0,0,0.45)', '#ffe066', 3);
+    if (target.type === 'star') Art.star(c, 0, 0, 13, 6, '#ffe066', '#c79100'); else Art.circle(c, 0, 0, 11, `hsl(${(G.time * 120) % 360},90%,60%)`);
+    c.rotate(a); c.fillStyle = '#ffe066'; c.beginPath(); c.moveTo(38, 0); c.lineTo(26, -10); c.lineTo(26, 10); c.closePath(); c.fill();
+    c.restore();
+  }
   function drawHud(c, dt, ox, oy) {
     const t = G.time;
     const me = G.players[G.myIdx] || G.players[0];

@@ -8,7 +8,7 @@
 const LEVELS = [
   {
     id: 'wald1', world: 'wald', name: 'Der Zauberwald', music: 'wald',
-    intro: 'Der Zauberwald! Findet drei Sternkristalle!',
+    intro: '★  ★  ★',
     map: [
       '############################################',
       '#,,,,,..^...#######.....B.....#####.......*#',
@@ -42,7 +42,7 @@ const LEVELS = [
   },
   {
     id: 'wald2', world: 'wald', name: 'Höhle vom Schleim-König', music: 'boss', boss: 'schleimkoenig',
-    intro: 'Achtung! Der Schleim-König! Haut ihn zusammen!',
+    intro: '👑 ⚔',
     map: [
       '##########################',
       '#RRRRRRRRRRRRRRRRRRRRRRRR#',

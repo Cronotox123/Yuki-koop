@@ -1,10 +1,10 @@
 // Alle Bilder werden mit Code gezeichnet (keine fremden Grafiken).
 'use strict';
 const HEROES = {
-  ritter: { name: 'Ritter',   say: 'Der Ritter! Mit dem Schwert!',        atk: 'schwert', color: '#3d7bff', speed: 210, cd: 0.32 },
-  ninja:  { name: 'Ninja',    say: 'Die Ninja! Super schnell!',            atk: 'schwert', color: '#e0315b', speed: 245, cd: 0.22 },
-  robo:   { name: 'Robo',     say: 'Robo! Mit Laser-Blaster!',             atk: 'laser',   color: '#9aa7b8', speed: 200, cd: 0.28 },
-  dino:   { name: 'Dino',     say: 'Der Dino! Er spuckt Feuer!',            atk: 'feuer',   color: '#3fbf4a', speed: 215, cd: 0.36 },
+  ritter: { name: 'Ritter',   atk: 'schwert', color: '#3d7bff', speed: 210, cd: 0.32 },
+  ninja:  { name: 'Ninja',    atk: 'schwert', color: '#e0315b', speed: 245, cd: 0.22 },
+  robo:   { name: 'Robo',     atk: 'laser',   color: '#9aa7b8', speed: 200, cd: 0.28 },
+  dino:   { name: 'Dino',     atk: 'feuer',   color: '#3fbf4a', speed: 215, cd: 0.36 },
 };
 const HERO_KEYS = Object.keys(HEROES);
 
@@ -123,7 +123,7 @@ const Art = (() => {
     c.restore(); c.globalAlpha = 1;
     // Rettungs-Ring
     if (p.rv > 0) { c.strokeStyle = '#7f7'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + p.rv * Math.PI * 2); c.stroke(); }
-    c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('HILFE!', x, y - r - 14 + Math.sin(t * 6) * 2);
+    heartShape(c, x, y - r - 18 + Math.sin(t * 6) * 3, 12, Math.floor(t * 4) % 2 ? '#ff3d6e' : '#fff', '#333');
   }
 
   // ---- Gegner ----
@@ -262,6 +262,7 @@ const Art = (() => {
     if (animal === 'fuchs') { circle(c, ax, ay - 8, 10, '#f08a2c'); c.fillStyle = '#f08a2c'; c.beginPath(); c.moveTo(ax - 9, ay - 14); c.lineTo(ax - 6, ay - 24); c.lineTo(ax - 2, ay - 16); c.moveTo(ax + 9, ay - 14); c.lineTo(ax + 6, ay - 24); c.lineTo(ax + 2, ay - 16); c.fill(); }
     else { circle(c, ax, ay - 8, 10, '#f4f0e8'); c.fillStyle = '#f4f0e8'; rrect(c, ax - 7, ay - 30, 5, 16, 3, '#f4f0e8'); rrect(c, ax + 2, ay - 30, 5, 16, 3, '#f4f0e8'); }
     circle(c, ax - 3, ay - 10, 1.8, '#111'); circle(c, ax + 3, ay - 10, 1.8, '#111');
+    if (Math.floor(t * 2 + x) % 3 === 0) { circle(c, x + 40, y - 10, 11, '#fff', '#333', 1.5); heartShape(c, x + 40, y - 11, 6, '#ff3d6e'); }
     rrect(c, x + 3, y + 2, TILE - 6, 6, 2, '#666');
     rrect(c, x + 3, y + TILE - 6, TILE - 6, 5, 2, '#666');
     c.strokeStyle = hp >= 3 ? '#888' : hp === 2 ? '#a87' : '#c65'; c.lineWidth = 4;
@@ -282,5 +283,27 @@ const Art = (() => {
     if (open) for (let i = 0; i < 6; i++) { const a = t * 3 + i; circle(c, cx + Math.cos(a) * 30, cy + Math.sin(a) * 38, 3, '#fff'); }
     else { c.fillStyle = '#fff'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('★★★', cx, cy + 6); }
   }
-  return { hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  // Denkblase mit Bild: plate = "Freund auf den anderen Knopf", help = "Freund retten", team = "Taste E zusammen"
+  function thought(c, x, y, kind, t, alpha, other) {
+    c.save(); c.globalAlpha = Math.max(0, alpha); c.translate(x, y + Math.sin(t * 3) * 3);
+    circle(c, -14, 34, 4, '#fff', '#333', 1.5); circle(c, -8, 24, 6, '#fff', '#333', 1.5);
+    c.fillStyle = '#fff'; c.strokeStyle = '#333'; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(0, -8, 46, 30, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    const head = (hx, hy, s) => { if (!other) return; c.save(); c.translate(hx, hy); c.scale(s, s); hero(c, 0, 0, { hero: other.hero, fx: 1, moving: false, atkT: 0, inv: 0 }, 0); c.restore(); };
+    if (kind === 'plate') {
+      // zwei Knöpfe: einer grün (ich), einer rot + Freund mit Pfeil
+      rrect(c, -36, -8, 22, 14, 5, '#5f5', '#222'); rrect(c, 12, -8, 22, 14, 5, Math.floor(t * 4) % 2 ? '#ff4d4d' : '#ffaaaa', '#222');
+      head(23, -6, 0.42);
+      c.fillStyle = '#e33'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('➜', -2, 2);
+    } else if (kind === 'help') {
+      circle(c, -12, -8, 18, 'rgba(150,220,255,0.6)', '#7cf', 2); head(-12, 4, 0.36);
+      heartShape(c, 22, -10, 11 + Math.sin(t * 8) * 2, '#ff3d6e', '#fff');
+    } else if (kind === 'team') {
+      rrect(c, -36, -24, 30, 30, 6, '#eee', '#333', 2);
+      c.fillStyle = '#222'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('E', -21, -2);
+      c.fillStyle = `hsl(${(t * 200) % 360},90%,55%)`; c.beginPath(); c.moveTo(14, -30); c.lineTo(2, -4); c.lineTo(12, -4); c.lineTo(6, 16); c.lineTo(26, -12); c.lineTo(15, -12); c.lineTo(22, -30); c.closePath(); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 1.5; c.stroke();
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+  return { thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

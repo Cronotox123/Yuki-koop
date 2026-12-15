@@ -1,13 +1,14 @@
 // Geräusche, Musik und Vorlesen – alles direkt im Browser erzeugt (keine Dateien nötig)
 'use strict';
+// Hinweis: bewusst KEINE Sprachausgabe – alle Erklärungen laufen über Bilder und Denkblasen.
 const Sound = (() => {
   let ctx = null, master = null, musicGain = null, musicTimer = null, musicOn = true, step = 0, song = null;
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
-      musicGain = ctx.createGain(); musicGain.gain.value = 0.18; musicGain.connect(master);
+      master = ctx.createGain(); master.gain.value = 0.32; master.connect(ctx.destination);
+      musicGain = ctx.createGain(); musicGain.gain.value = 0.22; musicGain.connect(master);
     } catch (e) { ctx = null; }
   }
   function tone(freq, dur, type = 'square', vol = 0.3, slide = 0, delay = 0, dest) {
@@ -68,7 +69,7 @@ const Sound = (() => {
     if (!ctx || !song || !musicOn) return;
     const s = SONGS[song], beat = 60 / s.bpm / 2;
     const m = s.mel[step % s.mel.length];
-    if (m) tone(m, beat * 0.9, 'square', 0.12, 0, 0, musicGain);
+    if (m) tone(m, beat * 0.9, 'triangle', 0.22, 0, 0, musicGain);
     if (step % 4 === 0) tone(s.bass[Math.floor(step / 4) % s.bass.length], beat * 3.5, 'triangle', 0.35, 0, 0, musicGain);
     if (step % 2 === 1) { /* hi-hat */ }
     step++;
@@ -82,22 +83,5 @@ const Sound = (() => {
   }
   function toggleMusic() { musicOn = !musicOn; if (musicOn) { const s = song; song = null; music(s); } else clearTimeout(musicTimer); return musicOn; }
 
-  // Vorlesen für Leseanfänger (deutsche Stimme des Browsers)
-  let voice = null, speakOn = true;
-  function pickVoice() {
-    const vs = speechSynthesis.getVoices();
-    voice = vs.find(v => /de(-|_)DE/i.test(v.lang) && /female|anna|katja|hedda|petra|vicki|marlene/i.test(v.name)) || vs.find(v => /^de/i.test(v.lang)) || null;
-  }
-  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-  function say(text, interrupt = true) {
-    if (!speakOn || !('speechSynthesis' in window)) return;
-    try {
-      if (interrupt) speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'de-DE'; if (voice) u.voice = voice; u.rate = 0.95; u.pitch = 1.1;
-      speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-  function toggleSpeak() { speakOn = !speakOn; if (!speakOn) speechSynthesis.cancel(); return speakOn; }
-  return { init, play, music, toggleMusic, say, toggleSpeak, get musicOn() { return musicOn; }, get speakOn() { return speakOn; } };
+  return { init, play, music, toggleMusic, get musicOn() { return musicOn; } };
 })();
