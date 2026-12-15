@@ -145,6 +145,8 @@
       p.fx = m.fx; p.ax = m.ax; p.ay = m.ay; p.moving = !!m.mv;
       if (m.a > lastAtk) { lastAtk = m.a; if (m.tp === p.tp) { p.x = p.tx; p.y = p.ty; } Game.attack(p); }
       if (m.s > lastSp) { lastSp = m.s; Game.special(p); }
+    } else if (m.t === 'e' && mode === 'play') {
+      Game.emote(Game.G.players[1], m.n | 0);
     }
   }
 
@@ -304,12 +306,14 @@
       if (tryAttack(G.players[0], a)) Game.attack(G.players[0]);
       if (tryAttack(G.players[1], b)) Game.attack(G.players[1]);
       if (a.sp) Game.special(G.players[0]); if (b.sp) Game.special(G.players[1]);
+      if (a.emo) Game.emote(G.players[0], a.emo); if (b.emo) Game.emote(G.players[1], b.emo);
       Game.updateWorld(dt);
     } else if (role === 'host') {
       const inp = Input.read('all', 0), p = G.players[0], p2 = G.players[1];
       Game.controlPlayer(p, inp, dt);
       if (tryAttack(p, inp)) Game.attack(p);
       if (inp.sp) Game.special(p);
+      if (inp.emo) Game.emote(p, inp.emo);
       p2.inv -= dt; if (p2.atkT > 0) p2.atkT = Math.max(0, p2.atkT - dt * 5);
       if (p2.here && !p2.down && Math.hypot(p2.tx - p2.x, p2.ty - p2.y) > 200) { p2.x = p2.tx; p2.y = p2.ty; }
       if (p2.here && !p2.down) { const k = Math.min(1, dt * 15); p2.x = U.lerp(p2.x, p2.tx, k); p2.y = U.lerp(p2.y, p2.ty, k); }
@@ -322,6 +326,7 @@
       Game.controlPlayer(p, inp, dt);
       if (tryAttack(p, inp)) { p.atkT = 1; atkSeq++; Sound.play({ schwert: 'swing', biss: 'bite', laser: 'shoot', feuer: 'fire' }[HEROES[p.hero].atk]); }
       if (inp.sp) spSeq++;
+      if (inp.emo) Net.send({ t: 'e', n: inp.emo });
       Game.smooth(dt);
       sendT -= dt;
       if (sendT <= 0 || inp.atk || inp.sp) { sendT = 0.033; Net.send({ t: 'i', x: Math.round(p.x), y: Math.round(p.y), fx: p.fx, ax: +p.ax.toFixed(2), ay: +p.ay.toFixed(2), mv: p.moving ? 1 : 0, a: atkSeq, s: spSeq, tp: p.tp }); }

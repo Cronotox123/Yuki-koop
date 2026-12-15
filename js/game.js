@@ -608,6 +608,12 @@ const Game = (() => {
   }
   function ventFire(v) { const ph = (G.time + v.x * 0.37 + v.y * 0.23) % 3.2; return ph > 1.0 && ph < 2.0; }
   function ventWarn(v) { const ph = (G.time + v.x * 0.37 + v.y * 0.23) % 3.2; return ph > 0.3 && ph <= 1.0; }
+  // Gefühls-Blasen (Taste 1/2/3): Herz, Daumen hoch, Komm her – Reden ohne Worte
+  function emote(p, n) {
+    if (!p || p.down || !(n >= 1 && n <= 3)) return;
+    if ((p.emoT || 0) > G.time) return; p.emoT = G.time + 0.6;
+    emit({ bub: ['herz', 'super', 'komm'][n - 1], bp: p.idx, bt: 2.2, s: 'pop' });
+  }
   function special(p) {
     if (p.down) return;
     if (G.team < 1) { emit({ to: p.idx, s: 'click' }); return; }
@@ -786,8 +792,8 @@ const Game = (() => {
     if (G.helpT > 0) {
       c.globalAlpha = Math.min(1, G.helpT);
       const key = (x, y, w, txt) => { Art.rrect(c, x, y, w, 30, 6, '#eee', '#333', 2); c.fillStyle = '#222'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText(txt, x + w / 2, y + 21); };
-      const hx = VIEW_W - 256, hy = VIEW_H - 196;
-      Art.rrect(c, hx - 6, hy - 8, 250, 140, 14, 'rgba(0,0,0,0.5)');
+      const hx = VIEW_W - 256, hy = VIEW_H - 232;
+      Art.rrect(c, hx - 6, hy - 8, 250, 178, 14, 'rgba(0,0,0,0.5)');
       const local = G.role === 'local';
       // Laufen
       key(hx + 32, hy, 30, local ? 'W' : '▲'); key(hx, hy + 32, 30, local ? 'A' : '◀'); key(hx + 32, hy + 32, 30, local ? 'S' : '▼'); key(hx + 64, hy + 32, 30, local ? 'D' : '▶');
@@ -798,6 +804,8 @@ const Game = (() => {
       // Team
       key(hx + 168, hy + 76, 30, 'E');
       c.fillStyle = `hsl(${(t * 200) % 360},90%,55%)`; c.beginPath(); const bx = hx + 214, by = hy + 74; c.moveTo(bx + 8, by); c.lineTo(bx - 4, by + 18); c.lineTo(bx + 4, by + 18); c.lineTo(bx - 2, by + 34); c.lineTo(bx + 14, by + 12); c.lineTo(bx + 6, by + 12); c.lineTo(bx + 12, by); c.closePath(); c.fill();
+      // Gefühls-Blasen
+      ['❤️', '👍', '👋'].forEach((e, i) => { key(hx + i * 80, hy + 132, 26, local ? String(i + 1) : String(i + 1)); c.font = '22px sans-serif'; c.textAlign = 'left'; c.fillText(e, hx + i * 80 + 32, hy + 155); });
       c.globalAlpha = 1;
     }
     // Großes Banner
@@ -865,5 +873,5 @@ const Game = (() => {
     G.time += dt;
   }
   function isFree(x, y) { return !boxHits(x, y - 10, 13, 9); }
-  return { isFree, create, load, controlPlayer, attack, special, updateWorld, render, snapshot, applySnapshot, smooth, get G() { return G; } };
+  return { isFree, create, load, controlPlayer, attack, special, emote, updateWorld, render, snapshot, applySnapshot, smooth, get G() { return G; } };
 })();

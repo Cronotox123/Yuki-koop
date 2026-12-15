@@ -525,6 +525,12 @@ const Art = (() => {
       c.fillStyle = '#8a8f99'; c.beginPath(); c.ellipse(16, -8, 16, 15, 0, 0, Math.PI * 2); c.fill();
       head(-14, 6, 0.32); c.save(); c.translate(-30, 6); c.scale(0.32, 0.32); hero(c, 0, 0, { hero: 'mecha', fx: 1, moving: true, atkT: 0, inv: 0 }, t); c.restore();
       c.fillStyle = '#e33'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.fillText('➜', -2, -22);
+    } else if (kind === 'herz') {
+      heartShape(c, 0, -8, 22 + Math.sin(t * 9) * 3, '#ff3d6e', '#fff');
+    } else if (kind === 'super' || kind === 'komm') {
+      c.font = '40px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.save(); c.translate(0, -8); c.rotate(kind === 'komm' ? Math.sin(t * 10) * 0.35 : 0); c.fillText(kind === 'super' ? '👍' : '👋', 0, 0); c.restore();
+      c.textBaseline = 'alphabetic';
     } else if (kind === 'team') {
       rrect(c, -36, -24, 30, 30, 6, '#eee', '#333', 2);
       c.fillStyle = '#222'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('E', -21, -2);
