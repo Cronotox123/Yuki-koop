@@ -32,7 +32,7 @@ const Net = (() => {
   // ---------- Notfall-Umweg: wenn WebRTC nicht durchkommt (sehr strenge Router), laufen die Nachrichten
   // über einen öffentlichen MQTT-Briefkasten (WebSocket). Nur Spieldaten, keine persönlichen Daten.
   const qs = new URLSearchParams(location.search);
-  const BROKERS = qs.get('mqtthost') ? [qs.get('mqtthost')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const BROKERS = qs.get('mqtthost') ? [qs.get('mqtthost')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
   const TOPIC = 'yukikoop-v1/';
   let mqLoad = null, mqClients = [], relayMode = false;
   function loadMqtt() {
