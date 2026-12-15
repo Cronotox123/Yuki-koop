@@ -723,6 +723,21 @@ const Game = (() => {
     for (const it of G.items) if (vis(it.x, it.y)) list.push([it.y, () => Art.item(c, it, t)]);
     for (const e of G.enemies) if (vis(e.x, e.y)) list.push([e.y, () => Art.enemy(c, e, t)]);
     for (const p of G.players) if (p.here) list.push([p.y, () => Art.hero(c, p.x, p.y, p, t)]);
+    // gerettete Dino-Babys laufen hinterher (nur Bild, jeder PC rechnet das selbst)
+    G.trails = G.trails || [[], []];
+    const nPets = Math.min(6, G.babies || 0);
+    G.players.forEach((p, i) => {
+      const tr = G.trails[i], last = tr[0];
+      if (!last || U.dist(last[0], last[1], p.x, p.y) > 300) tr.length = 0;
+      if (!tr.length || U.dist(tr[0][0], tr[0][1], p.x, p.y) > 6) { tr.unshift([p.x, p.y]); if (tr.length > 80) tr.pop(); }
+      if (!p.here || p.down) return;
+      for (let k = i; k < nPets; k += 2) {
+        const idx = Math.min(tr.length - 1, 6 + Math.floor(k / 2) * 6), q = tr[idx];
+        if (!q || idx < 4) continue;
+        const moving = p.moving;
+        list.push([q[1], () => Art.pet(c, q[0], q[1], k % 2 ? 'trici' : 'baby', t + k, moving)]);
+      }
+    });
     list.sort((a, b) => a[0] - b[0]);
     for (const [, fn] of list) fn();
     // Schüsse

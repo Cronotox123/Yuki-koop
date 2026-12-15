@@ -450,6 +450,17 @@ const Art = (() => {
     c.strokeStyle = hp >= 3 ? '#888' : hp === 2 ? '#a87' : '#c65'; c.lineWidth = 4;
     for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x + 6 + i * 9, y + 6); c.lineTo(x + 6 + i * 9 + (3 - hp) * (i % 2 ? 2 : -2), y + TILE - 4); c.stroke(); }
   }
+  // gerettetes Dino-Baby, das hinter den Helden herhüpft
+  function pet(c, x, y, animal, t, moving) {
+    const hop = moving ? Math.abs(Math.sin(t * 12)) * 6 : Math.abs(Math.sin(t * 3)) * 2;
+    shadow(c, x, y, 9);
+    const col = animal === 'trici' ? '#6fa8ff' : '#7ad36b';
+    circle(c, x - 4, y - 3, 3, col); circle(c, x + 4, y - 3, 3, col);
+    circle(c, x, y - 12 - hop, 10, col);
+    if (animal === 'trici') { poly(c, [[x - 12, y - 18 - hop], [x, y - 30 - hop], [x + 12, y - 18 - hop]], '#4a7fd9'); poly(c, [[x - 2, y - 20 - hop], [x, y - 28 - hop], [x + 2, y - 20 - hop]], '#fff'); }
+    else poly(c, [[x - 8, y - 20 - hop], [x - 4, y - 26 - hop], [x, y - 21 - hop], [x + 4, y - 26 - hop], [x + 8, y - 20 - hop]], '#ffb02e');
+    circle(c, x - 3, y - 14 - hop, 1.8, '#111'); circle(c, x + 3, y - 14 - hop, 1.8, '#111');
+  }
   function rock(c, x, y, t) {
     shadow(c, x + 24, y + 44, 24);
     c.fillStyle = '#8a8f99'; c.beginPath(); c.ellipse(x + 24, y + 24, 25, 23, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#3a3f48'; c.lineWidth = 3; c.stroke();
@@ -580,5 +591,5 @@ const Art = (() => {
     }
     c.restore(); c.globalAlpha = 1;
   }
-  return { crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();
