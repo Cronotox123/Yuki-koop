@@ -83,7 +83,8 @@
   addEventListener('keydown', e => { if (keyNav) keyNav(e.code); });
 
   function hostLobby(again) {
-    roomCode = Net.newCode();
+    roomCode = (!again && localStorage.getItem('koop-raum')) || Net.newCode();
+    localStorage.setItem('koop-raum', roomCode);
     const saved = +(localStorage.getItem('koop-level') || 0);
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
@@ -108,6 +109,7 @@
         if (!st()) return;
         if (s === 'waiting') st().innerHTML = '<span class="spin">⏳</span> Warte auf deinen Freund...';
         else if (s === 'taken') { Net.close(); hostLobby(true); }
+        else if (s === 'busy') st().innerHTML = '<span class="spin">⏳</span> Raum wird vorbereitet...';
         else if (s === 'server') st().innerHTML = '⚠ Keine Verbindung zum Internet-Dienst. Versuche es gleich nochmal.';
         else if (s === 'connected') st().innerHTML = '✔ Verbunden!';
       },
@@ -118,6 +120,7 @@
   }
   function hostMsg(m) {
     if (m.t === 'hello') {
+      lastAtk = m.a | 0; lastSp = m.s | 0;
       hero2 = HEROES[m.hero] ? m.hero : 'robo';
       if (mode !== 'play') startGame('host');
       const G = Game.G, p2 = G.players[1], p1 = G.players[0];
@@ -128,9 +131,9 @@
     } else if (m.t === 'i' && mode === 'play') {
       const G = Game.G, p = G.players[1];
       if (!p.here) return;
-      if (!p.down && typeof m.x === 'number') { p.tx = m.x; p.ty = m.y; }
+      if (!p.down && typeof m.x === 'number' && m.tp === p.tp) { p.tx = m.x; p.ty = m.y; }
       p.fx = m.fx; p.ax = m.ax; p.ay = m.ay; p.moving = !!m.mv;
-      if (m.a > lastAtk) { lastAtk = m.a; p.x = p.tx; p.y = p.ty; Game.attack(p); }
+      if (m.a > lastAtk) { lastAtk = m.a; if (m.tp === p.tp) { p.x = p.tx; p.y = p.ty; } Game.attack(p); }
       if (m.s > lastSp) { lastSp = m.s; Game.special(p); }
     }
   }
@@ -159,6 +162,7 @@
 
   function joinRoom(code) {
     roomCode = code;
+    try { const q = new URLSearchParams(location.search); q.set('raum', code); history.replaceState(null, '', '?' + q.toString()); } catch (e) {}
     el(`<div class="screen"><h2>Raum ${code}</h2><div class="status" id="st"><span class="spin">⏳</span> Verbinde...</div>
       <button class="btn small" id="b-back">⬅ Zurück</button></div>`);
     on('#b-back', () => titleScreen());
@@ -172,7 +176,7 @@
         else if (s === 'connecting') st().innerHTML = '<span class="spin">⏳</span> Verbinde...';
         else if (s === 'connected') st().innerHTML = '✔ Verbunden!';
       },
-      open: () => Net.send({ t: 'hello', hero: myHero }),
+      open: () => Net.send({ t: 'hello', hero: myHero, a: atkSeq, s: spSeq }),
       msg: m => {
         if (m.t === 'welcome') {
           if (mode !== 'play') {
@@ -180,7 +184,7 @@
             mode = 'play'; role = 'client'; ui.innerHTML = ''; addTopButtons();
           }
           Game.G.players[0].hero = m.hero;
-        } else if (m.t === 's' && mode === 'play') Game.applySnapshot(m);
+        } else if (m.t === 's' && mode === 'play') { Game.G.hostPaused = !!m.pz; Game.applySnapshot(m); }
       },
     });
   }
@@ -227,8 +231,14 @@
   addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); });
 
   // ---------- Spielschleife ----------
-  let last = performance.now();
-  function frame(now) {
+  let last = performance.now(), lastRaf = 0;
+  function frame(now) { lastRaf = now; tick(now, true); requestAnimationFrame(frame); }
+  // Wenn das Fenster des Gastgebers im Hintergrund ist, läuft die Welt trotzdem weiter
+  try {
+    const W = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' })));
+    W.onmessage = () => { const n = performance.now(); if (role === 'host' && mode === 'play' && n - lastRaf > 100) tick(n, false); };
+  } catch (e) {}
+  function tick(now, draw) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const dpr = window.devicePixelRatio || 1;
     const sc = Math.min(cv.width / VIEW_W, cv.height / VIEW_H);
@@ -237,11 +247,18 @@
     if (mode === 'play' && Game.G && Game.G.lv >= 0) {
       const G = Game.G;
       if (!paused) step(G, dt);
-      Game.render(ctx, paused ? 0 : dt);
-      if (G.won) drawWin(G);
+      else if (role === 'host' && Net.connected) { sendT -= dt; if (sendT <= 0) { sendT = 0.05; const s = Game.snapshot(); s.pz = 1; Net.send(s); } }
+      if (draw) {
+        Game.render(ctx, paused ? 0 : dt);
+        if (G.won) drawWin(G);
+        if (role === 'client' && (!Net.connected || G.hostPaused)) overlay(Net.connected ? 'Pause' : 'Warte auf deinen Freund...');
+      }
     }
-    Input.endFrame();
-    requestAnimationFrame(frame);
+    if (draw) Input.endFrame();
+  }
+  function overlay(txt) {
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(txt, VIEW_W / 2, VIEW_H / 2);
   }
   function tryAttack(p, inp) {
     if (inp.atk && p.cd <= 0 && !p.down) { p.cd = HEROES[p.hero].cd; return true; }
@@ -273,7 +290,7 @@
       if (inp.sp) spSeq++;
       Game.smooth(dt);
       sendT -= dt;
-      if (sendT <= 0 || inp.atk || inp.sp) { sendT = 0.033; Net.send({ t: 'i', x: Math.round(p.x), y: Math.round(p.y), fx: p.fx, ax: +p.ax.toFixed(2), ay: +p.ay.toFixed(2), mv: p.moving ? 1 : 0, a: atkSeq, s: spSeq }); }
+      if (sendT <= 0 || inp.atk || inp.sp) { sendT = 0.033; Net.send({ t: 'i', x: Math.round(p.x), y: Math.round(p.y), fx: p.fx, ax: +p.ax.toFixed(2), ay: +p.ay.toFixed(2), mv: p.moving ? 1 : 0, a: atkSeq, s: spSeq, tp: p.tp }); }
     }
   }
   function drawWin(G) {

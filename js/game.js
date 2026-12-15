@@ -59,7 +59,7 @@ const Game = (() => {
     G.bg = Art.prerender(L, G.grid, G.W, G.H);
     Sound.music(L.music);
     showBanner(L.name, L.intro);
-    if (G.role !== 'client') Sound.say(L.intro);
+    Sound.say(L.intro);
   }
   function addItem(type, x, y) { const it = { id: G.nextId++, type, x, y }; G.items.push(it); return it; }
   function addEnemy(type, x, y) {
@@ -103,7 +103,7 @@ const Game = (() => {
   function emit(ev) { if (G.role === 'host') G.outEvents.push(ev); handleEvent(ev); }
   function handleEvent(ev) {
     const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
-    if (ev.s && mine) Sound.play(ev.s);
+    if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
     if (ev.say && mine) Sound.say(ev.say);
     if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
     if (ev.txt) G.texts.push({ x: ev.x, y: ev.y, txt: ev.txt, t: 1.2, col: ev.col || '#fff' });
@@ -133,7 +133,7 @@ const Game = (() => {
   function controlPlayer(p, inp, dt) {
     // eigene Bewegung (läuft auf dem PC, dem der Held gehört)
     p.cd -= dt; p.inv -= dt; if (p.atkT > 0) p.atkT = Math.max(0, p.atkT - dt * 5);
-    if (p.down) { p.moving = false; return; }
+    if (p.down) { p.moving = false; p.vx = p.vy = 0; return; }
     const h = HEROES[p.hero];
     const sp = h.speed * (p.atkT > 0 && h.atk === 'schwert' ? 0.6 : 1);
     p.moving = !!(inp.x || inp.y);
@@ -148,14 +148,14 @@ const Game = (() => {
     const h = HEROES[p.hero];
     p.atkT = 1;
     if (h.atk === 'schwert') {
-      emit({ s: 'swing' });
+      emit({ s: 'swing', by: p.idx });
       const hx = p.x + p.ax * 30, hy = p.y - 14 + p.ay * 30;
       hitArea(hx, hy, 38, 1, p);
     } else if (h.atk === 'laser') {
-      emit({ s: 'shoot' });
+      emit({ s: 'shoot', by: p.idx });
       G.shots.push({ id: G.nextId++, kind: 'laser', x: p.x + p.ax * 20, y: p.y - 22 + p.ay * 14, vx: p.ax * 560, vy: p.ay * 560, t: 0.75, dmg: 1, owner: p.idx });
     } else {
-      emit({ s: 'fire' });
+      emit({ s: 'fire', by: p.idx });
       for (const a of [-0.3, 0, 0.3]) {
         const ang = Math.atan2(p.ay, p.ax) + a;
         G.shots.push({ id: G.nextId++, kind: 'feuer', x: p.x + p.ax * 18, y: p.y - 30, vx: Math.cos(ang) * 340, vy: Math.sin(ang) * 340, t: 0.38, dmg: 1, owner: p.idx, pierce: true, hitIds: [] });
@@ -369,7 +369,7 @@ const Game = (() => {
       G.bothDownT += dt;
       if (G.bothDownT > 2.2) {
         G.bothDownT = 0;
-        G.players.forEach((p, i) => { const s = G.checkpoint[i] || G.checkpoint[0]; p.x = s.x; p.y = s.y; p.hp = MAX_HP; p.down = false; p.rv = 0; p.inv = 2; p.tp++; p.vx = p.vy = 0; });
+        G.players.forEach((p, i) => { const s = G.checkpoint[i] || G.checkpoint[0]; p.x = p.tx = s.x; p.y = p.ty = s.y; p.hp = MAX_HP; p.down = false; p.rv = 0; p.inv = 2; p.tp++; p.vx = p.vy = 0; });
         emit({ s: 'revive', banner: 'Nochmal!', sub: 'Ihr schafft das!', say: 'Macht nichts! Nochmal! Ihr schafft das!' });
       }
     } else G.bothDownT = 0;
