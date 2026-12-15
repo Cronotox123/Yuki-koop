@@ -38,6 +38,7 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
   Boss Ufo-Kapitän, Gegner Ufo 'u', Theme weltall mit Sternen-Leere statt Wasser, Licht-Brücke, Song weltall)
 - Bilder-Geschichte ohne Worte beim ersten Start (localStorage koop-story), 📖 im Titel
 - Leicht-Modus 🐣 (localStorage koop-easy, nur Gastgeber): Gegner-Leben x0.6 (Bosse x0.65), Schutzzeit 2.2 s
+- Sammel-Album 📒 (localStorage koop-album, Events alb/ab aus killEnemy und Käfig)
 - Sieg-Bildschirm mit Feuerwerk, tanzenden Helden und Abspann (Bosse laufen mit Herzchen vorbei)
 - Koop: Retten per Blase, Team-Kraft (beide E = Team-Blitz), gemeinsame Kristalle, Zielpfeil, Freund-Pfeil, Denkblasen,
   Gefühls-Blasen (Taste 1/2/3) zum Verständigen ohne Worte
@@ -59,5 +60,5 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 ## Plan Session 2+
 - Echtes Probespiel Michi + Yuki (🐣 Leicht) auswerten: zu schwer/leicht, Verständnis der Bilder-Hinweise, Tempo
 - Was Yuki gefällt ausbauen: mehr Reit-Tiere (Flug-Dino), neue Welt (Unterwasser), mehr Hüte
-- Zeitrennen oder Sammel-Album für gerettete Dinos
+- Zeitrennen, Flug-Dino
 - Gamepad-Feinschliff, evtl. Touch-Steuerung für Tablet
