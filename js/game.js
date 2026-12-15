@@ -219,8 +219,7 @@ const Game = (() => {
       G.bossDead = true;
       for (let i = 0; i < 12; i++) addItem('coin', e.x + U.rand(-80, 80), e.y + U.rand(-50, 50));
       G.enemies.forEach(o => { if (!o.dead) { o.dead = true; emit({ fx: 'pop', x: o.x, y: o.y, n: 10 }); } });
-      const tx = Math.floor(e.x / TILE), ty = Math.floor(e.y / TILE);
-      G.portal = { x: tx, y: Math.max(2, ty - 1), open: true };
+      G.portal = { x: Math.floor(e.homeX / TILE), y: Math.floor(e.homeY / TILE), open: true };
       return;
     }
     emit({ s: 'pop', fx: e.type === 'panzerbot' ? 'metal' : 'pop', x: e.x, y: e.y, n: 14 });
@@ -301,7 +300,7 @@ const Game = (() => {
         const small = G.enemies.filter(o => o.type === 'schrottbot' && !o.dead).length;
         if (small < (e.rage ? 6 : 4)) for (let i = 0; i < (e.rage ? 2 : 1); i++) {
           const s = addEnemy('schrottbot', e.x + U.rand(-70, 70), e.y + U.rand(10, 40));
-          if (boxHits(s.x, s.y - 10, 13, 9)) { s.x = e.x; s.y = e.y + 20; }
+          if (boxHits(s.x, s.y - 10, 13, 9)) { s.x = e.x; s.y = e.y + 20; if (boxHits(s.x, s.y - 10, 13, 9)) s.dead = true; }
           s.kx = U.rand(-200, 200); s.ky = U.rand(50, 200);
         }
       }
@@ -377,7 +376,8 @@ const Game = (() => {
         if (pl.on && !was) emit({ s: 'plate' });
         if (pl.on) n++;
       }
-      if (n === G.plates.length) { G.gatesOpen = true; emit({ s: 'gate', shake: 0.3, banner: '🤝 Super!', fx: 'star', x: G.gates[0].x * TILE + 24, y: G.gates[0].y * TILE + 40, n: 40 }); }
+      const solo = ps.filter(p => !p.down).length < 2;
+      if (n === G.plates.length || (solo && n > 0)) { G.gatesOpen = true; emit({ s: 'gate', shake: 0.3, banner: '🤝 Super!', fx: 'star', x: G.gates[0].x * TILE + 24, y: G.gates[0].y * TILE + 40, n: 40 }); }
       else if (n > 0) { G.plateHintT += dt; if (G.plateHintT > 1.2) { G.plateHintT = -3; const on = ps.find(p => G.plates.some(pl => pl.on && U.dist(p.x, p.y - 10, pl.x * TILE + 24, pl.y * TILE + 24) < 26)); if (on) emit({ bub: 'plate', bp: on.idx, bt: 3.5 }); } }
       else G.plateHintT = 0;
     }
@@ -396,12 +396,12 @@ const Game = (() => {
     const partnerAway = ps.filter(p => !p.down).length < 2;
     for (const r of [...G.rocks.values()]) {
       const a = r.push[0], b = r.push[1], one = a || b;
-      const ok = partnerAway ? (one && one.t > 0.35) : (a && b && a.dx === b.dx && a.dy === b.dy && a.t > 0.3 && b.t > 0.3);
+      const ok = partnerAway ? (one && one.t > 0.45) : (a && b && a.dx === b.dx && a.dy === b.dy && a.t > 0.45 && b.t > 0.45);
       if (ok) {
         const nx = r.x + one.dx, ny = r.y + one.dy;
         if (!solidAt(nx, ny) && !G.enemies.some(e => Math.floor(e.x / TILE) === nx && Math.floor((e.y - 10) / TILE) === ny)) {
           G.rocks.delete(key(r.x, r.y)); r.x = nx; r.y = ny; G.rocks.set(key(nx, ny), r);
-          for (const p of ps) { p.pushT = 0; if (r.push[p.idx]) { p.x += one.dx * TILE * 0.5; p.y += one.dy * TILE * 0.5; } }
+          for (const p of ps) p.pushT = 0;
           emit({ s: 'bounce', fx: 'dust', x: nx * TILE + 24, y: ny * TILE + 44, n: 12, shake: 0.15 });
         }
       } else if (one && one.t > 1.0 && !partnerAway) {
@@ -463,6 +463,7 @@ const Game = (() => {
     } else emit({ s: 'click', bub: 'team', bp: o.idx, bt: 1.5 });
   }
   function nextLevel() {
+    if (G.won) return;
     const n = G.lv + 1;
     if (n >= LEVELS.length) {
       emit({ win: true, s: 'win' });
@@ -600,7 +601,7 @@ const Game = (() => {
       }
     }
     // Tasten-Hilfe in Bildern (die ersten 30 Sekunden)
-    G.helpT = (G.helpT == null ? 30 : G.helpT) - dt;
+    G.helpT = (G.helpT == null ? 14 : G.helpT) - dt;
     if (G.helpT > 0) {
       c.globalAlpha = Math.min(1, G.helpT);
       const key = (x, y, w, txt) => { Art.rrect(c, x, y, w, 30, 6, '#eee', '#333', 2); c.fillStyle = '#222'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText(txt, x + w / 2, y + 21); };

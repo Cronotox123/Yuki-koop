@@ -19,7 +19,7 @@
 
   // ---------- Bildschirme ----------
   function titleScreen() {
-    mode = 'menu'; role = null; Net.close();
+    mode = 'menu'; role = null; Net.close(); keyNav = null; paused = false;
     el(`<div class="screen see-through title">
       <h1>🦖 Dino-Robo-Rangers 🤖</h1>
       <p class="hint">🦖 + 🤖 = ⭐</p>
@@ -67,7 +67,7 @@
       if (k === 'ArrowLeft' || k === 'KeyA') { sel = HERO_KEYS[(i + 3) % 4]; mark(); Sound.play('click'); }
       if (k === 'Enter' || k === 'Space') ui.querySelector('#b-ok').click();
     };
-    on('#b-back', () => titleScreen());
+    on('#b-back', () => { params.delete('raum'); titleScreen(); });
     on('#b-ok', () => {
       keyNav = null;
       if (second) { hero2 = sel; startGame('local'); return; }
@@ -85,7 +85,7 @@
     roomCode = (!again && localStorage.getItem('koop-raum')) || Net.newCode();
     localStorage.setItem('koop-raum', roomCode);
     const maxLv = Math.min(LEVELS.length - 1, +(localStorage.getItem('koop-max') || 0));
-    if (startLevel < 0 || startLevel > maxLv) startLevel = maxLv;
+    if (startLevel < 0 || startLevel > maxLv) { startLevel = maxLv; while (startLevel > 0 && LEVELS[startLevel - 1].world === LEVELS[maxLv].world) startLevel--; }
     const icon = L => L.boss ? '👑' : L.world === 'lava' ? '🌋' : '🌴';
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
@@ -249,7 +249,7 @@
       else if (role === 'host' && Net.connected) { sendT -= dt; if (sendT <= 0) { sendT = 0.05; const s = Game.snapshot(); s.pz = 1; Net.send(s); } }
       if (draw) {
         Game.render(ctx, paused ? 0 : dt);
-        if (G.won) drawWin(G);
+        if (G.won) { drawWin(G); if (!ui.querySelector('#b-win')) { const d = document.createElement('div'); d.className = 'topbtns'; d.style.top = '70%'; d.style.right = 'auto'; d.innerHTML = '<button class="btn green" id="b-win">🏠</button>'; ui.appendChild(d); d.querySelector('#b-win').onclick = () => titleScreen(); } }
         if (role === 'client' && (!Net.connected || G.hostPaused)) overlay(Net.connected ? 'Pause' : 'Warte auf deinen Freund...');
       }
     }
@@ -281,7 +281,12 @@
   function step(G, dt) {
     if (role === 'local') {
       const a = Input.read('left', 0), b = Input.read('right', 1);
+      const prev = G.players.map(p => [p.x, p.y]);
       Game.controlPlayer(G.players[0], a, dt); Game.controlPlayer(G.players[1], b, dt);
+      // Leine: an einem Bildschirm dürfen sich die zwei nicht zu weit trennen
+      const [p, q] = G.players;
+      if (Math.abs(p.x - q.x) > 820) { if (Math.abs(prev[0][0] - q.x) < Math.abs(p.x - q.x)) p.x = prev[0][0]; if (Math.abs(prev[1][0] - p.x) < Math.abs(q.x - p.x)) q.x = prev[1][0]; }
+      if (Math.abs(p.y - q.y) > 420) { if (Math.abs(prev[0][1] - q.y) < Math.abs(p.y - q.y)) p.y = prev[0][1]; if (Math.abs(prev[1][1] - p.y) < Math.abs(q.y - p.y)) q.y = prev[1][1]; }
       if (tryAttack(G.players[0], a)) Game.attack(G.players[0]);
       if (tryAttack(G.players[1], b)) Game.attack(G.players[1]);
       if (a.sp) Game.special(G.players[0]); if (b.sp) Game.special(G.players[1]);
