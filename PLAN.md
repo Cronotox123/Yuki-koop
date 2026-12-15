@@ -39,6 +39,7 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Koop: Retten per Blase, Team-Kraft (beide E = Team-Blitz), gemeinsame Kristalle, Zielpfeil, Freund-Pfeil, Denkblasen,
   Gefühls-Blasen (Taste 1/2/3) zum Verständigen ohne Worte
 - Reit-Dinos (je zwei in den ersten Leveln jeder Welt): 25 s reiten, schneller, rammt kleine Gegner, fängt einen Treffer ab
+- Gerettete Dino-Babys folgen den Helden (nur Grafik, max. 6)
 - Geheimverstecke hinter Riss-Steinen (Z, 3 Treffer) in 6 Leveln
 - Gegner: Schrott-Bot, Drohne, Panzer-Bot (rammt), Kanonen-Turm, Bomben-Bot (explodiert), Schild-Bot (nur von hinten)
 - Level-Auswahl im Warteraum (gesperrte Level mit Schloss)
