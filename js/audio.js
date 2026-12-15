@@ -70,6 +70,9 @@ const Sound = (() => {
     lava: { bpm: 126, chords: [[50, 'moll'], [46, 'dur'], [48, 'dur'], [45, 'moll']],
             mel: [74, 0, 0, 77, 0, 0, 74, 0, 72, 0, 70, 0, 69, 0, 0, 0,  70, 0, 0, 72, 0, 0, 74, 0, 77, 0, 76, 0, 74, 0, 0, 0,
                   74, 0, 0, 77, 0, 0, 81, 0, 79, 0, 77, 0, 76, 0, 0, 0,  74, 0, 72, 0, 70, 0, 69, 0, 74, 0, 0, 0, 0, 0, 0, 0] },
+    eis:  { bpm: 112, chords: [[53, 'dur'], [57, 'moll'], [50, 'moll'], [48, 'dur']],
+            mel: [84, 0, 81, 0, 77, 0, 81, 0, 84, 0, 86, 0, 84, 0, 0, 0,  81, 0, 77, 0, 76, 0, 77, 0, 81, 0, 0, 0, 0, 0, 0, 0,
+                  77, 0, 81, 0, 84, 0, 89, 0, 88, 0, 86, 0, 84, 0, 0, 0,  81, 0, 79, 0, 77, 0, 76, 0, 77, 0, 0, 0, 0, 0, 0, 0] },
   };
   function chordNotes(root, kind) { return kind === 'dur' ? [root, root + 4, root + 7] : [root, root + 3, root + 7]; }
   function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.2); }

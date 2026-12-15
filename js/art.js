@@ -201,6 +201,26 @@ const Art = (() => {
       poly(c, [[e.x - 32, cy + 10], [e.x - 32, cy - 12], [e.x - 16, cy + 2], [e.x, cy - 18], [e.x + 16, cy + 2], [e.x + 32, cy - 12], [e.x + 32, cy + 10]], '#ffd23f', '#a67c00');
       circle(c, e.x, cy + 2, 4, '#e33');
     },
+    // Boss 3: Mammut-Bot (Roboter-Mammut mit Eis-Stoßzähnen)
+    frostbot(c, e, t) {
+      const fx = e.fx || 1, ch = e.state === 'charge', st = e.state === 'stun';
+      shadow(c, e.x, e.y, 56);
+      c.save(); c.translate(e.x, e.y); c.scale(fx, 1);
+      const leg = ch ? Math.sin(t * 30) * 6 : 0;
+      for (const [lx, d] of [[-34, 1], [-14, -1], [14, 1], [34, -1]]) rrect(c, lx - 8, -30, 16, 30 + leg * d * 0.5, 5, '#5f6b7a', '#2a2f38', 2);
+      rrect(c, -50, -92, 100, 66, 26, e.rage ? '#8a5a7a' : '#7d8ea3', '#2a2f38', 3);
+      for (let i = 0; i < 4; i++) rrect(c, -40 + i * 22, -84, 14, 8, 3, '#a8b8cc');
+      // Kopf + Rüssel
+      c.save(); c.translate(44, -78);
+      circle(c, 0, 0, 28, '#8fa0b6', '#2a2f38', 3);
+      c.strokeStyle = '#8fa0b6'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(16, 10); c.quadraticCurveTo(34, 30 + Math.sin(t * 4) * 6, 24, 52); c.stroke(); c.lineCap = 'butt';
+      c.fillStyle = '#e8f6ff'; c.beginPath(); c.moveTo(6, 16); c.quadraticCurveTo(40, 30, 46, 4); c.lineTo(42, 14); c.quadraticCurveTo(30, 34, 2, 24); c.fill(); c.strokeStyle = '#7ab0dc'; c.lineWidth = 2; c.stroke();
+      rrect(c, -2, -12, 16, 10, 3, '#111'); rrect(c, 2, -10, 9, 6, 2, st ? '#888' : e.rage ? '#ff3d3d' : '#5ff');
+      c.restore();
+      if (e.state === 'aim') { c.fillStyle = '#ff0'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText('!', 0, -110); }
+      c.restore();
+      if (st) for (let i = 0; i < 4; i++) { const a = t * 4 + i * 1.57; star(c, e.x + fx * 44 + Math.cos(a) * 30, e.y - 118 + Math.sin(a) * 8, 9, 4, '#ffe066', '#a67c00'); }
+    },
     // Boss 2: Robo-Rex (Roboter-Dino aus Metall)
     lavarex(c, e, t) {
       const fx = e.fx || 1, step = Math.sin(t * 6) * 5;
@@ -258,6 +278,7 @@ const Art = (() => {
   const THEMES = {
     wald: { floor: ['#6cc24a', '#65b845'], path: '#d9b779', wall: 'tree', rock: '#8a8f99', water: '#3aa0e8' },
     boss: { floor: ['#4a5260', '#454c59'], path: '#5e6676', wall: 'metal', rock: '#2f343d', water: '#3aa0e8' },
+    eis:  { floor: ['#e8f4ff', '#deeefc'], path: '#c9def2', wall: 'ice', rock: '#9cb8d6', water: '#1f5fa8' },
     lava: { floor: ['#5b4636', '#54402f'], path: '#7a5a3a', wall: 'volcano', rock: '#4a3a35', water: '#ff6a1a', lava: true },
   };
   function prerender(level, grid, W, H) {
@@ -268,6 +289,7 @@ const Art = (() => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = grid[y][x], px = x * TILE, py = y * TILE;
       c.fillStyle = th.floor[(x + y) % 2]; c.fillRect(px, py, TILE, TILE);
+      if (ch === 'i') { c.fillStyle = '#a8dcff'; c.fillRect(px, py, TILE, TILE); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 6 + rnd() * 10, py + 10); c.lineTo(px + 20 + rnd() * 10, py + 20); c.moveTo(px + 26, py + 34); c.lineTo(px + 40, py + 30 + rnd() * 8); c.stroke(); }
       if (ch === ',') { c.fillStyle = th.path; c.fillRect(px, py, TILE, TILE); c.fillStyle = 'rgba(0,0,0,0.06)'; circle(c, px + 12 + rnd() * 24, py + 12 + rnd() * 24, 3, 'rgba(120,90,40,0.35)'); }
       if (ch === '^') for (let i = 0; i < 3; i++) { const fx = px + 8 + rnd() * 32, fy = py + 8 + rnd() * 32; circle(c, fx, fy, 4, ['#ff6fa8', '#ffe14d', '#fff'][i]); circle(c, fx, fy, 1.5, '#f90'); }
       if ((ch === '.' || ch === '1' || ch === '2') && rnd() < 0.25 && th.wall === 'tree') { c.strokeStyle = 'rgba(0,80,0,0.35)'; c.lineWidth = 2; const gx = px + rnd() * 40, gy = py + 10 + rnd() * 30; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx - 3, gy - 7); c.moveTo(gx + 4, gy); c.lineTo(gx + 5, gy - 8); c.stroke(); }
@@ -281,7 +303,8 @@ const Art = (() => {
         if (th.wall === 'tree') {
           c.fillStyle = '#2d6a2a'; c.fillRect(px, py, TILE, TILE);
           circle(c, px + 24, py + 22, 24, '#2f8a34'); circle(c, px + 14 + rnd() * 6, py + 16, 12, '#3fa344'); circle(c, px + 30, py + 12 + rnd() * 6, 9, '#4fb854');
-        } else if (th.wall === 'volcano') { rrect(c, px, py, TILE, TILE, 6, '#3a2a24'); poly(c, [[px + 6, py + 40], [px + 18 + rnd() * 10, py + 8], [px + 40, py + 40]], '#4d3a30'); if (rnd() < 0.3) { c.strokeStyle = '#ff7a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 10, py + 30); c.lineTo(px + 22, py + 22); c.lineTo(px + 30, py + 34); c.stroke(); } }
+        } else if (th.wall === 'ice') { rrect(c, px, py, TILE, TILE, 6, '#7fb0dc'); rrect(c, px + 3, py + 3, TILE - 6, TILE - 10, 6, '#b8dcff'); poly(c, [[px + 8, py + 8], [px + 20, py + 8], [px + 10, py + 22]], 'rgba(255,255,255,0.7)'); }
+        else if (th.wall === 'volcano') { rrect(c, px, py, TILE, TILE, 6, '#3a2a24'); poly(c, [[px + 6, py + 40], [px + 18 + rnd() * 10, py + 8], [px + 40, py + 40]], '#4d3a30'); if (rnd() < 0.3) { c.strokeStyle = '#ff7a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 10, py + 30); c.lineTo(px + 22, py + 22); c.lineTo(px + 30, py + 34); c.stroke(); } }
         else { rrect(c, px, py, TILE, TILE, 3, '#2a2f38'); rrect(c, px + 4, py + 4, TILE - 8, TILE - 8, 3, '#353b46'); for (const [a, b2] of [[8, 8], [40, 8], [8, 40], [40, 40]]) circle(c, px + a, py + b2, 2.5, '#59606d'); if (rnd() < 0.15) { c.fillStyle = '#ffd23f'; for (let i = 0; i < 4; i++) poly(c, [[px + 4 + i * 10, py + 20], [px + 9 + i * 10, py + 20], [px + 4 + i * 10, py + 28], [px - 1 + i * 10, py + 28]], i % 2 ? '#222' : '#ffd23f'); } }
       }
       if (ch === 'R') { rrect(c, px + 2, py + 4, TILE - 4, TILE - 6, 12, th.rock, 'rgba(0,0,0,0.4)'); circle(c, px + 16, py + 16, 6, 'rgba(255,255,255,0.18)'); }
@@ -338,6 +361,20 @@ const Art = (() => {
     c.fillStyle = 'rgba(255,90,20,0.9)'; c.beginPath(); c.ellipse(x + 24, y + 8, 18 + f * 0.5, 40 + f, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = 'rgba(255,210,63,0.95)'; c.beginPath(); c.ellipse(x + 24, y + 16, 9, 24 + f, 0, 0, Math.PI * 2); c.fill();
   }
+  // Halte-Schalter (blau) und Energie-Tür
+  function hold(c, x, y, on, t) {
+    rrect(c, x + 6, y + 6, TILE - 12, TILE - 12, 10, '#334', '#111');
+    rrect(c, x + 10, y + (on ? 12 : 8), TILE - 20, TILE - 20, 8, on ? '#5ff' : '#3a7bff', '#111');
+    circle(c, x + 24, y + (on ? 22 : 18), 5, '#fff');
+  }
+  function door(c, x, y, open, t) {
+    rrect(c, x, y + 36, TILE, 10, 3, '#556');
+    if (open) return;
+    c.shadowColor = '#4ff'; c.shadowBlur = 12;
+    for (let i = 0; i < 4; i++) { const a = 0.6 + Math.sin(t * 8 + i) * 0.3; c.fillStyle = `rgba(80,220,255,${a})`; c.fillRect(x + 6 + i * 11, y - 6, 5, 46); }
+    c.shadowBlur = 0; rrect(c, x, y - 10, TILE, 8, 3, '#556');
+    circle(c, x + 24, y - 6, 4, '#3a7bff');
+  }
   function flag(c, x, y, on, t) {
     rrect(c, x + 20, y + 4, 5, 42, 2, '#ccc');
     c.fillStyle = on ? '#4caf50' : '#e53935';
@@ -379,5 +416,5 @@ const Art = (() => {
     }
     c.restore(); c.globalAlpha = 1;
   }
-  return { rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

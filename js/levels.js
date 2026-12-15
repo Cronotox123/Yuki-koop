@@ -4,6 +4,7 @@
 //  P Team-Schalter (alle gleichzeitig drücken!)  G Tor (geht auf, wenn alle Schalter gedrückt sind)
 //  K Käfig mit Dino-Baby (3x hauen)   F Fahne (Speicherpunkt)   X Portal zum nächsten Level
 //  1 / 2 Startpunkte   e Schrott-Bot   f Drohne   r Panzer-Bot   z Kanonen-Turm   M Boss
+//  i Eis (rutschig)   Q Halte-Schalter (Tür D ist nur offen, solange jemand draufsteht)   D Energie-Tür
 //  O Team-Felsblock (nur zu zweit schiebbar)   v Feuer-Düse (Boden, faucht im Takt)
 //  Story: Die bösen Roboter vom Robo-König haben Dino-Babys eingesperrt und die Sternkristalle geklaut.
 'use strict';
@@ -120,5 +121,59 @@ const LEVELS = [
       '############################',
     ],
   },
+  {
+    id: 'eis1', world: 'eis', name: 'Eis-Gletscher', music: 'eis',
+    intro: '★  ★  ★',
+    map: [
+      '############################################',
+      '#.....................#....................#',
+      '#.....................#...H..............*.#',
+      '#..K....iiiiiiiiiifii.#.....RRRRRR.........#',
+      '#.......ii*iiiiiiiiii.#..K..RRRRRR....e....#',
+      '#.......iiiiiiiiiiiii.#.....RRRRRR.........#',
+      '#.......iiii~~~~iiiii.#................r...#',
+      '#.B.....iiii~~~~iiiii.#.....e.............B#',
+      '#.......iiii~~~~iiiii.#.............######.#',
+      '#.......iiiiiiiiiiiii.#.............######.#',
+      '#....e..iiiiiiiiiiiii.#.#######............#',
+      '#.......iiiiiiiiiiiii.#...........,........#',
+      '#.......iiiiiiiiiiiii.#...B.......,...z....#',
+      '#.H.............e.....#........f..,......X.#',
+      '#.....................D..Q........,........#',
+      '#.....z............Q..D,,,,,,,,,,,,.....ooo#',
+      '#.....................#....F...............#',
+      '#................e....#..........e.........#',
+      '#...........r.........#...iiiiiiiiiiiiiii..#',
+      '#.....................#...iiiiiiiiiiiiiiie.#',
+      '#.,,,,,,,,,,,,,,,,,,,.#.o.iiiiRRRiiiiiiii..#',
+      '#.....................#.o.iiiiRRRiiiiiiii..#',
+      '#......F.ooo..........#.o.ieiiiiiiiiRRiii..#',
+      '#.....................#...iiiiiiiiiiiiiii..#',
+      '#..1.2......e.........#...iiiiiiiiiiiiiii..#',
+      '#...................B.#.....z..........*...#',
+      '#.....................#.......K....f......H#',
+      '############################################',
+    ],
+  },
+  {
+    id: 'eis2', world: 'eis', theme: 'eis', name: 'Höhle vom Mammut-Bot', music: 'boss', boss: 'frostbot',
+    intro: '🐘 ⚔',
+    map: [
+      '############################',
+      '#iiiiiiiiiiiiiiiiiiiiiiiiii#',
+      '#i..H..iiiiiiiiiiiiii..H..i#',
+      '#iiiiiiiiiiiiiiiiiiiiiiiiii#',
+      '#iiiiRRiiiiiiiiiiiiiiRRiiii#',
+      '#iiiiiiiiiiiiiiiiiiiiiiiiii#',
+      '#iiiiiiiiiiiiMiiiiiiiiiiiii#',
+      '#iiiiiiiiiiiiiiiiiiiiiiiiii#',
+      '#iiiiiiiiiiiiiiiiiiiiiiiiii#',
+      '#iiiiRRiiiiiiiiiiiiiiRRiiii#',
+      '#iiiiiiiiiiiiiiiiiiiiiiiiii#',
+      '#i..o.....1..2.........o..i#',
+      '#iiiiiiiiiiiiiiiiiiiiiiiiii#',
+      '############################',
+    ],
+  },
 ];
-// Platzhalter für die nächsten Welten (Session 3-4): eis, all
+// Platzhalter für die letzte Welt (Session 4): Robo-Festung
