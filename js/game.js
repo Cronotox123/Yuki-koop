@@ -707,6 +707,14 @@ const Game = (() => {
       c.save(); c.setLineDash([8, 10]); c.lineDashOffset = -t * 40; c.strokeStyle = h.on ? 'rgba(80,255,255,0.9)' : 'rgba(80,160,255,0.45)'; c.lineWidth = 4;
       c.beginPath(); c.moveTo(h.x * TILE + 24, h.y * TILE + 24); c.lineTo(d.x * TILE + 24, d.y * TILE + 24); c.stroke(); c.restore();
     }
+    // Hinweis-Linie: Halte-Schalter gehört zur Energie-Tür (gepunktet, fließt zur Tür)
+    if (G.doors.length) for (const h of G.holds) {
+      let bd = 1e9, d0 = null; for (const d of G.doors) { const dd = Math.abs(d.x - h.x) + Math.abs(d.y - h.y); if (dd < bd) { bd = dd; d0 = d; } }
+      if (!d0 || bd > 14) continue;
+      c.save(); c.setLineDash([6, 10]); c.lineDashOffset = -t * 30; c.lineWidth = 3;
+      c.strokeStyle = h.on || G.doorOpen ? 'rgba(120,255,140,0.75)' : 'rgba(80,220,255,0.45)';
+      c.beginPath(); c.moveTo(h.x * TILE + 24, h.y * TILE + 24); c.lineTo(d0.x * TILE + 24, d0.y * TILE + 24); c.stroke(); c.restore();
+    }
     for (const h of G.holds) Art.hold(c, h.x * TILE, h.y * TILE, h.on, t);
     for (const v of G.vents) Art.vent(c, v.x * TILE, v.y * TILE, ventWarn(v), ventFire(v), t);
     if (G.portal) Art.portal(c, G.portal.x * TILE, G.portal.y * TILE, G.portal.open, t);
