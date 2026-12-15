@@ -29,8 +29,16 @@
         <button class="btn orange" id="b-join">🤝 Mitspielen</button>
       </div>
       <div class="row"><button class="btn small" id="b-local">👥 Zu zweit an einem PC</button>
-      <button class="btn small" id="b-story">📖</button><button class="btn small" id="b-album">📒</button></div>
+      <button class="btn small" id="b-story">📖</button><button class="btn small" id="b-album">📒</button><button class="btn small" id="b-reset" title="Von vorn anfangen">🔄</button></div>
     </div>`);
+    // Zurücksetzen: zweimal tippen (zweiter Tipp innerhalb von 4 s bestätigt)
+    let resetArm = 0;
+    on('#b-reset', () => {
+      const b = ui.querySelector('#b-reset'); Sound.init();
+      if (Date.now() - resetArm > 4000) { resetArm = Date.now(); b.textContent = '🔄 ✔ ?'; b.classList.add('orange'); Sound.play('click'); setTimeout(() => { if (document.body.contains(b) && Date.now() - resetArm >= 3900) { b.textContent = '🔄'; b.classList.remove('orange'); } }, 4000); return; }
+      try { for (const k of ['koop-max', 'koop-schatz', 'koop-hut', 'koop-album', 'koop-story']) localStorage.removeItem(k); } catch (e) {}
+      myHat = 'none'; hat2 = 'none'; Sound.play('portal'); titleScreen();
+    });
     on('#b-host', () => withStory(() => heroSelect('host')));
     on('#b-join', () => withStory(() => heroSelect('client')));
     on('#b-story', () => story(() => titleScreen()));
@@ -132,7 +140,7 @@
       const t = (performance.now() - t0) / 1000;
       cards.forEach(c => {
         const cc = c.querySelector('canvas').getContext('2d'); cc.clearRect(0, 0, 150, 160);
-        cc.save(); cc.translate(75, 152); cc.scale(1.65, 1.65);
+        cc.save(); cc.translate(75, 152); cc.scale(1.45, 1.45);
         const isSel = c.dataset.h === sel;
         Art.hero(cc, 0, 0, { hero: c.dataset.h, hat: isSel ? hsel : 'none', fx: 1, moving: isSel, atkT: isSel ? Math.max(0, Math.sin(t * 3)) : 0, inv: 0 }, t);
         cc.restore();

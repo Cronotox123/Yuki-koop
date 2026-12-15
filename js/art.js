@@ -9,11 +9,10 @@ const HEROES = {
 const HERO_KEYS = Object.keys(HEROES);
 // Hüte: werden mit gesammelten Kristallen (über alle Spiele) freigeschaltet
 const HATS = [
-  { id: 'none', cost: 0 }, { id: 'cap', cost: 0 }, { id: 'krone', cost: 25 }, { id: 'pirat', cost: 50 },
-  { id: 'wikinger', cost: 80 }, { id: 'zauber', cost: 120 }, { id: 'party', cost: 170 }, { id: 'astro', cost: 230 },
-  { id: 'cowboy', cost: 300 }, { id: 'ninja', cost: 380 }, { id: 'dinohut', cost: 480 },
+  { id: 'none', cost: 0 }, { id: 'ranger', cost: 0 }, { id: 'helm', cost: 25 }, { id: 'antenne', cost: 50 },
+  { id: 'tropen', cost: 80 }, { id: 'stego', cost: 120 }, { id: 'propeller', cost: 170 }, { id: 'astro', cost: 230 },
+  { id: 'zahnrad', cost: 300 }, { id: 'vulkan', cost: 380 }, { id: 'dinohut', cost: 480 },
 ];
-const HEAD_TOP_SPR = { mecha: [0, -71], robo: [0, -71], rex: [22, -70], dino: [20, -64] };
 const HEAD_TOP = { mecha: [0, -66], robo: [0, -64], rex: [8, -58], dino: [6, -54] };
 
 const Art = (() => {
@@ -110,16 +109,25 @@ const Art = (() => {
     shadow(c, x, y, p.hero === 'rex' ? 20 : 16);
     c.save(); c.translate(x, y - bob); c.scale(p.fx || 1, 1);
     drawBody(c, p, t, leg);
-    if (p.hat && p.hat !== 'none') { const h = (HERO_SPR[p.hero] && Spr.has(HERO_SPR[p.hero][0]) ? HEAD_TOP_SPR : HEAD_TOP)[p.hero] || [0, -60]; hat(c, p.hat, h[0], h[1] + (p.hat === 'dinohut' && (p.hero === 'robo' || p.hero === 'mecha') ? 5 : 0), t); }
+    if (p.hat && p.hat !== 'none') { const h = headTop(p, t); hat(c, p.hat, h[0], h[1], t); }
     c.restore();
     c.globalAlpha = 1;
   }
   // Held als Bild (Sprite). Gibt false zurück, wenn das Bild noch lädt.
   const HERO_SPR = { rex: ['rex', 76, 'dino'], dino: ['dino', 70, 'dino'], robo: ['robometal', 84, 'robo'], mecha: ['roboblue', 84, 'robo'] };
+  function heroFrame(p, t) {
+    const dino = HERO_SPR[p.hero][2] === 'dino';
+    return dino ? (p.moving ? 5 + Math.floor(t * 14) % 8 : Math.floor(t * 6) % 5) : (p.moving ? 6 + Math.floor(t * 10) % 6 : Math.floor(t * 5) % 6);
+  }
+  // Kopf-Oberkante im aktuellen Bild (damit der Hut mitwackelt)
+  function headTop(p, t) {
+    const d = HERO_SPR[p.hero];
+    if (d && Spr.has(d[0])) { const m = Spr.META[d[0]], f = heroFrame(p, t), hd = m.head[f], s = d[1] / m.h; return [(hd[0] - m.ax * m.w) * s, -(m.h - hd[1]) * s + (d[2] === 'dino' ? 4 : 3)]; }
+    return HEAD_TOP[p.hero] || [0, -60];
+  }
   function spriteBody(c, p, t) {
     const d = HERO_SPR[p.hero]; if (!d || !Spr.has(d[0])) return false;
-    const dino = d[2] === 'dino';
-    const f = dino ? (p.moving ? 5 + Math.floor(t * 14) % 8 : Math.floor(t * 6) % 5) : (p.moving ? 6 + Math.floor(t * 10) % 6 : Math.floor(t * 5) % 6);
+    const f = heroFrame(p, t);
     if (p.hero === 'mecha') swordFx(c, p, t, true);
     Spr.draw(c, d[0], f, 0, 0, d[1], 1);
     if (p.hero === 'rex' && p.atkT > 0.2) { c.strokeStyle = 'rgba(255,255,255,' + p.atkT + ')'; c.lineWidth = 4; for (const s of [-1, 1]) { c.beginPath(); c.arc(40, -50, 16, s * 0.4 - 0.6, s * 0.4 + 0.6); c.stroke(); } }
@@ -212,21 +220,50 @@ const Art = (() => {
     const open = p.atkT > 0 ? 5 : 1;
     rrect(c, 10, -38, 12, open, 2, '#7a1f1f');
   }
+  // Hüte und Helme (Fuß des Huts bei 0,0; nach oben gezeichnet; schauen nach rechts)
   function hat(c, id, x, y, t) {
-    c.save(); c.translate(x, y);
-    if (id === 'cap') { c.fillStyle = '#e33'; c.beginPath(); c.ellipse(0, 0, 14, 10, 0, Math.PI, 0); c.fill(); rrect(c, 2, -3, 20, 5, 2, '#c22'); circle(c, 0, -10, 2.5, '#fff'); }
-    else if (id === 'krone') { poly(c, [[-13, 2], [-13, -12], [-6, -4], [0, -16], [6, -4], [13, -12], [13, 2]], '#ffd23f', '#a67c00'); circle(c, 0, -3, 2.5, '#e33'); }
-    else if (id === 'pirat') { c.fillStyle = '#222'; c.beginPath(); c.moveTo(-20, 0); c.quadraticCurveTo(0, -26, 20, 0); c.quadraticCurveTo(0, -6, -20, 0); c.fill(); circle(c, 0, -9, 3.5, '#fff'); }
-    else if (id === 'wikinger') { c.fillStyle = '#9aa7b8'; c.beginPath(); c.ellipse(0, 0, 14, 12, 0, Math.PI, 0); c.fill(); c.strokeStyle = '#555'; c.lineWidth = 1.5; c.stroke();
-      for (const sx of [-1, 1]) poly(c, [[sx * 12, -4], [sx * 22, -18], [sx * 15, -2]], '#f4f0e8', '#998'); }
-    else if (id === 'zauber') { poly(c, [[-14, 2], [4, -34], [14, 2]], '#6a3fd0', '#3a1f80'); rrect(c, -17, -1, 34, 5, 2, '#3a1f80'); star(c, 2, -14, 4, 2, '#ffe066'); star(c, -4, -4, 3, 1.5, '#ffe066'); }
-    else if (id === 'party') { poly(c, [[-11, 2], [0, -28], [11, 2]], '#ff6fa8', '#b0306a'); c.strokeStyle = '#ffe066'; c.lineWidth = 3; c.beginPath(); c.moveTo(-7, -6); c.lineTo(6, -9); c.moveTo(-4, -16); c.lineTo(3, -18); c.stroke(); circle(c, 0, -29, 4, '#4de3ff'); }
-    else if (id === 'cowboy') { c.fillStyle = '#9b5e2e'; c.beginPath(); c.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(-12, 0); c.quadraticCurveTo(-13, -20, -4, -16); c.lineTo(0, -12); c.lineTo(4, -16); c.quadraticCurveTo(13, -20, 12, 0); c.closePath(); c.fill(); rrect(c, -12, -5, 24, 4, 2, '#5a3215'); star(c, 0, -9, 3, 1.4, '#ffe066'); }
-    else if (id === 'ninja') { rrect(c, -15, -6, 30, 8, 3, '#d22', '#801'); c.strokeStyle = '#d22'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-14, -2); c.quadraticCurveTo(-24, -2 + Math.sin(t * 8) * 3, -30, 4 + Math.sin(t * 8 + 1) * 4); c.moveTo(-14, -2); c.quadraticCurveTo(-22, 4, -27, 12 + Math.sin(t * 8) * 3); c.stroke(); circle(c, 0, -2, 3, '#fff'); }
-    else if (id === 'dinohut') { c.fillStyle = '#4cbf5a'; c.beginPath(); c.ellipse(0, 0, 15, 13, 0, Math.PI, 0); c.fill(); c.strokeStyle = '#2a7a34'; c.lineWidth = 1.5; c.stroke(); for (let i = -2; i <= 2; i++) poly(c, [[i * 6 - 3, -11 + Math.abs(i) * 2.5], [i * 6, -19 + Math.abs(i) * 3], [i * 6 + 3, -11 + Math.abs(i) * 2.5]], '#ffd23f', '#b38f00'); circle(c, -7, -4, 2.6, '#fff'); circle(c, 7, -4, 2.6, '#fff'); circle(c, -7, -4, 1.3, '#111'); circle(c, 7, -4, 1.3, '#111'); }
-    else if (id === 'astro') { circle(c, 0, -2, 15, 'rgba(180,230,255,0.35)', '#fff', 2.5); rrect(c, -14, 8, 28, 5, 2, '#ddd'); circle(c, -6, -8, 3, 'rgba(255,255,255,0.8)'); }
+    c.save(); c.translate(x, y); c.lineJoin = 'round';
+    const K = '#1a1a1a';
+    if (id === 'ranger') { // grüne Ranger-Kappe mit Stern
+      c.fillStyle = '#2f8f46'; c.beginPath(); c.ellipse(0, 0, 14, 12, 0, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
+      c.beginPath(); c.moveTo(8, -2); c.quadraticCurveTo(22, -4, 26, 1); c.lineTo(8, 2); c.closePath(); c.fillStyle = '#226b34'; c.fill(); c.stroke();
+      star(c, -1, -6, 5, 2.2, '#ffd23f', '#7a5a00'); gl(c, -6, -9, 4, 2);
+    } else if (id === 'helm') { // Bauarbeiter-Helm mit Lampe
+      c.fillStyle = '#ffc61a'; c.beginPath(); c.ellipse(0, 0, 15, 14, 0, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
+      rrect(c, -18, -3, 36, 6, 3, '#ffb300', K, 2.5); rrect(c, -2, -15, 4, 13, 2, '#e6a100');
+      rrect(c, 6, -11, 8, 7, 2, '#666', K, 1.5); c.shadowColor = '#ffffa0'; c.shadowBlur = 10; circle(c, 14, -7.5, 3, '#ffffc0'); c.shadowBlur = 0; gl(c, -7, -9, 4, 2.5);
+    } else if (id === 'antenne') { // Stirnband mit zwei Feder-Antennen
+      for (const sx of [-1, 1]) { const w = Math.sin(t * 6 + sx) * 3; c.strokeStyle = K; c.lineWidth = 2; c.beginPath(); c.moveTo(sx * 6, -2); for (let i = 1; i <= 6; i++) c.lineTo(sx * 6 + (i % 2 ? 3 : -3) + w * i / 6, -2 - i * 3.5); c.stroke(); circle(c, sx * 6 + w, -25, 4.5, Math.floor(t * 4 + (sx > 0 ? 1 : 0)) % 2 ? '#ff3d6e' : '#4de3ff', K, 2); }
+      rrect(c, -14, -4, 28, 6, 3, '#9aa7b8', K, 2);
+    } else if (id === 'tropen') { // Forscher-Tropenhelm
+      c.fillStyle = '#e9d6a8'; c.beginPath(); c.ellipse(0, 1, 22, 5, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
+      c.beginPath(); c.ellipse(0, -1, 13, 14, 0, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+      rrect(c, -13, -5, 26, 4, 1, '#7a4a20'); circle(c, 0, -15, 2.5, '#c9b382', K, 1.5); gl(c, -6, -9, 4, 2.5);
+    } else if (id === 'stego') { // Stegosaurus-Platten
+      for (const [px, h, w] of [[-10, 12, 6], [-1, 17, 7], [9, 13, 6]]) { c.beginPath(); c.moveTo(px - w, 2); c.quadraticCurveTo(px - w, -h * 0.6, px, -h); c.quadraticCurveTo(px + w, -h * 0.6, px + w, 2); c.closePath(); c.fillStyle = '#ff7a2f'; c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#ffd23f'; c.beginPath(); c.ellipse(px, -h * 0.35, w * 0.35, h * 0.25, 0, 0, Math.PI * 2); c.fill(); }
+    } else if (id === 'propeller') { // Propeller-Kappe
+      c.save(); c.beginPath(); c.ellipse(0, 0, 13, 11, 0, Math.PI, 0); c.closePath(); c.clip();
+      const cols = ['#ff3d3d', '#ffd23f', '#3d7bff', '#3fbf4a']; for (let i = 0; i < 4; i++) { c.fillStyle = cols[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 14, Math.PI + i * Math.PI / 4, Math.PI + (i + 1) * Math.PI / 4); c.fill(); }
+      c.restore(); c.strokeStyle = K; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, 0, 13, 11, 0, Math.PI, 0); c.closePath(); c.stroke();
+      rrect(c, -1.5, -18, 3, 8, 1, '#555'); const w = Math.cos(t * 25) * 16;
+      c.fillStyle = '#ff3d3d'; c.beginPath(); c.ellipse(w / 2, -18, Math.abs(w) / 2 + 1, 3, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#3d7bff'; c.beginPath(); c.ellipse(-w / 2, -18, Math.abs(w) / 2 + 1, 3, 0, 0, Math.PI * 2); c.fill(); circle(c, 0, -18, 2.5, '#ffd23f', K, 1.5);
+    } else if (id === 'astro') { // Raumfahrer-Helm-Glocke mit Antenne
+      rrect(c, -16, -3, 32, 6, 3, '#e0e4ea', K, 2.5);
+      c.fillStyle = 'rgba(170,225,255,0.55)'; c.beginPath(); c.ellipse(0, -3, 14, 13, 0, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke(); gl(c, -6, -10, 4, 3);
+      c.strokeStyle = K; c.lineWidth = 2; c.beginPath(); c.moveTo(8, -12); c.lineTo(12, -22); c.stroke(); circle(c, 12, -23, 3, Math.floor(t * 3) % 2 ? '#ff3d6e' : '#ffd23f', K, 1.5);
+    } else if (id === 'zahnrad') { // goldene Zahnrad-Krone
+      for (let i = 0; i < 5; i++) { const xx = -12 + i * 6, h = i === 2 ? 17 : i % 2 ? 12 : 14; rrect(c, xx - 2.6, -h, 5.2, h, 2, '#ffcf33', K, 2); }
+      c.fillStyle = '#ffcf33'; c.beginPath(); c.ellipse(0, -2, 15, 7, 0, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
+      rrect(c, -15, -3, 30, 6, 2, '#e6a800', K, 2); circle(c, 0, -6, 4.5, '#4de3ff', K, 1.5); circle(c, -1, -7, 1.5, '#fff'); circle(c, -9, 0, 1.8, '#ff3d6e'); circle(c, 9, 0, 1.8, '#3fbf4a');
+    } else if (id === 'vulkan') { // kleiner Vulkan mit Lava und Rauch
+      c.fillStyle = '#6b4a3a'; c.beginPath(); c.moveTo(-15, 2); c.lineTo(-5, -14); c.lineTo(5, -14); c.lineTo(15, 2); c.closePath(); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = '#ff6a1a'; c.beginPath(); c.moveTo(-5, -14); c.lineTo(5, -14); c.lineTo(3, -8); c.lineTo(1, -11); c.lineTo(-2, -5); c.lineTo(-3, -10); c.closePath(); c.fill();
+      for (let i = 0; i < 3; i++) { const q = (t * 0.8 + i / 3) % 1; c.globalAlpha = 1 - q; circle(c, Math.sin(q * 6 + i) * 3, -18 - q * 16, 3 + q * 4, '#bbb'); } c.globalAlpha = 1;
+      if (Math.floor(t * 3) % 3 === 0) circle(c, 0, -17, 2.5, '#ffd23f');
+    } else if (id === 'dinohut') { c.fillStyle = '#4cbf5a'; c.beginPath(); c.ellipse(0, 0, 15, 13, 0, Math.PI, 0); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke(); for (let i = -2; i <= 2; i++) poly(c, [[i * 6 - 3, -11 + Math.abs(i) * 2.5], [i * 6, -19 + Math.abs(i) * 3], [i * 6 + 3, -11 + Math.abs(i) * 2.5]], '#ffd23f', K, 1.5); circle(c, -7, -4, 2.8, '#fff', K, 1); circle(c, 7, -4, 2.8, '#fff', K, 1); circle(c, -6.5, -4, 1.3, '#111'); circle(c, 7.5, -4, 1.3, '#111'); }
     c.restore();
   }
+  function gl(c, x, y, rx, ry) { c.fillStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.ellipse(x, y, rx, ry, -0.5, 0, Math.PI * 2); c.fill(); }
   // Hilfe-Blase, wenn ein Held umgefallen ist
   function bubble(c, x, y, p, t) {
     const r = 26 + Math.sin(t * 4) * 2;

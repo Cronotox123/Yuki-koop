@@ -3,8 +3,9 @@
 'use strict';
 const Spr = (() => {
   const META = {
-    dino: { w: 146, h: 150, n: 13, ax: 0.44 },
-    robometal: { w: 81, h: 140, n: 12, ax: 0.5 }, roboblue: { w: 81, h: 140, n: 12, ax: 0.5 },
+    dino: { w: 146, h: 150, n: 13, ax: 0.44, head: [[74, 22], [74, 24], [76, 26], [77, 27], [76, 24], [100, 34], [97, 18], [94, 27], [97, 15], [100, 32], [96, 20], [94, 17], [97, 14]] },
+    robometal: { w: 81, h: 140, n: 12, ax: 0.5, head: [[40, 27], [40, 28], [40, 29], [40, 31], [40, 29], [40, 26], [40, 24], [40, 25], [40, 27], [40, 25], [40, 25], [40, 24]] },
+    roboblue: { w: 81, h: 140, n: 12, ax: 0.5, head: [[40, 27], [40, 28], [40, 29], [40, 31], [40, 29], [40, 26], [40, 24], [40, 25], [40, 27], [40, 26], [40, 25], [40, 24]] },
     robogold: { w: 81, h: 140, n: 12, ax: 0.5 }, robored: { w: 81, h: 140, n: 12, ax: 0.5 },
     kbotred: { w: 115, h: 96, n: 2, ax: 0.5 }, kbotyellow: { w: 118, h: 96, n: 2, ax: 0.5 },
     kbotgreen: { w: 126, h: 96, n: 2, ax: 0.5 }, kbotblue: { w: 101, h: 96, n: 2, ax: 0.5 },
@@ -50,7 +51,7 @@ const Spr = (() => {
       const im = new Image();
       im.onload = () => {
         img[k] = im; ready++;
-        for (const [tk, [base, deg, sat, lum]] of Object.entries(TINT)) if (base === k) { try { img[tk] = hueShift(im, deg, sat, lum); META[tk] = META[k]; } catch (e) { /* z. B. file:// – dann eben ohne Farbvariante */ } }
+        for (const [tk, [base, deg, sat, lum]] of Object.entries(TINT)) if (base === k) { try { img[tk] = hueShift(im, deg, sat, lum); META[tk] = Object.assign({}, META[k]); } catch (e) { /* z. B. file:// – dann eben ohne Farbvariante */ } }
       };
       im.src = 'img/' + k + '.webp';
     }
