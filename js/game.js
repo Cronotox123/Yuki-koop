@@ -176,6 +176,7 @@ const Game = (() => {
       if (Math.abs(p.x - ox) < Math.abs(p.ix * dt) * 0.5) p.ix *= -0.3;
       if (Math.abs(p.y - oy) < Math.abs(p.iy * dt) * 0.5) p.iy *= -0.3;
       p.moving = p.moving || Math.hypot(p.ix, p.iy) > 30;
+      if (Math.hypot(p.ix, p.iy) > 120 && Math.random() < dt * 20) G.particles.push({ x: p.x + U.rand(-8, 8), y: p.y + 10, vx: -p.ix * 0.2, vy: -40, t: 0.4, col: '#ffffff', r: U.rand(2, 4) });
     } else {
       if (tile === '<' || tile === '>') move(p, (tile === '>' ? 130 : -130) * dt, 0);
       p.ix = inp.x * sp; p.iy = inp.y * sp;
@@ -231,7 +232,7 @@ const Game = (() => {
         G.cages.delete(k);
         emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: '♥', col: '#ff6fa8' });
         for (let i = 0; i < 5; i++) addItem('coin', cx + U.rand(-30, 30), cy + U.rand(-20, 20));
-        G.freedAnimals = (G.freedAnimals || 0) + 1; G.outBabies = (G.outBabies || 0) + 1;
+        G.babies = (G.babies || 0) + 1;
       }
       return true;
     }
@@ -570,6 +571,11 @@ const Game = (() => {
     const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
     // Boden-Objekte
     for (const pl of G.plates) Art.plate(c, pl.x * TILE, pl.y * TILE, pl.on || G.gatesOpen, t);
+    if (G.doors.length) for (const h of G.holds) {
+      const d = G.doors.reduce((a, b) => U.dist(a.x, a.y, h.x, h.y) < U.dist(b.x, b.y, h.x, h.y) ? a : b);
+      c.save(); c.setLineDash([8, 10]); c.lineDashOffset = -t * 40; c.strokeStyle = h.on ? 'rgba(80,255,255,0.9)' : 'rgba(80,160,255,0.45)'; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(h.x * TILE + 24, h.y * TILE + 24); c.lineTo(d.x * TILE + 24, d.y * TILE + 24); c.stroke(); c.restore();
+    }
     for (const h of G.holds) Art.hold(c, h.x * TILE, h.y * TILE, h.on, t);
     for (const v of G.vents) Art.vent(c, v.x * TILE, v.y * TILE, ventWarn(v), ventFire(v), t);
     if (G.portal) Art.portal(c, G.portal.x * TILE, G.portal.y * TILE, G.portal.open, t);
@@ -721,7 +727,7 @@ const Game = (() => {
       s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
       i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
       r: [...G.rocks.values()].map(r => [r.x, r.y]), b: [...G.bushes.keys()], c: [...G.cages.values()].map(c => [c.x, c.y, c.hp, c.animal]),
-      d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2), G.doorOpen ? 1 : 0, G.holds.map(h => h.on ? 1 : 0)],
+      d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2), G.doorOpen ? 1 : 0, G.holds.map(h => h.on ? 1 : 0), G.babies || 0],
       ev,
     };
   }
@@ -749,7 +755,7 @@ const Game = (() => {
     G.bushes = new Map(s.b.map(k => [k, true]));
     G.cages = new Map(s.c.map(a => [key(a[0], a[1]), { x: a[0], y: a[1], hp: a[2], animal: a[3] }]));
     const d = s.d; G.gatesOpen = !!d[0]; d[1].forEach((v, i) => { if (G.plates[i]) G.plates[i].on = !!v; }); d[2].forEach((v, i) => { if (G.flags[i]) G.flags[i].on = !!v; });
-    G.portal = d[3] ? { x: d[3][0], y: d[3][1], open: !!d[3][2] } : null; G.stars = d[4]; G.starsTotal = d[5]; if (d[6] > G.gems && G.gems >= 0) Bank.add(d[6] - G.gems); G.gems = d[6]; G.team = d[7]; G.doorOpen = !!d[8]; (d[9] || []).forEach((v, i) => { if (G.holds[i]) G.holds[i].on = !!v; });
+    G.portal = d[3] ? { x: d[3][0], y: d[3][1], open: !!d[3][2] } : null; G.stars = d[4]; G.starsTotal = d[5]; if (d[6] > G.gems && G.gems >= 0) Bank.add(d[6] - G.gems); G.gems = d[6]; G.team = d[7]; G.doorOpen = !!d[8]; (d[9] || []).forEach((v, i) => { if (G.holds[i]) G.holds[i].on = !!v; }); G.babies = d[10] || 0;
     for (const ev of s.ev) handleEvent(ev);
   }
   // Client: weiche Bewegung zwischen den Snapshots

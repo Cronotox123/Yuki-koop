@@ -260,7 +260,7 @@
       else if (role === 'host' && Net.connected) { sendT -= dt; if (sendT <= 0) { sendT = 0.05; const s = Game.snapshot(); s.pz = 1; Net.send(s); } }
       if (draw) {
         Game.render(ctx, paused ? 0 : dt);
-        if (G.won) { drawWin(G); if (!ui.querySelector('#b-win')) { const d = document.createElement('div'); d.className = 'topbtns'; d.style.top = '70%'; d.style.right = 'auto'; d.innerHTML = '<button class="btn green" id="b-win">🏠</button>'; ui.appendChild(d); d.querySelector('#b-win').onclick = () => titleScreen(); } }
+        if (G.won) { drawWin(G); if (!ui.querySelector('#b-win')) { const d = document.createElement('div'); d.className = 'topbtns'; d.style.top = 'auto'; d.style.bottom = '3%'; d.style.right = 'auto'; d.style.left = '50%'; d.style.transform = 'translateX(-50%)'; d.innerHTML = '<button class="btn green" id="b-win">🏠</button>'; ui.appendChild(d); d.querySelector('#b-win').onclick = () => titleScreen(); } }
         if (role === 'client' && (!Net.connected || G.hostPaused)) overlay(Net.connected ? 'Pause' : 'Warte auf deinen Freund...');
       }
     }
@@ -324,12 +324,17 @@
     }
   }
   function drawWin(G) {
-    const c = ctx;
-    c.fillStyle = 'rgba(0,0,30,0.6)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+    const c = ctx, t = performance.now() / 1000;
+    c.fillStyle = 'rgba(10,12,40,0.9)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+    // Feuerwerk
+    for (let i = 0; i < 6; i++) { const ph = (t * 0.6 + i / 6) % 1, fx = 120 + ((i * 263) % 720), fy = 140 - ph * 40; for (let k = 0; k < 10; k++) { const a = k * 0.628; Art.circle(c, fx + Math.cos(a) * ph * 70, fy + Math.sin(a) * ph * 70, 4 * (1 - ph) + 1, `hsl(${i * 60},90%,65%)`); } }
     c.textAlign = 'center'; c.font = 'bold 64px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000';
-    c.strokeText('IHR SEID HELDEN!', VIEW_W / 2, 220); c.fillStyle = '#ffe066'; c.fillText('IHR SEID HELDEN!', VIEW_W / 2, 220);
-    c.font = 'bold 28px sans-serif'; c.fillStyle = '#fff'; c.fillText('🦖 🤖 Der Robo-Kaiser ist besiegt! 🤖 🦖', VIEW_W / 2, 280);
-    c.fillText('💎 ' + G.gems + ' Kristalle gesammelt', VIEW_W / 2, 330);
+    c.strokeText('IHR SEID HELDEN!', VIEW_W / 2, 200); c.fillStyle = '#ffe066'; c.fillText('IHR SEID HELDEN!', VIEW_W / 2, 200);
+    c.font = 'bold 30px sans-serif'; c.lineWidth = 5; const line = (txt, y) => { c.strokeText(txt, VIEW_W / 2, y); c.fillStyle = '#fff'; c.fillText(txt, VIEW_W / 2, y); };
+    line('💎 ' + Math.max(0, G.gems) + '      🦕 ' + (G.babies || 0), 255);
+    // Alle Helden tanzen, die Dino-Babys hüpfen mit
+    HERO_KEYS.forEach((h, i) => { const x = 220 + i * 170, jump = Math.abs(Math.sin(t * 5 + i)) * 22; Art.hero(c, x, 430 - jump, { hero: h, hat: (G.players.find(p => p.hero === h) || {}).hat, fx: i % 2 ? -1 : 1, moving: true, atkT: (t * 2 + i * 0.3) % 1, inv: 0 }, t + i); });
+    for (let i = 0; i < Math.min(8, G.babies || 0); i++) { const x = 150 + i * 90, y = 490 - Math.abs(Math.sin(t * 6 + i * 0.7)) * 16; Art.circle(c, x, y - 8, 10, i % 2 ? '#6fa8ff' : '#7ad36b'); Art.circle(c, x - 3, y - 10, 1.8, '#111'); Art.circle(c, x + 3, y - 10, 1.8, '#111'); }
   }
 
   requestAnimationFrame(frame);
