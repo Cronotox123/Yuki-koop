@@ -343,6 +343,19 @@
     line('💎 ' + Math.max(0, G.gems) + '      🦕 ' + (G.babies || 0), 255);
     // Alle Helden tanzen, die Dino-Babys hüpfen mit
     HERO_KEYS.forEach((h, i) => { const x = 220 + i * 170, jump = Math.abs(Math.sin(t * 5 + i)) * 22; Art.hero(c, x, 430 - jump, { hero: h, hat: (G.players.find(p => p.hero === h) || {}).hat, fx: i % 2 ? -1 : 1, moving: true, atkT: (t * 2 + i * 0.3) % 1, inv: 0 }, t + i); });
+    // Abspann: die besiegten Bosse sind jetzt lieb und laufen mit Herzchen vorbei
+    if (!G.winStart) G.winStart = t;
+    const wt = t - G.winStart;
+    if (wt > 4) {
+      ['megabot', 'lavarex', 'frostbot', 'kaiser'].forEach((type, i) => {
+        const x = -120 + ((wt - 4) * 70 - i * 190) % (VIEW_W + 400 + 0) , y = 330 + Math.sin(t * 6 + i) * 4;
+        if (x < -100 || x > VIEW_W + 100) return;
+        c.save(); c.translate(x, y); c.scale(0.5, 0.5);
+        try { Art.enemy(c, { type, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: i, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {}
+        c.restore();
+        Art.heartShape(c, x, y - 70 + Math.sin(t * 5 + i) * 5, 10, '#ff3d6e', '#fff');
+      });
+    }
     for (let i = 0; i < Math.min(8, G.babies || 0); i++) { const x = 150 + i * 90, y = 490 - Math.abs(Math.sin(t * 6 + i * 0.7)) * 16; Art.circle(c, x, y - 8, 10, i % 2 ? '#6fa8ff' : '#7ad36b'); Art.circle(c, x - 3, y - 10, 1.8, '#111'); Art.circle(c, x + 3, y - 10, 1.8, '#111'); }
   }
 
