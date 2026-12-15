@@ -101,7 +101,7 @@
       <p class="hint">Sag deinem Freund diesen Code. Oder schick ihm den Link:</p>
       <div class="link" id="link">${link}</div>
       <button class="btn small" id="b-copy">📋 Link kopieren</button>
-      ${maxLv > 0 ? `<div class="row" id="lvls">${LEVELS.slice(0, maxLv + 1).map((L, i) => `<button class="btn small ${i === startLevel ? 'orange' : ''}" data-lv="${i}">${icon(L)} ${i + 1}</button>`).join('')}</div>` : ''}
+      ${maxLv > 0 ? `<div class="row" id="lvls">${LEVELS.map((L, i) => i > maxLv ? `<button class="btn small locked" disabled>🔒 ${i + 1}</button>` : `<button class="btn small ${i === startLevel ? 'orange' : ''}" data-lv="${i}">${icon(L)} ${i + 1}</button>`).join('')}</div>` : ''}
       <div class="status" id="st"><span class="spin">⏳</span> Verbinde mit dem Internet...</div>
       <div class="row">
         <button class="btn small" id="b-solo">Schon mal allein losgehen</button>

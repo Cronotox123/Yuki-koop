@@ -49,3 +49,5 @@ p.hint { font-size: 22px; margin: 0; opacity: .9; max-width: 800px; }
   .btn { font-size: 22px; padding: 10px 24px; }
   .code { font-size: 64px; }
 }
+#lvls { max-width: 760px; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.btn.locked { opacity: .4; cursor: not-allowed; filter: grayscale(1); }
