@@ -61,7 +61,7 @@ const Game = (() => {
       else if (ch === 'S') { G.switches.push({ x, y, cd: 0 }); floor = 'S'; }
       else if (ch === 'a' || ch === 'b' || ch === 'w') { floor = ch; }
       else if (ch === 'L') { G.levers.push({ x, y }); floor = 'L'; }
-      else if (ch === 'I') { G.iceblocks.set(key(x, y), { x, y, dx: 0, dy: 0, mt: 0 }); floor = 'i'; }
+      else if (ch === 'I') { G.iceblocks.set(key(x, y), { x, y, sx: x, sy: y, dx: 0, dy: 0, mt: 0, idle: 0 }); floor = 'i'; }
       else if (ch === 'T') { G.teles.push({ x, y }); }
       else if (ch === 'X') G.portal = { x, y, open: false };
       else if (ch === 'o') addItem('coin', cx, cy);
@@ -196,9 +196,11 @@ const Game = (() => {
     }
     p.vx *= Math.pow(0.002, dt); p.vy *= Math.pow(0.002, dt);
     p.telCd = Math.max(0, (p.telCd || 0) - dt);
-    if (G.teles.length > 1 && p.telCd <= 0) {
+    if (G.teles.length > 1) {
+      // erst wieder teleportieren, wenn man das Feld verlassen hat (kein Hin-und-her beim Stehenbleiben)
       const i = G.teles.findIndex(q => U.dist(p.x, p.y - 10, q.x * TILE + 24, q.y * TILE + 24) < 18);
-      if (i >= 0) { const o = G.teles[i ^ 1]; if (o) { p.x = o.x * TILE + 24; p.y = o.y * TILE + 34; p.telCd = 1.2; p.ix = p.iy = 0; burst(p.x, p.y, 'team', 20); Sound.play('portal'); } }
+      if (G.teles.every(q => U.dist(p.x, p.y - 10, q.x * TILE + 24, q.y * TILE + 24) > 30)) p.telArm = true;
+      if (i >= 0 && p.telCd <= 0 && p.telArm !== false) { const o = G.teles[i ^ 1]; if (o) { p.telArm = false; p.x = o.x * TILE + 24; p.y = o.y * TILE + 34; p.telCd = 1.2; p.ix = p.iy = 0; burst(p.x, p.y, 'team', 20); Sound.play('portal'); } }
     }
     p.x = U.clamp(p.x, 20, G.W * TILE - 20); p.y = U.clamp(p.y, 30, G.H * TILE - 4);
   }
@@ -516,7 +518,20 @@ const Game = (() => {
       } else p.iceT = 0;
     }
     for (const b of [...G.iceblocks.values()]) {
-      if (!b.dx && !b.dy) continue;
+      if (!b.dx && !b.dy) {
+        // festgefahrener Block (nicht auf Platte, nicht am Start) rutscht nach einer Weile zurück – kein Steckenbleiben
+        const onPlate = G.plates.some(q => q.x === b.x && q.y === b.y) || G.holds.some(q => q.x === b.x && q.y === b.y);
+        if (onPlate || G.gatesOpen || (b.x === b.sx && b.y === b.sy)) { b.idle = 0; continue; }
+        b.idle = (b.idle || 0) + dt;
+        const homeFree = !G.iceblocks.has(key(b.sx, b.sy)) && !ps.some(p => U.dist(p.x, p.y - 10, b.sx * TILE + 24, b.sy * TILE + 24) < 40);
+        if (b.idle > 7 && homeFree) {
+          emit({ s: 'pop', fx: 'team', x: b.x * TILE + 24, y: b.y * TILE + 24, n: 14 });
+          G.iceblocks.delete(key(b.x, b.y)); b.x = b.sx; b.y = b.sy; b.idle = 0; G.iceblocks.set(key(b.x, b.y), b);
+          emit({ fx: 'team', x: b.x * TILE + 24, y: b.y * TILE + 24, n: 14 });
+        }
+        continue;
+      }
+      b.idle = 0;
       b.mt += dt;
       while (b.mt > 0.07) {
         b.mt -= 0.07;

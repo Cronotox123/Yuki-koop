@@ -297,7 +297,7 @@
       Game.controlPlayer(G.players[0], a, dt); Game.controlPlayer(G.players[1], b, dt);
       // Teleporter an einem PC: der Freund kommt mit (gemeinsamer Bildschirm)
       const [p, q] = G.players;
-      for (const [m, o] of [[p, q], [q, p]]) if ((m.telCd || 0) > 1.1 && !((o.telCd || 0) > 1.1) && !o.down) { o.x = m.x + 20; o.y = m.y; o.telCd = 1.2; prev[o.idx] = [o.x, o.y]; }
+      for (const [m, o] of [[p, q], [q, p]]) if ((m.telCd || 0) > 1.1 && !((o.telCd || 0) > 1.1) && !o.down) { o.x = m.x + 20; o.y = m.y; o.telCd = 1.2; o.telArm = false; prev[o.idx] = [o.x, o.y]; }
       // Leine: an einem Bildschirm dürfen sich die zwei nicht zu weit trennen
       if (Math.abs(p.x - q.x) > 820) { if (Math.abs(prev[0][0] - q.x) < Math.abs(p.x - q.x)) p.x = prev[0][0]; if (Math.abs(prev[1][0] - p.x) < Math.abs(q.x - p.x)) q.x = prev[1][0]; }
       if (Math.abs(p.y - q.y) > 420) { if (Math.abs(prev[0][1] - q.y) < Math.abs(p.y - q.y)) p.y = prev[0][1]; if (Math.abs(prev[1][1] - p.y) < Math.abs(q.y - p.y)) q.y = prev[1][1]; }
