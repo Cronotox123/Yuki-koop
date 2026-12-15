@@ -73,7 +73,7 @@ const Art = (() => {
     shadow(c, x, y, p.hero === 'rex' ? 20 : 16);
     c.save(); c.translate(x, y - bob); c.scale(p.fx || 1, 1);
     drawBody(c, p, t, leg);
-    if (p.hat && p.hat !== 'none') { const h = HEAD_TOP[p.hero] || [0, -60]; hat(c, p.hat, h[0], h[1], t); }
+    if (p.hat && p.hat !== 'none') { const h = HEAD_TOP[p.hero] || [0, -60]; hat(c, p.hat, h[0], h[1] + (p.hat === 'dinohut' && (p.hero === 'robo' || p.hero === 'mecha') ? 5 : 0), t); }
     c.restore();
     c.globalAlpha = 1;
   }
