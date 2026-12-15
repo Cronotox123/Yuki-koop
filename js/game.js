@@ -326,6 +326,7 @@ const Game = (() => {
   function dismount(p) {
     if (!(p.ride > 0) && !p.rideHome) return;
     if (overVoid(p) && !p.down && p.here) { p.ride = Math.max(p.ride, 0.25); return; } // über Wasser/All erst an Land absteigen
+    if (overVoid(p) && p.rideHome) { p.x = p.rideHome.x; p.y = p.rideHome.y; p.tp = (p.tp || 0) + 1; } // nie in der Leere landen
     p.ride = 0; p.rideCd = G.time + 2;
     if (p.rideHome) { addItem(p.rideKind === 'fly' ? 'fly' : 'ride', p.rideHome.x, p.rideHome.y); emit({ fx: 'dust', x: p.rideHome.x, y: p.rideHome.y, n: 10 }); p.rideHome = null; }
     emit({ s: 'bounce', fx: 'dust', x: p.x, y: p.y, n: 10 });
