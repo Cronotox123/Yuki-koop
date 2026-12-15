@@ -36,6 +36,7 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
   4. Robo-Festung (Förderbänder), Teleporter-Halle (4 Teleporter-Paare, Farb-Barrieren) → Endboss Robo-Kaiser (3 Phasen)
 - Bonus-Level Dino-Park (nach dem Endboss freigeschaltet, viele Kristalle, Reit-Dinos, Geheimverstecke)
 - Bilder-Geschichte ohne Worte beim ersten Start (localStorage koop-story), 📖 im Titel
+- Leicht-Modus 🐣 (localStorage koop-easy, nur Gastgeber): Gegner-Leben x0.6 (Bosse x0.65), Schutzzeit 2.2 s
 - Sieg-Bildschirm mit Feuerwerk, tanzenden Helden und Abspann (Bosse laufen mit Herzchen vorbei)
 - Koop: Retten per Blase, Team-Kraft (beide E = Team-Blitz), gemeinsame Kristalle, Zielpfeil, Freund-Pfeil, Denkblasen,
   Gefühls-Blasen (Taste 1/2/3) zum Verständigen ohne Worte
