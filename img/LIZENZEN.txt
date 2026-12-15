@@ -1,0 +1,5 @@
+Figuren-Bilder (alle CC0 / gemeinfrei, frei nutzbar):
+- dino.webp (+ eingefärbte Varianten): "Free Dino Sprites", opengameart.org/content/free-dino-sprites (CC0)
+- robo*.webp: "Animated Robot Set" von Joseph Crown, opengameart.org/users/jcrown41 (zuschreibungsfrei)
+- kbot*.webp: "Robot Pack" von Kenney, www.kenney.nl (CC0)
+Die Bilder wurden verkleinert und zu Bild-Streifen zusammengefügt (tools: build.py).

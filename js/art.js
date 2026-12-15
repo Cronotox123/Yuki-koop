@@ -1,4 +1,4 @@
-// Alle Bilder werden mit Code gezeichnet (keine fremden Grafiken).
+// Figuren: Bilder aus freien CC0-Paketen (js/sprites.js), alles andere mit Code gezeichnet.
 'use strict';
 const HEROES = {
   rex:   { name: 'T-Rex',      kind: 'dino', atk: 'biss',    color: '#ff7a2f', speed: 225, cd: 0.30 },
@@ -13,6 +13,7 @@ const HATS = [
   { id: 'wikinger', cost: 80 }, { id: 'zauber', cost: 120 }, { id: 'party', cost: 170 }, { id: 'astro', cost: 230 },
   { id: 'cowboy', cost: 300 }, { id: 'ninja', cost: 380 }, { id: 'dinohut', cost: 480 },
 ];
+const HEAD_TOP_SPR = { mecha: [0, -71], robo: [0, -71], rex: [22, -70], dino: [20, -64] };
 const HEAD_TOP = { mecha: [0, -66], robo: [0, -64], rex: [8, -58], dino: [6, -54] };
 
 const Art = (() => {
@@ -44,6 +45,12 @@ const Art = (() => {
   // Reit-Dino (lila Raptor mit Sattel)
   function mount(c, x, y, fx, moving, t) {
     shadow(c, x, y, 26);
+    if (Spr.has('mount')) {
+      c.save(); c.translate(x, y); c.scale(fx || 1, 1);
+      Spr.draw(c, 'mount', moving ? 5 + Math.floor(t * 14) % 8 : Math.floor(t * 6) % 5, 0, 0, 92, 1);
+      rrect(c, -18, -56, 28, 10, 4, '#d94b3d', '#5a120c', 2); rrect(c, -11, -47, 5, 13, 2, '#8a2a20');
+      c.restore(); return;
+    }
     c.save(); c.translate(x, y); c.scale(fx || 1, 1);
     const st = moving ? Math.sin(t * 16) * 6 : 0, bob = moving ? Math.abs(Math.sin(t * 16)) * 2 : 0;
     c.strokeStyle = '#5b3a99'; c.lineWidth = 6; c.lineCap = 'round';
@@ -81,7 +88,7 @@ const Art = (() => {
       const blink = p.ride < 4 && Math.floor(t * 8) % 2;
       const fly = p.rideKind === 'fly', lift = fly ? 18 + Math.sin(t * 4) * 4 : 0;
       if (!blink) { if (fly) ptero(c, x, y, p.fx, t, lift); else mount(c, x, y, p.fx, p.moving, t); }
-      const q = Object.assign({}, p, { ride: 0 }); c.save(); c.translate(0, -20 - lift); hero(c, x, y, q, t); c.restore(); return;
+      const q = Object.assign({}, p, { ride: 0 }); c.save(); c.translate(fly ? 0 : Spr.has('mount') ? -4 * (p.fx || 1) : 0, (fly || !Spr.has('mount') ? -20 : -46) - lift); hero(c, x, y, q, t); c.restore(); return;
     }
     if (p.inv > 0 && Math.floor(t * 20) % 2 === 0) c.globalAlpha = 0.45;
     const bob = p.moving ? Math.abs(Math.sin(t * 14)) * 3 : Math.sin(t * 3) * 1;
@@ -89,11 +96,35 @@ const Art = (() => {
     shadow(c, x, y, p.hero === 'rex' ? 20 : 16);
     c.save(); c.translate(x, y - bob); c.scale(p.fx || 1, 1);
     drawBody(c, p, t, leg);
-    if (p.hat && p.hat !== 'none') { const h = HEAD_TOP[p.hero] || [0, -60]; hat(c, p.hat, h[0], h[1] + (p.hat === 'dinohut' && (p.hero === 'robo' || p.hero === 'mecha') ? 5 : 0), t); }
+    if (p.hat && p.hat !== 'none') { const h = (HERO_SPR[p.hero] && Spr.has(HERO_SPR[p.hero][0]) ? HEAD_TOP_SPR : HEAD_TOP)[p.hero] || [0, -60]; hat(c, p.hat, h[0], h[1] + (p.hat === 'dinohut' && (p.hero === 'robo' || p.hero === 'mecha') ? 5 : 0), t); }
     c.restore();
     c.globalAlpha = 1;
   }
+  // Held als Bild (Sprite). Gibt false zurück, wenn das Bild noch lädt.
+  const HERO_SPR = { rex: ['rex', 76, 'dino'], dino: ['dino', 70, 'dino'], robo: ['robometal', 84, 'robo'], mecha: ['roboblue', 84, 'robo'] };
+  function spriteBody(c, p, t) {
+    const d = HERO_SPR[p.hero]; if (!d || !Spr.has(d[0])) return false;
+    const dino = d[2] === 'dino';
+    const f = dino ? (p.moving ? 5 + Math.floor(t * 14) % 8 : Math.floor(t * 6) % 5) : (p.moving ? 6 + Math.floor(t * 10) % 6 : Math.floor(t * 5) % 6);
+    if (p.hero === 'mecha') swordFx(c, p, t, true);
+    Spr.draw(c, d[0], f, 0, 0, d[1], 1);
+    if (p.hero === 'rex' && p.atkT > 0.2) { c.strokeStyle = 'rgba(255,255,255,' + p.atkT + ')'; c.lineWidth = 4; for (const s of [-1, 1]) { c.beginPath(); c.arc(40, -50, 16, s * 0.4 - 0.6, s * 0.4 + 0.6); c.stroke(); } }
+    if (p.hero === 'dino' && p.atkT > 0) { c.globalAlpha = Math.min(1, p.atkT * 1.5); circle(c, 44, -50, 6 + p.atkT * 6, '#ffb02e'); circle(c, 44, -50, 3 + p.atkT * 3, '#fff3a0'); c.globalAlpha = 1; }
+    if (p.hero === 'robo') { const kick = p.atkT > 0 ? -p.atkT * 5 : 0; rrect(c, 7 + kick, -46, 22, 9, 3, '#4a5566', '#000', 1.5); rrect(c, 25 + kick, -45, 6, 7, 2, '#f6d743'); if (p.atkT > 0.5) circle(c, 33, -41.5, 6, 'rgba(255,240,120,0.8)'); }
+    if (p.hero === 'mecha') swordFx(c, p, t, false);
+    return true;
+  }
+  function swordFx(c, p, t, back) {
+    const a = p.atkT > 0 ? (-1.4 + (1 - p.atkT) * 2.8) : -0.7;
+    if (back) return;
+    c.save(); c.translate(15, -42); c.rotate(a);
+    rrect(c, -3, -4, 11, 8, 2, '#333', '#000', 1.5);
+    c.shadowColor = '#4ff'; c.shadowBlur = 12; rrect(c, 7, -3.5, 32, 7, 3.5, '#bff', '#2ee', 1.5); c.shadowBlur = 0;
+    c.restore();
+    swingArc(c, p, 15, -42, 44, 'rgba(120,255,255,A)');
+  }
   function drawBody(c, p, t, leg) {
+    if (spriteBody(c, p, t)) return;
     if (p.hero === 'dino') drawDino(c, p, t, leg); else if (p.hero === 'robo') drawRobo(c, p, t, leg);
     else if (p.hero === 'rex') drawRex(c, p, t, leg); else drawMecha(c, p, t, leg);
   }
@@ -195,6 +226,26 @@ const Art = (() => {
   }
 
   // ---- Gegner: die bösen Roboter ----
+  // Kenney-Roboter (Bild) mit bösen roten Augen. Augen-Lage in Bildanteilen [x1, x2, y]
+  const KEYES = { kbotred: [88 / 115, 107 / 115, 37 / 96], kbotyellow: [79 / 118, 106 / 118, 37 / 96], kbotgreen: [93 / 126, 116 / 126, 50 / 96], kbotblue: [74 / 101, 92 / 101, 37 / 96] };
+  function kbot(c, key, e, t, h, wob) {
+    if (!Spr.has(key)) return false;
+    const m = Spr.META[key], w = m.w * h / m.h, fx = (e.fx || 1) < 0 ? -1 : 1, E = KEYES[key];
+    c.save(); c.translate(e.x, e.y + (wob || 0)); c.scale(fx, 1);
+    Spr.draw(c, key, Math.floor(t * 10 + (e.id || 0)) % 2, 0, 0, h, 1);
+    const ey = -h + E[2] * h, r = h * 0.07;
+    for (const ex of [E[0], E[1]]) { const xx = (ex - m.ax) * w; c.shadowColor = '#f00'; c.shadowBlur = 8; circle(c, xx, ey, r, '#ff2a2a'); c.shadowBlur = 0; circle(c, xx + r * 0.3, ey - r * 0.3, r * 0.35, '#fff'); }
+    c.strokeStyle = '#1a1a1a'; c.lineWidth = Math.max(2, h * 0.05); c.lineCap = 'round';
+    const x1 = (E[0] - m.ax) * w, x2 = (E[1] - m.ax) * w;
+    c.beginPath(); c.moveTo(x1 - r * 1.6, ey - r * 2.6); c.lineTo(x1 + r * 1.4, ey - r * 1.4); c.moveTo(x2 + r * 1.6, ey - r * 2.6); c.lineTo(x2 - r * 1.4, ey - r * 1.4); c.stroke(); c.lineCap = 'butt';
+    c.restore(); return true;
+  }
+  // Augenbrauen + rote Augen über ein Roboter-Gesicht (für Bosse)
+  function angry(c, x, y, gap, r) {
+    for (const sx of [-1, 1]) { c.shadowColor = '#f00'; c.shadowBlur = 12; circle(c, x + sx * gap, y, r, '#ff2a2a', '#000', 1.5); c.shadowBlur = 0; circle(c, x + sx * gap + r * 0.3, y - r * 0.3, r * 0.35, '#fff'); }
+    c.strokeStyle = '#111'; c.lineWidth = r * 0.8; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x - gap - r * 1.5, y - r * 2.4); c.lineTo(x - gap + r * 1.3, y - r * 1.3); c.moveTo(x + gap + r * 1.5, y - r * 2.4); c.lineTo(x + gap - r * 1.3, y - r * 1.3); c.stroke(); c.lineCap = 'butt';
+  }
   function enemy(c, e, t) {
     if (e.hurt > 0 && Math.floor(t * 25) % 2) c.globalAlpha = 0.5;
     const fn = ENEMY_DRAW[e.type]; if (fn) fn(c, e, t);
@@ -205,6 +256,7 @@ const Art = (() => {
     schrottbot(c, e, t) {
       const wob = Math.sin(t * 10 + e.id) * 2;
       shadow(c, e.x, e.y, 15);
+      if (kbot(c, 'kbotred', e, t, 40, -Math.abs(wob) * 0.5)) { c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(e.x - (e.fx || 1) * 6, e.y - 39); c.lineTo(e.x - (e.fx || 1) * 2, e.y - 49); c.stroke(); circle(c, e.x - (e.fx || 1) * 2, e.y - 50, 3, Math.floor(t * 3 + e.id) % 2 ? '#f33' : '#f99'); return; }
       circle(c, e.x, e.y - 7, 7, '#333', '#111');
       circle(c, e.x, e.y - 7, 2.5, '#888');
       rrect(c, e.x - 15, e.y - 34 + wob, 30, 26, 8, '#c07a3a', '#5a3210', 2);
@@ -228,6 +280,10 @@ const Art = (() => {
     panzerbot(c, e, t) {
       shadow(c, e.x, e.y, 22);
       const ch = e.state === 'charge';
+      if (kbot(c, ch ? 'kbotred' : 'kbotyellow', e, t * (ch ? 2 : 1), 50, ch ? Math.sin(t * 40) * 1.5 : 0)) {
+        if (e.state === 'aim') { c.fillStyle = '#ff0'; c.strokeStyle = '#000'; c.lineWidth = 3; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.strokeText('!', e.x, e.y - 56); c.fillText('!', e.x, e.y - 56); }
+        return;
+      }
       rrect(c, e.x - 22, e.y - 14, 44, 13, 6, '#333', '#111');
       for (let i = 0; i < 5; i++) circle(c, e.x - 16 + i * 8, e.y - 7, 3, '#777');
       rrect(c, e.x - 18, e.y - 36, 36, 24, 6, ch ? '#d33' : '#4a6b3a', '#1a2a10', 2);
@@ -283,9 +339,10 @@ const Art = (() => {
     schildbot(c, e, t) {
       shadow(c, e.x, e.y, 18);
       const dx = e.dirx != null ? e.dirx : (e.fx || 1), dy = e.diry || 0;
+      if (Spr.has('kbotgreen')) kbot(c, 'kbotgreen', Object.assign({}, e, { fx: dx < 0 ? -1 : 1 }), t, 44); else {
       rrect(c, e.x - 13, e.y - 36, 26, 30, 7, '#6b4fa0', '#2a1a50', 2);
       rrect(c, e.x - 9, e.y - 32, 18, 9, 3, '#111'); circle(c, e.x + dx * 4, e.y - 27.5, 3, '#f33');
-      rrect(c, e.x - 10, e.y - 8, 7, 8, 2, '#333'); rrect(c, e.x + 3, e.y - 8, 7, 8, 2, '#333');
+      rrect(c, e.x - 10, e.y - 8, 7, 8, 2, '#333'); rrect(c, e.x + 3, e.y - 8, 7, 8, 2, '#333'); }
       // Schild vor dem Bot
       c.save(); c.translate(e.x + dx * 20, e.y - 20 + dy * 12); c.rotate(Math.atan2(dy, dx));
       rrect(c, -5, -20, 10, 40, 5, '#c9d3e0', '#555', 2); circle(c, 0, 0, 5, '#ffd23f');
@@ -296,6 +353,13 @@ const Art = (() => {
       const hgt = e.z || 0, y = e.y - hgt;
       shadow(c, e.x, e.y, 64);
       const red = e.rage;
+      if (kbot(c, red ? 'kbotred' : 'kbotblue', Object.assign({}, e, { y }), t, 140)) {
+        const cx = e.x + (e.fx || 1) * 8, cy = y - 140;
+        poly(c, [[cx - 34, cy + 8], [cx - 34, cy - 16], [cx - 17, cy - 2], [cx, cy - 24], [cx + 17, cy - 2], [cx + 34, cy - 16], [cx + 34, cy + 8]], '#ffd23f', '#7a5a00', 3);
+        circle(c, cx, cy - 2, 5, '#e33', '#600', 1.5); circle(c, cx - 22, cy, 3, '#4de3ff'); circle(c, cx + 22, cy, 3, '#4de3ff');
+        if (e.state === 'roar') { c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 4; for (let i = 1; i <= 3; i++) { c.beginPath(); c.arc(e.x + (e.fx || 1) * 70, y - 60, 10 + i * 12 + (t * 60) % 12, -0.7, 0.7); c.stroke(); } }
+        return;
+      }
       // Beine / Federn
       c.strokeStyle = '#555'; c.lineWidth = 6;
       for (const s of [-1, 1]) { c.beginPath(); for (let i = 0; i < 5; i++) c.lineTo(e.x + s * 30 + (i % 2 ? 8 : -8), y - i * 5); c.stroke(); }
@@ -314,6 +378,20 @@ const Art = (() => {
     kaiser(c, e, t) {
       const hgt = e.z || 0, y = e.y - hgt, fx = e.fx || 1, ph = e.hp > e.maxHp * 0.66 ? 1 : e.hp > e.maxHp * 0.33 ? 2 : 3;
       shadow(c, e.x, e.y, 66);
+      const kk = ph === 3 ? 'robored' : 'robogold';
+      if (Spr.has(kk)) {
+        for (const sx of [-1, 1]) { rrect(c, e.x + sx * 58 - 13, y - 128, 26, 62, 10, '#4a515b', '#111', 3); rrect(c, e.x + sx * 58 - 9, y - 70, 18, 24, 4, '#222', '#000', 2); circle(c, e.x + sx * 58, y - 50, 6, e.state === 'charge' ? '#ff0' : '#f33'); }
+        Spr.draw(c, kk, Math.floor(t * 5) % 6, e.x, y, 215, 1);
+        const pulse = 0.6 + Math.sin(t * 6) * 0.3;
+        circle(c, e.x - 3, y - 104, 15, `rgba(80,220,255,${pulse})`, '#0a3a4a', 3);
+        if (e.state === 'stun') { c.fillStyle = '#888'; circle(c, e.x - 12, y - 160, 7, '#888'); circle(c, e.x + 14, y - 160, 7, '#888'); } else angry(c, e.x + 1 + fx * 3, y - 160, 13, 7);
+        const cy = y - 188;
+        poly(c, [[e.x - 34, cy + 8], [e.x - 34, cy - 14], [e.x - 17, cy - 2], [e.x, cy - 24], [e.x + 17, cy - 2], [e.x + 34, cy - 14], [e.x + 34, cy + 8]], '#ffd23f', '#7a5a00', 3);
+        circle(c, e.x, cy - 2, 5, '#4de3ff', '#036', 1.5);
+        if (e.state === 'aim') { c.fillStyle = '#ff0'; c.strokeStyle = '#000'; c.lineWidth = 4; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.strokeText('!', e.x, y - 222); c.fillText('!', e.x, y - 222); }
+        if (e.state === 'stun') for (let i = 0; i < 4; i++) { const a = t * 4 + i * 1.57; star(c, e.x + Math.cos(a) * 40, y - 222 + Math.sin(a) * 8, 9, 4, '#ffe066', '#a67c00'); }
+        return;
+      }
       const body = ph === 1 ? '#6b7a90' : ph === 2 ? '#7a6b90' : '#a0405a';
       for (const sx of [-1, 1]) { rrect(c, e.x + sx * 30 - 12, y - 40, 24, 40, 6, '#3a3f48', '#1a1d24', 2); rrect(c, e.x + sx * 30 - 16, y - 8, 32, 10, 4, '#2a2f38'); }
       rrect(c, e.x - 58, y - 130, 116, 96, 20, body, '#1a1d24', 4);
@@ -355,6 +433,16 @@ const Art = (() => {
     lavarex(c, e, t) {
       const fx = e.fx || 1, step = Math.sin(t * 6) * 5;
       shadow(c, e.x, e.y, 60);
+      if (Spr.has('metal')) {
+        c.save(); c.translate(e.x, e.y); c.scale(fx, 1);
+        const run = e.state === 'charge' || e.state === 'walk';
+        Spr.draw(c, 'metal', run ? 5 + Math.floor(t * (e.state === 'charge' ? 18 : 10)) % 8 : Math.floor(t * 6) % 5, 0, 0, 165, 1);
+        const glow = e.state === 'charge' ? 1 : 0.5 + Math.sin(t * 4) * 0.2;
+        c.shadowColor = '#ff6a1a'; c.shadowBlur = 18; circle(c, 4, -62, 15, `rgba(255,${120 + glow * 80},20,${0.75 + glow * 0.25})`, '#300', 2.5); c.shadowBlur = 0;
+        for (let i = 0; i < 4; i++) poly(c, [[-42 + i * 12, -128 + i * 10], [-36 + i * 12, -146 + i * 10], [-30 + i * 12, -126 + i * 10]], '#ff7a2f', '#7a2a00', 1.5);
+        if (e.rage || e.state === 'charge') { c.shadowColor = '#f00'; c.shadowBlur = 14; circle(c, 50, -138, 7, 'rgba(255,40,40,0.75)'); c.shadowBlur = 0; }
+        c.restore(); return;
+      }
       c.save(); c.translate(e.x, e.y); c.scale(fx, 1);
       poly(c, [[-30, -60], [-95, -40 + step * 0.5], [-30, -30]], '#5b636e', '#22272e');
       rrect(c, -28, -36, 20, 36 + step * 0.3, 6, '#4a515b', '#22272e'); rrect(c, 8, -36, 20, 36 - step * 0.3, 6, '#4a515b', '#22272e');
@@ -485,10 +573,12 @@ const Art = (() => {
   function cage(c, x, y, hp, t, animal) {
     // Dino-Baby
     const ax = x + 24, ay = y + 32, hop = Math.abs(Math.sin(t * 5 + x)) * 2;
-    if (animal === 'trici') { circle(c, ax, ay - 8 - hop, 10, '#6fa8ff'); poly(c, [[ax - 12, ay - 14 - hop], [ax, ay - 26 - hop], [ax + 12, ay - 14 - hop]], '#4a7fd9'); poly(c, [[ax - 2, ay - 16 - hop], [ax, ay - 24 - hop], [ax + 2, ay - 16 - hop]], '#fff'); }
+    const sk = animal === 'trici' ? 'trici' : 'dino';
+    if (Spr.has(sk)) Spr.draw(c, sk, Math.floor(t * 6 + x) % 5, ax, ay + 10 - hop, 28, 1);
+    else if (animal === 'trici') { circle(c, ax, ay - 8 - hop, 10, '#6fa8ff'); poly(c, [[ax - 12, ay - 14 - hop], [ax, ay - 26 - hop], [ax + 12, ay - 14 - hop]], '#4a7fd9'); poly(c, [[ax - 2, ay - 16 - hop], [ax, ay - 24 - hop], [ax + 2, ay - 16 - hop]], '#fff'); }
     else { circle(c, ax, ay - 8 - hop, 10, '#7ad36b'); poly(c, [[ax - 8, ay - 16 - hop], [ax - 4, ay - 22 - hop], [ax, ay - 17 - hop], [ax + 4, ay - 22 - hop], [ax + 8, ay - 16 - hop]], '#ffb02e'); }
     const hop2 = hop;
-    circle(c, ax - 3, ay - 10 - hop2, 1.8, '#111'); circle(c, ax + 3, ay - 10 - hop2, 1.8, '#111');
+    if (!Spr.has(sk)) { circle(c, ax - 3, ay - 10 - hop2, 1.8, '#111'); circle(c, ax + 3, ay - 10 - hop2, 1.8, '#111'); }
     if (Math.floor(t * 2 + x) % 3 === 0) { circle(c, x + 40, y - 10, 11, '#fff', '#333', 1.5); heartShape(c, x + 40, y - 11, 6, '#ff3d6e'); }
     rrect(c, x + 3, y + 2, TILE - 6, 6, 2, '#666');
     rrect(c, x + 3, y + TILE - 6, TILE - 6, 5, 2, '#666');
@@ -499,6 +589,8 @@ const Art = (() => {
   function pet(c, x, y, animal, t, moving) {
     const hop = moving ? Math.abs(Math.sin(t * 12)) * 6 : Math.abs(Math.sin(t * 3)) * 2;
     shadow(c, x, y, 9);
+    const sk = animal === 'trici' ? 'trici' : 'dino';
+    if (Spr.has(sk)) { Spr.draw(c, sk, moving ? 5 + Math.floor(t * 16) % 8 : Math.floor(t * 6) % 5, x, y - hop, 34, 1); if (animal === 'trici') poly(c, [[x + 2, y - 30 - hop], [x + 6, y - 40 - hop], [x + 9, y - 30 - hop]], '#fff', '#555', 1); return; }
     const col = animal === 'trici' ? '#6fa8ff' : '#7ad36b';
     circle(c, x - 4, y - 3, 3, col); circle(c, x + 4, y - 3, 3, col);
     circle(c, x, y - 12 - hop, 10, col);
