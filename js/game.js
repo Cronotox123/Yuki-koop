@@ -1,0 +1,578 @@
+// Spielwelt: Simulation (läuft beim Gastgeber) + Darstellung (auf beiden PCs)
+'use strict';
+const ENEMY_DEF = {
+  schleimi:      { hp: 2,  speed: 70,  r: 16, gems: 0.6 },
+  flatterling:   { hp: 1,  speed: 115, r: 14, gems: 0.5, flying: true },
+  panzerkaefer:  { hp: 4,  speed: 60,  r: 20, gems: 1 },
+  schleimkoenig: { hp: 40, speed: 0,   r: 52, gems: 0, boss: true },
+};
+const SPAWN_CH = { e: 'schleimi', f: 'flatterling', r: 'panzerkaefer' };
+const MAX_HP = 5;
+
+const Game = (() => {
+  let G = null;
+  const key = (x, y) => y * 1000 + x;
+
+  function newPlayer(idx, hero) {
+    return { idx, hero, x: 0, y: 0, vx: 0, vy: 0, fx: idx ? -1 : 1, ax: idx ? -1 : 1, ay: 0, moving: false, hp: MAX_HP, inv: 0,
+             atkT: 0, cd: 0, down: false, rv: 0, spReady: 0, tp: 0, here: true, tx: 0, ty: 0 };
+  }
+
+  function create(role, heroes, myIdx) {
+    G = { role, myIdx, lv: -1, time: 0, nextId: 1, players: [newPlayer(0, heroes[0]), newPlayer(1, heroes[1])],
+          gems: 0, team: 0, events: [], outEvents: [], particles: [], texts: [], banner: null, shake: 0,
+          bothDownT: 0, teamSaid: false, plateHintT: 0, plateHintSaid: false, partnerHere: role !== 'host', won: false };
+    return G;
+  }
+
+  function load(lv) {
+    const L = LEVELS[lv]; if (!L) return;
+    G.lv = lv; G.level = L; G.H = L.map.length; G.W = L.map[0].length;
+    G.grid = L.map.map(r => r.split(''));
+    G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
+    G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.plateHintSaid = false;
+    G.particles = []; G.texts = [];
+    const spawns = [];
+    let cageN = 0;
+    for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
+      const ch = G.grid[y][x], cx = x * TILE + 24, cy = y * TILE + 40;
+      let floor = '.';
+      if (ch === 'B') G.bushes.set(key(x, y), true);
+      else if (ch === 'G') { G.gates.push({ x, y }); floor = 'G'; }
+      else if (ch === 'P') { G.plates.push({ x, y, on: false }); }
+      else if (ch === 'K') { G.cages.set(key(x, y), { x, y, hp: 3, animal: cageN++ % 2 ? 'hase' : 'fuchs' }); floor = 'K'; }
+      else if (ch === 'F') G.flags.push({ x, y, on: false });
+      else if (ch === 'X') G.portal = { x, y, open: false };
+      else if (ch === 'o') addItem('coin', cx, cy);
+      else if (ch === 'H') addItem('heart', cx, cy);
+      else if (ch === '*') { addItem('star', cx, cy); G.starsTotal++; }
+      else if (ch === '1' || ch === '2') spawns[+ch - 1] = { x: cx, y: cy };
+      else if (SPAWN_CH[ch]) { if (G.role !== 'client') addEnemy(SPAWN_CH[ch], cx, cy); }
+      else if (ch === 'M') { if (G.role !== 'client') addEnemy(L.boss, cx, cy); }
+      else floor = ch;
+      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B'].includes(floor)) floor = '.';
+      if (ch === 'B') floor = 'B';
+      G.grid[y][x] = floor;
+    }
+    G.spawns = spawns; G.checkpoint = spawns.slice();
+    G.players.forEach((p, i) => { const s = spawns[i] || spawns[0]; p.x = p.tx = s.x; p.y = p.ty = s.y; p.down = false; p.hp = MAX_HP; p.inv = 1; p.tp++; p.vx = p.vy = 0; });
+    G.bg = Art.prerender(L, G.grid, G.W, G.H);
+    Sound.music(L.music);
+    showBanner(L.name, L.intro);
+    if (G.role !== 'client') Sound.say(L.intro);
+  }
+  function addItem(type, x, y) { const it = { id: G.nextId++, type, x, y }; G.items.push(it); return it; }
+  function addEnemy(type, x, y) {
+    const d = ENEMY_DEF[type];
+    const e = { id: G.nextId++, type, x, y, hp: d.hp, maxHp: d.hp, r: d.r, fx: 1, hurt: 0, state: 'idle', t: U.rand(0, 1.5), vx: 0, vy: 0, kx: 0, ky: 0, z: 0, homeX: x, homeY: y };
+    G.enemies.push(e); return e;
+  }
+
+  // ---------- Kollision ----------
+  function solidAt(tx, ty, flying) {
+    if (tx < 0 || ty < 0 || tx >= G.W || ty >= G.H) return true;
+    const ch = G.grid[ty][tx];
+    if (ch === '#' || ch === 'R') return true;
+    if (ch === '~') return !flying;
+    if (ch === 'B') return G.bushes.has(key(tx, ty));
+    if (ch === 'G') return !G.gatesOpen;
+    if (ch === 'K') return G.cages.has(key(tx, ty));
+    return false;
+  }
+  function boxHits(x, y, hw, hh, flying) {
+    const x0 = Math.floor((x - hw) / TILE), x1 = Math.floor((x + hw) / TILE), y0 = Math.floor((y - hh) / TILE), y1 = Math.floor((y + hh) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (solidAt(tx, ty, flying)) return true;
+    return false;
+  }
+  // bewegt e (Füße bei x,y; Box um y-10) und gibt zurück, ob es angestoßen ist
+  function move(e, dx, dy, hw = 13, flying = false) {
+    let bumped = false;
+    if (dx) { if (!boxHits(e.x + dx, e.y - 10, hw, 9, flying)) e.x += dx; else { bumped = true; slide(e, dx, 0, hw, flying); } }
+    if (dy) { if (!boxHits(e.x, e.y - 10 + dy, hw, 9, flying)) e.y += dy; else { bumped = true; slide(e, 0, dy, hw, flying); } }
+    return bumped;
+  }
+  function slide(e, dx, dy, hw, flying) {
+    // um Ecken herumrutschen, damit man nicht hängen bleibt
+    for (const off of [4, 8, 12]) for (const s of [-1, 1]) {
+      if (dx && !boxHits(e.x + dx, e.y - 10 + s * off, hw, 9, flying)) { e.y += s * Math.min(off, 3); return; }
+      if (dy && !boxHits(e.x + s * off, e.y - 10 + dy, hw, 9, flying)) { e.x += s * Math.min(off, 3); return; }
+    }
+  }
+
+  // ---------- Ereignisse (Ton, Effekt, Sprache) ----------
+  function emit(ev) { if (G.role === 'host') G.outEvents.push(ev); handleEvent(ev); }
+  function handleEvent(ev) {
+    const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
+    if (ev.s && mine) Sound.play(ev.s);
+    if (ev.say && mine) Sound.say(ev.say);
+    if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
+    if (ev.txt) G.texts.push({ x: ev.x, y: ev.y, txt: ev.txt, t: 1.2, col: ev.col || '#fff' });
+    if (ev.banner && mine) showBanner(ev.banner, ev.sub);
+    if (ev.shake) G.shake = Math.max(G.shake, ev.shake);
+    if (ev.kb != null && G.role === 'client' && ev.kb === G.myIdx) { const p = G.players[G.myIdx]; p.vx = ev.vx; p.vy = ev.vy; p.inv = 1.2; }
+    if (ev.win) { G.won = true; }
+  }
+  function burst(x, y, kind, n) {
+    const cols = { pop: ['#c59bff', '#9b5de5', '#fff'], hit: ['#fff', '#ffe066'], leaf: ['#2e9b3c', '#47c057', '#8fd694'], star: ['#ffe066', '#fff', '#ffd23f'],
+                   gem: ['#4de3ff', '#fff'], heart: ['#ff3d6e', '#fff'], team: ['#fff', '#ffe066', '#4de3ff', '#ff6fa8'], dust: ['#ccc', '#aaa'], fire: ['#ff8c1a', '#ffd23f', '#ff3d1a'], metal: ['#aaa', '#ddd', '#ffd23f'] }[kind] || ['#fff'];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = U.rand(60, kind === 'team' ? 600 : 240);
+      G.particles.push({ x, y: y - 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, t: U.rand(0.4, 0.9), col: U.pick(cols), r: U.rand(2, kind === 'team' ? 7 : 5) });
+    }
+  }
+  function showBanner(title, sub) { G.banner = { title, sub, t: 3.2 }; }
+
+  // ---------- Simulation (nur Gastgeber / lokal) ----------
+  function alivePlayers() { return G.players.filter(p => !p.down && p.here); }
+  function nearestPlayer(x, y) {
+    let best = null, bd = 1e9;
+    for (const p of alivePlayers()) { const d = U.dist(x, y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
+    return [best, bd];
+  }
+
+  function controlPlayer(p, inp, dt) {
+    // eigene Bewegung (läuft auf dem PC, dem der Held gehört)
+    p.cd -= dt; p.inv -= dt; if (p.atkT > 0) p.atkT = Math.max(0, p.atkT - dt * 5);
+    if (p.down) { p.moving = false; return; }
+    const h = HEROES[p.hero];
+    const sp = h.speed * (p.atkT > 0 && h.atk === 'schwert' ? 0.6 : 1);
+    p.moving = !!(inp.x || inp.y);
+    if (p.moving) { p.ax = inp.x; p.ay = inp.y; if (inp.x) p.fx = inp.x > 0 ? 1 : -1; const n = U.norm(p.ax, p.ay); p.ax = n[0]; p.ay = n[1]; }
+    move(p, (inp.x * sp + p.vx) * dt, (inp.y * sp + p.vy) * dt);
+    p.vx *= Math.pow(0.002, dt); p.vy *= Math.pow(0.002, dt);
+    p.x = U.clamp(p.x, 20, G.W * TILE - 20); p.y = U.clamp(p.y, 30, G.H * TILE - 4);
+  }
+
+  function attack(p) {
+    if (p.down) return;
+    const h = HEROES[p.hero];
+    p.atkT = 1;
+    if (h.atk === 'schwert') {
+      emit({ s: 'swing' });
+      const hx = p.x + p.ax * 30, hy = p.y - 14 + p.ay * 30;
+      hitArea(hx, hy, 38, 1, p);
+    } else if (h.atk === 'laser') {
+      emit({ s: 'shoot' });
+      G.shots.push({ id: G.nextId++, kind: 'laser', x: p.x + p.ax * 20, y: p.y - 22 + p.ay * 14, vx: p.ax * 560, vy: p.ay * 560, t: 0.75, dmg: 1, owner: p.idx });
+    } else {
+      emit({ s: 'fire' });
+      for (const a of [-0.3, 0, 0.3]) {
+        const ang = Math.atan2(p.ay, p.ax) + a;
+        G.shots.push({ id: G.nextId++, kind: 'feuer', x: p.x + p.ax * 18, y: p.y - 30, vx: Math.cos(ang) * 340, vy: Math.sin(ang) * 340, t: 0.38, dmg: 1, owner: p.idx, pierce: true, hitIds: [] });
+      }
+    }
+  }
+  function hitArea(hx, hy, r, dmg, p) {
+    for (const e of G.enemies) if (U.dist(hx, hy, e.x, e.y - 12 - (e.z || 0)) < r + e.r && (e.z || 0) < 30) damageEnemy(e, dmg, p.x, p.y, p);
+    hitTilesAround(hx, hy + 10, r * 0.8);
+  }
+  function hitTilesAround(x, y, r) {
+    const x0 = Math.floor((x - r) / TILE), x1 = Math.floor((x + r) / TILE), y0 = Math.floor((y - r) / TILE), y1 = Math.floor((y + r) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) hitTile(tx, ty);
+  }
+  function hitTile(tx, ty) {
+    const k = key(tx, ty);
+    if (G.bushes.has(k)) {
+      G.bushes.delete(k);
+      const cx = tx * TILE + 24, cy = ty * TILE + 40;
+      emit({ s: 'bush', fx: 'leaf', x: cx, y: cy, n: 14 });
+      const r = Math.random();
+      if (r < 0.35) addItem('coin', cx, cy); else if (r < 0.45) addItem('heart', cx, cy);
+      return true;
+    }
+    const c = G.cages.get(k);
+    if (c && !c.hitCd) {
+      c.hp--; c.hitCd = 0.25;
+      const cx = tx * TILE + 24, cy = ty * TILE + 40;
+      emit({ s: 'cage', fx: 'metal', x: cx, y: cy, n: 8 });
+      if (c.hp <= 0) {
+        G.cages.delete(k);
+        emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: 'Danke!', col: '#ffe066', say: c.animal === 'fuchs' ? 'Das Fuchs-Baby ist frei! Danke!' : 'Das Hasen-Baby ist frei! Danke!' });
+        for (let i = 0; i < 5; i++) addItem('coin', cx + U.rand(-30, 30), cy + U.rand(-20, 20));
+        G.freedAnimals = (G.freedAnimals || 0) + 1;
+      }
+      return true;
+    }
+    return false;
+  }
+  function damageEnemy(e, dmg, fromX, fromY, p) {
+    if (e.hurt > 0.05 || e.hp <= 0) return;
+    e.hp -= dmg; e.hurt = 0.25;
+    const [nx, ny] = U.norm(e.x - fromX, e.y - fromY);
+    if (!ENEMY_DEF[e.type].boss) { e.kx = nx * 320; e.ky = ny * 320; }
+    G.team = Math.min(1, G.team + (ENEMY_DEF[e.type].boss ? 0.04 : 0.07));
+    emit({ s: 'hit', fx: 'hit', x: e.x, y: e.y - (e.z || 0), n: 6 });
+    if (e.hp <= 0) killEnemy(e);
+  }
+  function killEnemy(e) {
+    const d = ENEMY_DEF[e.type];
+    e.dead = true;
+    if (d.boss) {
+      emit({ s: 'win', fx: 'star', x: e.x, y: e.y, n: 60, shake: 0.6, banner: 'Gewonnen!', sub: 'Der Schleim-König ist besiegt!', say: 'Juhu! Der Schleim-König ist besiegt! Ihr seid super!' });
+      G.bossDead = true;
+      for (let i = 0; i < 12; i++) addItem('coin', e.x + U.rand(-80, 80), e.y + U.rand(-50, 50));
+      G.enemies.forEach(o => { if (!o.dead) { o.dead = true; emit({ fx: 'pop', x: o.x, y: o.y, n: 10 }); } });
+      const tx = Math.floor(e.x / TILE), ty = Math.floor(e.y / TILE);
+      G.portal = { x: tx, y: Math.max(2, ty - 1), open: true };
+      return;
+    }
+    emit({ s: 'pop', fx: e.type === 'panzerkaefer' ? 'metal' : 'pop', x: e.x, y: e.y, n: 14 });
+    if (Math.random() < d.gems) addItem('coin', e.x, e.y);
+    else if (Math.random() < 0.15) addItem('heart', e.x, e.y);
+  }
+  function hurtPlayer(p, fromX, fromY) {
+    if (p.inv > 0 || p.down || !p.here) return;
+    p.hp--; p.inv = 1.3;
+    const [nx, ny] = U.norm(p.x - fromX, p.y - fromY);
+    p.vx = nx * 380; p.vy = ny * 380;
+    emit({ s: 'hurt', fx: 'heart', x: p.x, y: p.y, n: 6, kb: p.idx, vx: p.vx, vy: p.vy, shake: 0.15 });
+    if (p.hp <= 0) {
+      p.down = true; p.rv = 0;
+      const other = G.players[1 - p.idx];
+      emit({ s: 'down', to: p.idx, say: other.here && !other.down ? 'Oh nein! Dein Freund muss dich retten!' : null });
+      if (other.here && !other.down) emit({ to: other.idx, say: 'Hilfe! Lauf zur Blase und rette deinen Freund!', banner: 'Rette deinen Freund!', sub: 'Lauf zur Blase!' });
+    }
+  }
+
+  function updateEnemies(dt) {
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      const d = ENEMY_DEF[e.type];
+      e.t -= dt; e.hurt -= dt;
+      if (e.kx || e.ky) { move(e, e.kx * dt, e.ky * dt, 12, d.flying); e.kx *= Math.pow(0.001, dt); e.ky *= Math.pow(0.001, dt); if (Math.abs(e.kx) + Math.abs(e.ky) < 10) e.kx = e.ky = 0; }
+      const [tp, td] = nearestPlayer(e.x, e.y);
+      if (e.type === 'schleimi') {
+        if (e.t <= 0) {
+          if (tp && td < 320) { const [nx, ny] = U.norm(tp.x - e.x, tp.y - e.y); e.vx = nx * d.speed * 1.6; e.vy = ny * d.speed * 1.6; e.t = U.rand(0.7, 1.1); }
+          else { const a = Math.random() * 6.28; e.vx = Math.cos(a) * d.speed * 0.6; e.vy = Math.sin(a) * d.speed * 0.6; e.t = U.rand(1, 2); }
+        }
+        const hop = (e.t % 0.6) < 0.35 ? 1 : 0.15;
+        if (move(e, e.vx * hop * dt, e.vy * hop * dt, 13)) { e.vx *= -1; e.vy *= -1; }
+        if (e.vx) e.fx = Math.sign(e.vx);
+      } else if (e.type === 'flatterling') {
+        if (tp && td < 360) { const [nx, ny] = U.norm(tp.x - e.x + Math.sin(G.time * 3 + e.id) * 60, tp.y - e.y); e.vx = U.lerp(e.vx, nx * d.speed, dt * 2); e.vy = U.lerp(e.vy, ny * d.speed, dt * 2); }
+        else { e.vx = Math.sin(G.time + e.id) * 40; e.vy = Math.cos(G.time * 0.7 + e.id) * 40; }
+        move(e, e.vx * dt, e.vy * dt, 10, true);
+      } else if (e.type === 'panzerkaefer') {
+        if (e.state === 'idle') {
+          if (e.t <= 0) { const a = Math.random() * 6.28; e.vx = Math.cos(a) * d.speed; e.vy = Math.sin(a) * d.speed; e.t = U.rand(1, 2); }
+          if (move(e, e.vx * dt, e.vy * dt, 16)) { e.vx *= -1; e.vy *= -1; }
+          if (tp && td < 280 && e.t < 0.8) { e.state = 'aim'; e.t = 0.7; const n = U.norm(tp.x - e.x, tp.y - e.y); e.vx = n[0]; e.vy = n[1]; emit({ s: 'click' }); }
+        } else if (e.state === 'aim') { if (e.t <= 0) { e.state = 'charge'; e.t = 0.9; } }
+        else if (e.state === 'charge') {
+          if (move(e, e.vx * 380 * dt, e.vy * 380 * dt, 16) || e.t <= 0) { e.state = 'idle'; e.t = 1.2; e.vx = e.vy = 0; emit({ s: 'bounce', fx: 'dust', x: e.x, y: e.y, n: 6 }); }
+        }
+        if (e.vx) e.fx = Math.sign(e.vx);
+      } else if (e.type === 'schleimkoenig') updateBoss(e, dt, tp);
+      // Berührung tut weh
+      for (const p of G.players) if (!p.down && p.here && U.dist(p.x, p.y - 10, e.x, e.y - 10) < e.r + 10 && (e.z || 0) < 25) hurtPlayer(p, e.x, e.y);
+    }
+    G.enemies = G.enemies.filter(e => !e.dead);
+  }
+  function updateBoss(e, dt, tp) {
+    if (!e.rage && e.hp <= e.maxHp / 2) { e.rage = true; emit({ s: 'boss', say: 'Jetzt ist er wütend! Passt auf!', shake: 0.4 }); }
+    if (e.state === 'idle') {
+      if (e.t <= 0) {
+        if (!e.met) { e.met = true; emit({ s: 'boss', shake: 0.5 }); }
+        const target = tp || G.players[0];
+        e.state = 'jump'; e.jt = 0; e.jd = e.rage ? 0.85 : 1.1;
+        e.sx = e.x; e.sy = e.y;
+        e.ex = U.clamp(target.x + U.rand(-40, 40), 3 * TILE, (G.W - 3) * TILE); e.ey = U.clamp(target.y + U.rand(-30, 30), 4 * TILE, (G.H - 2) * TILE);
+        e.fx = Math.sign(e.ex - e.x) || 1;
+      }
+    } else if (e.state === 'jump') {
+      e.jt += dt; const k = Math.min(1, e.jt / e.jd);
+      e.x = U.lerp(e.sx, e.ex, k); e.y = U.lerp(e.sy, e.ey, k); e.z = Math.sin(k * Math.PI) * 140;
+      if (k >= 1) {
+        e.z = 0; e.state = 'roar'; e.t = e.rage ? 0.8 : 1.3;
+        emit({ s: 'boss', fx: 'dust', x: e.x, y: e.y, n: 20, shake: 0.35 });
+        for (const p of G.players) if (U.dist(p.x, p.y, e.x, e.y) < 110) hurtPlayer(p, e.x, e.y);
+        const small = G.enemies.filter(o => o.type === 'schleimi' && !o.dead).length;
+        if (small < (e.rage ? 6 : 4)) for (let i = 0; i < (e.rage ? 2 : 1); i++) {
+          const s = addEnemy('schleimi', e.x + U.rand(-70, 70), e.y + U.rand(10, 40));
+          if (boxHits(s.x, s.y - 10, 13, 9)) { s.x = e.x; s.y = e.y + 20; }
+          s.kx = U.rand(-200, 200); s.ky = U.rand(50, 200);
+        }
+      }
+    } else if (e.state === 'roar') { if (e.t <= 0) { e.state = 'idle'; e.t = e.rage ? 0.5 : 1.0; } }
+  }
+
+  function updateShots(dt) {
+    for (const s of G.shots) {
+      s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      const tx = Math.floor(s.x / TILE), ty = Math.floor((s.y + 12) / TILE);
+      if (s.t <= 0) { s.dead = true; continue; }
+      if (hitTile(tx, ty) || solidAt(tx, ty, true)) { s.dead = true; emit({ fx: s.kind === 'feuer' ? 'fire' : 'hit', x: s.x, y: s.y + 16, n: 5 }); continue; }
+      const owner = G.players[s.owner];
+      for (const e of G.enemies) {
+        if (e.dead || (s.hitIds && s.hitIds.includes(e.id))) continue;
+        if (U.dist(s.x, s.y, e.x, e.y - 14 - (e.z || 0)) < e.r + 8 && (e.z || 0) < 40) {
+          damageEnemy(e, s.dmg, s.x - s.vx, s.y - s.vy, owner);
+          if (s.pierce) s.hitIds.push(e.id); else { s.dead = true; break; }
+        }
+      }
+    }
+    G.shots = G.shots.filter(s => !s.dead);
+  }
+
+  function updateWorld(dt) {
+    G.time += dt;
+    for (const c of G.cages.values()) if (c.hitCd) c.hitCd = Math.max(0, c.hitCd - dt);
+    updateEnemies(dt);
+    updateShots(dt);
+    const ps = G.players.filter(p => p.here);
+    // Gegenstände einsammeln
+    for (const it of G.items) {
+      for (const p of ps) {
+        if (p.down || it.dead || U.dist(p.x, p.y, it.x, it.y) > 34) continue;
+        if (it.type === 'coin') { G.gems++; it.dead = true; emit({ s: 'coin', fx: 'gem', x: it.x, y: it.y, n: 6 }); }
+        else if (it.type === 'heart') { if (p.hp < MAX_HP) { p.hp++; it.dead = true; emit({ s: 'heart', fx: 'heart', x: it.x, y: it.y, n: 8, txt: '+1', col: '#ff3d6e' }); } }
+        else if (it.type === 'star') {
+          it.dead = true; G.stars++;
+          const left = G.starsTotal - G.stars;
+          if (left > 0) emit({ s: 'star', fx: 'star', x: it.x, y: it.y, n: 30, banner: 'Sternkristall!', sub: '★ ' + G.stars + ' von ' + G.starsTotal, say: 'Ein Sternkristall! Noch ' + (left === 1 ? 'einer' : left) + '!' });
+          else { if (G.portal) G.portal.open = true; emit({ s: 'portal', fx: 'star', x: it.x, y: it.y, n: 40, banner: 'Alle Sterne!', sub: 'Das Portal ist offen!', say: 'Alle Sternkristalle! Das Portal ist jetzt offen! Lauft hin!' }); }
+        }
+      }
+    }
+    G.items = G.items.filter(i => !i.dead);
+    // Team-Schalter
+    if (G.plates.length && !G.gatesOpen) {
+      let n = 0;
+      for (const pl of G.plates) {
+        const was = pl.on;
+        pl.on = ps.some(p => !p.down && U.dist(p.x, p.y - 10, pl.x * TILE + 24, pl.y * TILE + 24) < 26);
+        if (pl.on && !was) emit({ s: 'plate' });
+        if (pl.on) n++;
+      }
+      if (n === G.plates.length) { G.gatesOpen = true; emit({ s: 'gate', shake: 0.3, banner: 'Super Teamarbeit!', sub: 'Das Tor ist offen!', say: 'Super Teamarbeit! Das Tor ist offen!' }); }
+      else if (n > 0) { G.plateHintT += dt; if (G.plateHintT > 1.5 && !G.plateHintSaid) { G.plateHintSaid = true; emit({ say: 'Das ist ein Team-Schalter! Der andere Held muss auf den anderen roten Knopf!', banner: 'Team-Schalter!', sub: 'Beide müssen drücken!' }); } }
+      else G.plateHintT = 0;
+    }
+    // Fahnen
+    for (const f of G.flags) if (!f.on) for (const p of ps) if (!p.down && U.dist(p.x, p.y, f.x * TILE + 24, f.y * TILE + 40) < 40) {
+      f.on = true; G.checkpoint = [{ x: f.x * TILE + 10, y: f.y * TILE + 44 }, { x: f.x * TILE + 40, y: f.y * TILE + 44 }];
+      emit({ s: 'heart', fx: 'star', x: f.x * TILE + 24, y: f.y * TILE + 30, n: 12, txt: 'Gespeichert!', col: '#7f7' });
+      for (const q of ps) if (!q.down) q.hp = MAX_HP;
+    }
+    // Retten
+    for (const p of ps) {
+      if (!p.down) continue;
+      const o = G.players[1 - p.idx];
+      if (o.here && !o.down && U.dist(o.x, o.y, p.x, p.y) < 64) {
+        p.rv += dt / 1.3;
+        if (p.rv >= 1) { p.down = false; p.hp = 3; p.inv = 2; p.rv = 0; emit({ s: 'revive', fx: 'star', x: p.x, y: p.y, n: 25, txt: 'Gerettet!', col: '#7f7', say: 'Gerettet! Super!' }); }
+      } else p.rv = Math.max(0, p.rv - dt * 0.5);
+    }
+    // Alle umgefallen -> zurück zur Fahne
+    if (ps.length && ps.every(p => p.down)) {
+      G.bothDownT += dt;
+      if (G.bothDownT > 2.2) {
+        G.bothDownT = 0;
+        G.players.forEach((p, i) => { const s = G.checkpoint[i] || G.checkpoint[0]; p.x = s.x; p.y = s.y; p.hp = MAX_HP; p.down = false; p.rv = 0; p.inv = 2; p.tp++; p.vx = p.vy = 0; });
+        emit({ s: 'revive', banner: 'Nochmal!', sub: 'Ihr schafft das!', say: 'Macht nichts! Nochmal! Ihr schafft das!' });
+      }
+    } else G.bothDownT = 0;
+    // Team-Kraft
+    if (G.team >= 1 && !G.teamSaid) { G.teamSaid = true; emit({ s: 'star', banner: 'Team-Kraft voll!', sub: 'Beide drücken E!', say: 'Die Team-Kraft ist voll! Drückt beide die Taste E!' }); }
+    for (const p of G.players) p.spReady = Math.max(0, p.spReady - dt);
+    // Portal
+    if (G.portal && G.portal.open) {
+      const px = G.portal.x * TILE + 24, py = G.portal.y * TILE + 40;
+      const inside = ps.filter(p => !p.down && U.dist(p.x, p.y, px, py) < 40);
+      if (inside.length && !G.portalT) { G.portalT = 0.01; }
+      if (G.portalT) { G.portalT += dt; if (G.portalT > 0.8) { G.portalT = 0; nextLevel(); } }
+    }
+  }
+  function special(p) {
+    if (p.down) return;
+    if (G.team < 1) { emit({ to: p.idx, s: 'click', txt: 'Noch nicht voll', x: p.x, y: p.y - 60 }); return; }
+    p.spReady = 1.5;
+    const o = G.players[1 - p.idx];
+    const partnerOk = !o.here || o.down;
+    if (o.spReady > 0 || partnerOk) {
+      G.team = 0; G.teamSaid = false; p.spReady = o.spReady = 0;
+      emit({ s: 'team', fx: 'team', x: p.x, y: p.y, n: 60, shake: 0.6, banner: 'TEAM-BLITZ!', say: 'Team-Blitz!' });
+      if (o.here && !o.down) emit({ fx: 'team', x: o.x, y: o.y, n: 40 });
+      for (const e of G.enemies) {
+        const near = G.players.some(q => q.here && U.dist(q.x, q.y, e.x, e.y) < 560);
+        if (near) { e.hurt = 0; damageEnemy(e, ENEMY_DEF[e.type].boss ? 6 : 3, p.x, p.y, p); }
+      }
+    } else emit({ to: p.idx, s: 'click', txt: 'Warte auf Freund...', x: p.x, y: p.y - 60, col: '#ffe066' });
+    if (!(o.spReady > 0) && o.here && !o.down && G.team >= 1) emit({ to: o.idx, say: 'Schnell! Drück auch E!' });
+  }
+  function nextLevel() {
+    const n = G.lv + 1;
+    if (n >= LEVELS.length) {
+      emit({ win: true, s: 'win', say: 'Ihr habt alle Welten geschafft! Ihr seid echte Helden!' });
+      return;
+    }
+    emit({ s: 'portal' });
+    load(n);
+    try { localStorage.setItem('koop-level', String(n)); } catch (e) {}
+  }
+
+  // ---------- Darstellung ----------
+  let camX = 0, camY = 0;
+  function render(c, dt) {
+    const me = G.players[G.myIdx] || G.players[0];
+    let fx, fy;
+    if (G.role === 'local') { const a = G.players[0], b = G.players[1]; fx = (a.x + b.x) / 2; fy = (a.y + b.y) / 2; }
+    else { fx = me.x; fy = me.y; }
+    const tx = U.clamp(fx - VIEW_W / 2, 0, Math.max(0, G.W * TILE - VIEW_W)), ty = U.clamp(fy - 20 - VIEW_H / 2, 0, Math.max(0, G.H * TILE - VIEW_H));
+    camX = U.lerp(camX, tx, Math.min(1, dt * 8)); camY = U.lerp(camY, ty, Math.min(1, dt * 8));
+    if (Math.abs(camX - tx) > 400 || Math.abs(camY - ty) > 400) { camX = tx; camY = ty; }
+    let ox = G.W * TILE < VIEW_W ? (VIEW_W - G.W * TILE) / 2 : 0, oy = G.H * TILE < VIEW_H ? (VIEW_H - G.H * TILE) / 2 : 0;
+    const sh = G.shake > 0 ? G.shake * 14 : 0; G.shake = Math.max(0, G.shake - dt);
+    c.fillStyle = '#111'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+    c.save();
+    c.translate(Math.round(-camX + ox + U.rand(-sh, sh)), Math.round(-camY + oy + U.rand(-sh, sh)));
+    c.drawImage(G.bg, 0, 0);
+    const t = G.time;
+    const vx0 = camX - 60, vx1 = camX + VIEW_W + 60, vy0 = camY - 80, vy1 = camY + VIEW_H + 120;
+    const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
+    // Boden-Objekte
+    for (const pl of G.plates) Art.plate(c, pl.x * TILE, pl.y * TILE, pl.on || G.gatesOpen, t);
+    if (G.portal) Art.portal(c, G.portal.x * TILE, G.portal.y * TILE, G.portal.open, t);
+    // Sortierte Objekte (nach y)
+    const list = [];
+    for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.bush(c, x * TILE, y * TILE)]); }
+    for (const g of G.gates) list.push([g.y * TILE + (G.gatesOpen ? 0 : 46), () => Art.gate(c, g.x * TILE, g.y * TILE, G.gatesOpen, t)]);
+    for (const cg of G.cages.values()) list.push([cg.y * TILE + 46, () => Art.cage(c, cg.x * TILE, cg.y * TILE, cg.hp, t, cg.animal)]);
+    for (const f of G.flags) list.push([f.y * TILE + 46, () => Art.flag(c, f.x * TILE, f.y * TILE, f.on, t)]);
+    for (const it of G.items) if (vis(it.x, it.y)) list.push([it.y, () => Art.item(c, it, t)]);
+    for (const e of G.enemies) if (vis(e.x, e.y)) list.push([e.y, () => Art.enemy(c, e, t)]);
+    for (const p of G.players) if (p.here) list.push([p.y, () => Art.hero(c, p.x, p.y, p, t)]);
+    list.sort((a, b) => a[0] - b[0]);
+    for (const [, fn] of list) fn();
+    // Schüsse
+    for (const s of G.shots) {
+      if (s.kind === 'laser') { c.strokeStyle = '#4ff'; c.lineWidth = 6; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+      else { Art.circle(c, s.x, s.y, 10, 'rgba(255,140,26,0.8)'); Art.circle(c, s.x, s.y, 5, '#ffe066'); }
+    }
+    // Partikel
+    for (const q of G.particles) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt; q.vx *= 0.97; c.globalAlpha = Math.max(0, Math.min(1, q.t * 2)); Art.circle(c, q.x, q.y, q.r, q.col); }
+    c.globalAlpha = 1; G.particles = G.particles.filter(q => q.t > 0);
+    for (const tx of G.texts) {
+      tx.t -= dt; tx.y -= 40 * dt;
+      c.globalAlpha = Math.min(1, tx.t * 2); c.font = 'bold 24px sans-serif'; c.textAlign = 'center';
+      c.lineWidth = 5; c.strokeStyle = '#000'; c.strokeText(tx.txt, tx.x, tx.y - 40); c.fillStyle = tx.col; c.fillText(tx.txt, tx.x, tx.y - 40);
+    }
+    c.globalAlpha = 1; G.texts = G.texts.filter(x => x.t > 0);
+    // Boss-Lebensbalken über dem Boss
+    c.restore();
+    drawHud(c, dt, ox - camX, oy - camY);
+  }
+
+  function drawHud(c, dt, ox, oy) {
+    const t = G.time;
+    const me = G.players[G.myIdx] || G.players[0];
+    const drawHearts = (p, x, y, s) => { for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s, i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff'); };
+    const panel = (x, y, w, h) => Art.rrect(c, x, y, w, h, 12, 'rgba(0,0,0,0.45)');
+    if (G.role === 'local') {
+      panel(8, 8, 170, 40); drawHearts(G.players[0], 30, 28, 11);
+      panel(VIEW_W - 178, 8, 170, 40); drawHearts(G.players[1], VIEW_W - 156, 28, 11);
+    } else {
+      panel(8, 8, 170, 40); drawHearts(me, 30, 28, 11);
+      const o = G.players[1 - G.myIdx];
+      if (o.here) { panel(VIEW_W - 136, 8, 128, 30); drawHearts(o, VIEW_W - 120, 23, 7); c.fillStyle = HEROES[o.hero].color; Art.circle(c, VIEW_W - 22, 23, 7, HEROES[o.hero].color, '#fff'); }
+      else { c.fillStyle = '#fff'; c.font = 'bold 16px sans-serif'; c.textAlign = 'right'; c.fillText('Freund fehlt...', VIEW_W - 14, 28); }
+    }
+    // Sterne + Kristalle
+    const midX = VIEW_W / 2;
+    if (G.starsTotal) { panel(midX - 70, 8, 140, 40); for (let i = 0; i < G.starsTotal; i++) Art.star(c, midX - 40 + i * 40, 28, 15, 7, i < G.stars ? '#ffe066' : 'rgba(0,0,0,0.4)', '#fff'); }
+    panel(8, 54, 100, 32);
+    c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(26, 60); c.lineTo(36, 70); c.lineTo(26, 80); c.lineTo(16, 70); c.fill();
+    c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'left'; c.fillText(G.gems, 44, 78);
+    // Team-Kraft-Balken
+    const bw = 220, bx = midX - bw / 2, by = VIEW_H - 34;
+    Art.rrect(c, bx - 4, by - 4, bw + 8, 26, 12, 'rgba(0,0,0,0.5)');
+    const full = G.team >= 1;
+    Art.rrect(c, bx, by, Math.max(10, bw * G.team), 18, 9, full ? `hsl(${(t * 200) % 360},90%,60%)` : '#ffd23f');
+    c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText(full ? 'TEAM-KRAFT!  Taste E' : 'Team-Kraft', midX, by + 14);
+    // Boss-Leben
+    const boss = G.enemies.find(e => ENEMY_DEF[e.type].boss);
+    if (boss) {
+      const w = 400; Art.rrect(c, midX - w / 2 - 4, 56, w + 8, 24, 10, 'rgba(0,0,0,0.6)');
+      Art.rrect(c, midX - w / 2, 60, w * boss.hp / boss.maxHp, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
+      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText('👑 Schleim-König', midX, 73);
+    }
+    // Pfeil zum Freund, wenn er nicht zu sehen ist
+    if (G.role !== 'local') {
+      const o = G.players[1 - G.myIdx];
+      if (o.here) {
+        const sx = o.x + ox, sy = o.y - 20 + oy;
+        if (sx < 0 || sx > VIEW_W || sy < 0 || sy > VIEW_H) {
+          const cx = VIEW_W / 2, cy = VIEW_H / 2, a = Math.atan2(sy - cy, sx - cx);
+          const ex = U.clamp(cx + Math.cos(a) * 1000, 40, VIEW_W - 40), ey = U.clamp(cy + Math.sin(a) * 1000, 60, VIEW_H - 60);
+          c.save(); c.translate(ex, ey); c.rotate(a);
+          c.fillStyle = o.down ? (Math.floor(t * 4) % 2 ? '#ff3d6e' : '#fff') : HEROES[o.hero].color; c.strokeStyle = '#fff'; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(22, 0); c.lineTo(-12, -16); c.lineTo(-6, 0); c.lineTo(-12, 16); c.closePath(); c.fill(); c.stroke();
+          c.restore();
+        }
+      }
+    }
+    // Großes Banner
+    if (G.banner) {
+      const b = G.banner; b.t -= dt;
+      const a = Math.min(1, b.t * 2, (3.2 - b.t) * 4);
+      c.globalAlpha = Math.max(0, a);
+      c.textAlign = 'center'; c.font = 'bold 54px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000';
+      c.strokeText(b.title, midX, 170); c.fillStyle = '#ffe066'; c.fillText(b.title, midX, 170);
+      if (b.sub) { c.font = 'bold 30px sans-serif'; c.lineWidth = 6; c.strokeText(b.sub, midX, 215); c.fillStyle = '#fff'; c.fillText(b.sub, midX, 215); }
+      c.globalAlpha = 1; if (b.t <= 0) G.banner = null;
+    }
+  }
+
+  // ---------- Netzwerk-Zustand ----------
+  const r1 = v => Math.round(v);
+  function snapshot() {
+    const ev = G.outEvents; G.outEvents = [];
+    return {
+      t: 's', lv: G.lv, tm: +G.time.toFixed(2),
+      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0]),
+      e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp]),
+      s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
+      i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
+      b: [...G.bushes.keys()], c: [...G.cages.values()].map(c => [c.x, c.y, c.hp, c.animal]),
+      d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2)],
+      ev,
+    };
+  }
+  function applySnapshot(s) {
+    if (s.lv !== G.lv) load(s.lv);
+    G.time = s.tm;
+    s.p.forEach((a, i) => {
+      const p = G.players[i];
+      const mine = i === G.myIdx;
+      p.hero = a[12]; p.here = !!a[13]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8];
+      if (!mine) { p.tx = a[0]; p.ty = a[1]; p.fx = a[2]; p.ax = a[3]; p.ay = a[4]; p.moving = !!a[5]; p.inv = a[9]; if (a[10] > p.atkT) p.atkT = a[10]; }
+      if (mine && p.down) { p.x = a[0]; p.y = a[1]; }
+      if (p.tp !== a[11]) { p.tp = a[11]; p.x = p.tx = a[0]; p.y = p.ty = a[1]; p.vx = p.vy = 0; }
+    });
+    const old = new Map(G.enemies.map(e => [e.id, e]));
+    G.enemies = s.e.map(a => {
+      let e = old.get(a[0]);
+      if (!e) e = { id: a[0], type: a[1], x: a[2], y: a[3], r: ENEMY_DEF[a[1]].r };
+      e.tx = a[2]; e.ty = a[3]; e.fx = a[4]; e.hurt = a[5] ? 0.2 : 0; e.state = a[6]; e.tz = a[7]; e.rage = !!a[8]; e.hp = a[9]; e.maxHp = a[10];
+      return e;
+    });
+    G.shots = s.s.map(a => ({ id: a[0], kind: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5] }));
+    G.items = s.i.map(a => ({ id: a[0], type: a[1], x: a[2], y: a[3] }));
+    G.bushes = new Map(s.b.map(k => [k, true]));
+    G.cages = new Map(s.c.map(a => [key(a[0], a[1]), { x: a[0], y: a[1], hp: a[2], animal: a[3] }]));
+    const d = s.d; G.gatesOpen = !!d[0]; d[1].forEach((v, i) => { if (G.plates[i]) G.plates[i].on = !!v; }); d[2].forEach((v, i) => { if (G.flags[i]) G.flags[i].on = !!v; });
+    G.portal = d[3] ? { x: d[3][0], y: d[3][1], open: !!d[3][2] } : null; G.stars = d[4]; G.starsTotal = d[5]; G.gems = d[6]; G.team = d[7];
+    for (const ev of s.ev) handleEvent(ev);
+  }
+  // Client: weiche Bewegung zwischen den Snapshots
+  function smooth(dt) {
+    const k = Math.min(1, dt * 14);
+    for (const e of G.enemies) { if (e.tx == null) continue; e.x = U.lerp(e.x, e.tx, k); e.y = U.lerp(e.y, e.ty, k); e.z = U.lerp(e.z || 0, e.tz || 0, k); }
+    for (const s of G.shots) { s.x += s.vx * dt; s.y += s.vy * dt; }
+    const o = G.players[1 - G.myIdx];
+    if (G.role === 'client' || G.role === 'host') { o.x = U.lerp(o.x, o.tx, k); o.y = U.lerp(o.y, o.ty, k); if (o.atkT > 0) o.atkT = Math.max(0, o.atkT - dt * 5); }
+    G.time += dt;
+  }
+  return { create, load, controlPlayer, attack, special, updateWorld, render, snapshot, applySnapshot, smooth, get G() { return G; } };
+})();
