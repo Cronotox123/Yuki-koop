@@ -8,6 +8,7 @@ const ENEMY_DEF = {
   kanone:  { hp: 2,  speed: 0,   r: 16, gems: 0.8 },
   lavarex:    { hp: 50, speed: 55,  r: 50, gems: 0, boss: true },
   frostbot:   { hp: 45, speed: 0,   r: 46, gems: 0, boss: true },
+  kaiser:     { hp: 75, speed: 50,  r: 52, gems: 0, boss: true },
 };
 const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone' };
 const MAX_HP = 5;
@@ -58,7 +59,7 @@ const Game = (() => {
       else if (SPAWN_CH[ch]) { if (G.role !== 'client') addEnemy(SPAWN_CH[ch], cx, cy); }
       else if (ch === 'M') { if (G.role !== 'client') addEnemy(L.boss, cx, cy); }
       else floor = ch;
-      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D'].includes(floor)) floor = '.';
+      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>'].includes(floor)) floor = '.';
       if (ch === 'B') floor = 'B';
       G.grid[y][x] = floor;
     }
@@ -164,6 +165,7 @@ const Game = (() => {
       if (Math.abs(p.y - oy) < Math.abs(p.iy * dt) * 0.5) p.iy *= -0.3;
       p.moving = p.moving || Math.hypot(p.ix, p.iy) > 30;
     } else {
+      if (tile === '<' || tile === '>') move(p, (tile === '>' ? 130 : -130) * dt, 0);
       p.ix = inp.x * sp; p.iy = inp.y * sp;
       move(p, (inp.x * sp + p.vx) * dt, (inp.y * sp + p.vy) * dt);
     }
@@ -225,7 +227,7 @@ const Game = (() => {
   }
   function damageEnemy(e, dmg, fromX, fromY, p) {
     if (e.hurt > 0.05 || e.hp <= 0) return;
-    if (e.type === 'frostbot' && e.state === 'stun') dmg *= 2;
+    if ((e.type === 'frostbot' || e.type === 'kaiser') && e.state === 'stun') dmg *= 2;
     e.hp -= dmg; e.hurt = 0.25;
     const [nx, ny] = U.norm(e.x - fromX, e.y - fromY);
     if (!ENEMY_DEF[e.type].boss) { e.kx = nx * 320; e.ky = ny * 320; }
@@ -297,8 +299,9 @@ const Game = (() => {
       } else if (e.type === 'megabot') updateBoss(e, dt, tp);
       else if (e.type === 'lavarex') updateGolem(e, dt, tp);
       else if (e.type === 'frostbot') updateFrost(e, dt, tp);
+      else if (e.type === 'kaiser') updateKaiser(e, dt, tp);
       // Berührung tut weh
-      if (!(e.type === 'frostbot' && e.state === 'stun')) for (const p of G.players) if (!p.down && p.here && U.dist(p.x, p.y - 10, e.x, e.y - 10) < e.r + 10 && (e.z || 0) < 25) hurtPlayer(p, e.x, e.y);
+      if (!((e.type === 'frostbot' || e.type === 'kaiser') && e.state === 'stun')) for (const p of G.players) if (!p.down && p.here && U.dist(p.x, p.y - 10, e.x, e.y - 10) < e.r + 10 && (e.z || 0) < 25) hurtPlayer(p, e.x, e.y);
     }
     G.enemies = G.enemies.filter(e => !e.dead);
   }
@@ -363,6 +366,15 @@ const Game = (() => {
         if (e.rage && G.enemies.filter(o => o.type === 'drohne' && !o.dead).length < 3) addEnemy('drohne', e.x, e.y - 40);
       }
     } else if (e.state === 'stun') { if (e.t <= 0) { e.state = 'idle'; e.t = e.rage ? 0.6 : 1.0; } }
+  }
+  // Endboss Robo-Kaiser: 3 Phasen (Kugel-Ringe, Rammen, Springen)
+  function updateKaiser(e, dt, tp) {
+    const ph = e.hp > e.maxHp * 0.66 ? 1 : e.hp > e.maxHp * 0.33 ? 2 : 3;
+    if (ph !== e.phase) { if (e.phase) { emit({ s: 'boss', shake: 0.6, fx: 'team', x: e.x, y: e.y - 60, n: 40 }); e.state = 'idle'; e.t = 1.2; e.z = 0; } e.phase = ph; e.rage = ph === 3; }
+    if (!e.met) { e.met = true; e.t = 1.5; e.state = 'idle'; emit({ s: 'boss', shake: 0.6 }); }
+    if (ph === 1) updateGolem(e, dt, tp);
+    else if (ph === 2) { if (e.state === 'walk' || e.state === 'charge' && e.vx === undefined) e.state = 'idle'; updateFrost(e, dt, tp); }
+    else { if (!['idle', 'jump', 'roar'].includes(e.state)) { e.state = 'idle'; e.t = 0.8; } updateBoss(e, dt, tp); }
   }
   function updateShots(dt) {
     for (const s of G.shots) {
@@ -634,7 +646,7 @@ const Game = (() => {
     if (boss) {
       const w = 400; Art.rrect(c, midX - w / 2 - 4, 56, w + 8, 24, 10, 'rgba(0,0,0,0.6)');
       Art.rrect(c, midX - w / 2, 60, w * boss.hp / boss.maxHp, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
-      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König' }[boss.type], midX, 73);
+      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser' }[boss.type], midX, 73);
     }
     // Pfeil zum Freund, wenn er nicht zu sehen ist
     if (G.role !== 'local') {

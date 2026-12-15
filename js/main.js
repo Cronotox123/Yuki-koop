@@ -86,7 +86,7 @@
     localStorage.setItem('koop-raum', roomCode);
     const maxLv = Math.min(LEVELS.length - 1, +(localStorage.getItem('koop-max') || 0));
     if (startLevel < 0 || startLevel > maxLv) { startLevel = maxLv; while (startLevel > 0 && LEVELS[startLevel - 1].world === LEVELS[maxLv].world) startLevel--; }
-    const icon = L => L.boss ? '👑' : ({ lava: '🌋', eis: '❄️' }[L.world] || '🌴');
+    const icon = L => L.boss ? '👑' : ({ lava: '🌋', eis: '❄️', burg: '🏰' }[L.world] || '🌴');
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
       <div class="code">${roomCode}</div>
@@ -317,7 +317,7 @@
     c.fillStyle = 'rgba(0,0,30,0.6)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
     c.textAlign = 'center'; c.font = 'bold 64px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000';
     c.strokeText('IHR SEID HELDEN!', VIEW_W / 2, 220); c.fillStyle = '#ffe066'; c.fillText('IHR SEID HELDEN!', VIEW_W / 2, 220);
-    c.font = 'bold 28px sans-serif'; c.fillStyle = '#fff'; c.fillText('Bald gibt es neue Welten...', VIEW_W / 2, 280);
+    c.font = 'bold 28px sans-serif'; c.fillStyle = '#fff'; c.fillText('🦖 🤖 Der Robo-Kaiser ist besiegt! 🤖 🦖', VIEW_W / 2, 280);
     c.fillText('💎 ' + G.gems + ' Kristalle gesammelt', VIEW_W / 2, 330);
   }
 

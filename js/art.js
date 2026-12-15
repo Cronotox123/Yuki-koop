@@ -201,6 +201,27 @@ const Art = (() => {
       poly(c, [[e.x - 32, cy + 10], [e.x - 32, cy - 12], [e.x - 16, cy + 2], [e.x, cy - 18], [e.x + 16, cy + 2], [e.x + 32, cy - 12], [e.x + 32, cy + 10]], '#ffd23f', '#a67c00');
       circle(c, e.x, cy + 2, 4, '#e33');
     },
+    // Endboss: Robo-Kaiser (riesiger Mech mit Krone, Kanonen-Armen und Energie-Kern)
+    kaiser(c, e, t) {
+      const hgt = e.z || 0, y = e.y - hgt, fx = e.fx || 1, ph = e.phase || 1;
+      shadow(c, e.x, e.y, 66);
+      const body = ph === 1 ? '#6b7a90' : ph === 2 ? '#7a6b90' : '#a0405a';
+      for (const sx of [-1, 1]) { rrect(c, e.x + sx * 30 - 12, y - 40, 24, 40, 6, '#3a3f48', '#1a1d24', 2); rrect(c, e.x + sx * 30 - 16, y - 8, 32, 10, 4, '#2a2f38'); }
+      rrect(c, e.x - 58, y - 130, 116, 96, 20, body, '#1a1d24', 4);
+      // Arme mit Kanonen
+      for (const sx of [-1, 1]) { rrect(c, e.x + sx * 62 - 14, y - 118, 28, 60, 10, '#4a515b', '#1a1d24', 3); rrect(c, e.x + sx * 62 - 9, y - 62, 18, 22, 4, '#222'); circle(c, e.x + sx * 62, y - 44, 6, e.state === 'charge' ? '#ff0' : '#f33'); }
+      // Kern
+      const pulse = 0.6 + Math.sin(t * 6) * 0.3;
+      circle(c, e.x, y - 80, 20, `rgba(80,220,255,${pulse})`, '#0a3a4a', 3);
+      // Kopf
+      rrect(c, e.x - 32, y - 172, 64, 46, 14, '#8a95a8', '#1a1d24', 3);
+      rrect(c, e.x - 24, y - 160, 48, 18, 6, '#111');
+      rrect(c, e.x - 18 + fx * 4, y - 156, 12, 10, 3, e.state === 'stun' ? '#888' : '#ff3d3d'); rrect(c, e.x + 6 + fx * 4, y - 156, 12, 10, 3, e.state === 'stun' ? '#888' : '#ff3d3d');
+      poly(c, [[e.x - 34, y - 172], [e.x - 34, y - 194], [e.x - 17, y - 180], [e.x, y - 200], [e.x + 17, y - 180], [e.x + 34, y - 194], [e.x + 34, y - 172]], '#ffd23f', '#a67c00');
+      circle(c, e.x, y - 184, 5, '#4de3ff');
+      if (e.state === 'aim') { c.fillStyle = '#ff0'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('!', e.x, y - 210); }
+      if (e.state === 'stun') for (let i = 0; i < 4; i++) { const a = t * 4 + i * 1.57; star(c, e.x + Math.cos(a) * 40, y - 200 + Math.sin(a) * 8, 9, 4, '#ffe066', '#a67c00'); }
+    },
     // Boss 3: Mammut-Bot (Roboter-Mammut mit Eis-Stoßzähnen)
     frostbot(c, e, t) {
       const fx = e.fx || 1, ch = e.state === 'charge', st = e.state === 'stun';
@@ -278,6 +299,7 @@ const Art = (() => {
   const THEMES = {
     wald: { floor: ['#6cc24a', '#65b845'], path: '#d9b779', wall: 'tree', rock: '#8a8f99', water: '#3aa0e8' },
     boss: { floor: ['#4a5260', '#454c59'], path: '#5e6676', wall: 'metal', rock: '#2f343d', water: '#3aa0e8' },
+    burg: { floor: ['#5a6170', '#535a68'], path: '#6b7383', wall: 'metal', rock: '#2f343d', water: '#1a1d24' },
     eis:  { floor: ['#e8f4ff', '#deeefc'], path: '#c9def2', wall: 'ice', rock: '#9cb8d6', water: '#1f5fa8' },
     lava: { floor: ['#5b4636', '#54402f'], path: '#7a5a3a', wall: 'volcano', rock: '#4a3a35', water: '#ff6a1a', lava: true },
   };
@@ -289,6 +311,7 @@ const Art = (() => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = grid[y][x], px = x * TILE, py = y * TILE;
       c.fillStyle = th.floor[(x + y) % 2]; c.fillRect(px, py, TILE, TILE);
+      if (ch === '<' || ch === '>') { c.fillStyle = '#3a3f48'; c.fillRect(px, py, TILE, TILE); c.fillStyle = '#ffd23f'; const d = ch === '>' ? 1 : -1; for (let k = 0; k < 2; k++) { const ax = px + 14 + k * 20; poly(c, [[ax - d * 6, py + 14], [ax + d * 6, py + 24], [ax - d * 6, py + 34]], '#ffd23f'); } c.fillStyle = '#222'; c.fillRect(px, py, TILE, 3); c.fillRect(px, py + TILE - 3, TILE, 3); }
       if (ch === 'i') { c.fillStyle = '#a8dcff'; c.fillRect(px, py, TILE, TILE); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 6 + rnd() * 10, py + 10); c.lineTo(px + 20 + rnd() * 10, py + 20); c.moveTo(px + 26, py + 34); c.lineTo(px + 40, py + 30 + rnd() * 8); c.stroke(); }
       if (ch === ',') { c.fillStyle = th.path; c.fillRect(px, py, TILE, TILE); c.fillStyle = 'rgba(0,0,0,0.06)'; circle(c, px + 12 + rnd() * 24, py + 12 + rnd() * 24, 3, 'rgba(120,90,40,0.35)'); }
       if (ch === '^') for (let i = 0; i < 3; i++) { const fx = px + 8 + rnd() * 32, fy = py + 8 + rnd() * 32; circle(c, fx, fy, 4, ['#ff6fa8', '#ffe14d', '#fff'][i]); circle(c, fx, fy, 1.5, '#f90'); }
