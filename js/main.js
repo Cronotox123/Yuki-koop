@@ -60,7 +60,7 @@
       const t = (performance.now() - t0) / 1000;
       cards.forEach(c => {
         const cc = c.querySelector('canvas').getContext('2d'); cc.clearRect(0, 0, 150, 160);
-        cc.save(); cc.translate(75, 150); cc.scale(2, 2);
+        cc.save(); cc.translate(75, 152); cc.scale(1.65, 1.65);
         const isSel = c.dataset.h === sel;
         Art.hero(cc, 0, 0, { hero: c.dataset.h, hat: isSel ? hsel : 'none', fx: 1, moving: isSel, atkT: isSel ? Math.max(0, Math.sin(t * 3)) : 0, inv: 0 }, t);
         cc.restore();
@@ -134,7 +134,8 @@
       if (mode !== 'play') startGame('host');
       const G = Game.G, p2 = G.players[1], p1 = G.players[0];
       p2.hero = hero2; p2.hat = typeof m.hat === 'string' ? m.hat : 'none'; p2.here = true; p2.down = false; p2.hp = Math.max(p2.hp, 3);
-      p2.x = p2.tx = p1.x; p2.y = p2.ty = p1.y; p2.tp++;
+      const ox = Game.isFree(p1.x + 34, p1.y) ? 34 : Game.isFree(p1.x - 34, p1.y) ? -34 : 0;
+      p2.x = p2.tx = p1.x + ox; p2.y = p2.ty = p1.y; p2.tp++;
       G.banner = { title: '🤝', sub: HEROES[hero2].name, t: 3.2 };
       Sound.play('revive');
     } else if (m.t === 'i' && mode === 'play') {

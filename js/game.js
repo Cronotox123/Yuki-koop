@@ -7,8 +7,8 @@ const ENEMY_DEF = {
   megabot: { hp: 40, speed: 0,   r: 52, gems: 0, boss: true },
   kanone:  { hp: 2,  speed: 0,   r: 16, gems: 0.8 },
   lavarex:    { hp: 50, speed: 55,  r: 50, gems: 0, boss: true },
-  frostbot:   { hp: 45, speed: 0,   r: 46, gems: 0, boss: true },
-  kaiser:     { hp: 75, speed: 50,  r: 52, gems: 0, boss: true },
+  frostbot:   { hp: 60, speed: 0,   r: 46, gems: 0, boss: true },
+  kaiser:     { hp: 95, speed: 50,  r: 52, gems: 0, boss: true },
 };
 const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone' };
 const MAX_HP = 5;
@@ -106,6 +106,14 @@ const Game = (() => {
   // bewegt e (Füße bei x,y; Box um y-10) und gibt zurück, ob es angestoßen ist
   function move(e, dx, dy, hw = 13, flying = false) {
     let bumped = false;
+    // steckt man schon in etwas Festem (z. B. Tür ging zu), darf man frei herauslaufen
+    if (boxHits(e.x, e.y - 10, hw, 9, flying)) {
+      const tx = Math.floor(e.x / TILE), ty = Math.floor((e.y - 10) / TILE);
+      let cx = tx * TILE + 24, cy = ty * TILE + 24;
+      for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++) if (solidAt(xx, yy, flying) && U.dist(e.x, e.y - 10, xx * TILE + 24, yy * TILE + 24) < U.dist(e.x, e.y - 10, cx, cy) + 1) { cx = xx * TILE + 24; cy = yy * TILE + 24; }
+      if (U.dist(e.x + dx, e.y - 10 + dy, cx, cy) > U.dist(e.x, e.y - 10, cx, cy)) { e.x += dx; e.y += dy; }
+      return true;
+    }
     if (dx) { if (!boxHits(e.x + dx, e.y - 10, hw, 9, flying)) e.x += dx; else { bumped = true; slide(e, dx, 0, hw, flying); } }
     if (dy) { if (!boxHits(e.x, e.y - 10 + dy, hw, 9, flying)) e.y += dy; else { bumped = true; slide(e, 0, dy, hw, flying); } }
     return bumped;
@@ -440,8 +448,11 @@ const Game = (() => {
     // Halte-Schalter: Tür ist nur offen, solange jemand drauf steht (und schließt nie auf einem Helden)
     if (G.holds.length) {
       for (const h of G.holds) h.on = ps.some(p => !p.down && U.dist(p.x, p.y - 10, h.x * TILE + 24, h.y * TILE + 24) < 26);
-      const want = G.holds.some(h => h.on);
-      const someoneInDoor = G.doors.some(d => ps.some(p => Math.abs(p.x - (d.x * TILE + 24)) < 36 && Math.abs(p.y - 10 - (d.y * TILE + 24)) < 34));
+      const solo = ps.filter(p => !p.down).length < 2;
+      if (G.holds.some(h => h.on)) G.doorHoldT = 0.6; else G.doorHoldT = Math.max(0, (G.doorHoldT || 0) - dt);
+      const want = solo || G.doorHoldT > 0;
+      const margin = p => 36 + (G.role === 'host' && p.idx === 1 ? 50 : 0);
+      const someoneInDoor = G.doors.some(d => ps.some(p => Math.abs(p.x - (d.x * TILE + 24)) < margin(p) && Math.abs(p.y - 10 - (d.y * TILE + 24)) < 34 + margin(p) - 36));
       if (want !== G.doorOpen && (want || !someoneInDoor)) { G.doorOpen = want; emit({ s: want ? 'plate' : 'click' }); }
     }
     // Feuer-Düsen: Rhythmus kommt aus der gemeinsamen Zeit, damit beide PCs dasselbe sehen
@@ -462,7 +473,8 @@ const Game = (() => {
       const ok = partnerAway ? (one && one.t > 0.45) : (a && b && a.dx === b.dx && a.dy === b.dy && a.t > 0.45 && b.t > 0.45);
       if (ok) {
         const nx = r.x + one.dx, ny = r.y + one.dy;
-        if (!solidAt(nx, ny) && !G.enemies.some(e => Math.floor(e.x / TILE) === nx && Math.floor((e.y - 10) / TILE) === ny)) {
+        const blocked = G.plates.some(q => q.x === nx && q.y === ny) || G.holds.some(q => q.x === nx && q.y === ny) || G.flags.some(q => q.x === nx && q.y === ny) || (G.portal && G.portal.x === nx && G.portal.y === ny) || G.items.some(it => Math.floor(it.x / TILE) === nx && Math.floor((it.y - 10) / TILE) === ny && it.type === 'star');
+        if (!blocked && !solidAt(nx, ny) && !G.enemies.some(e => Math.floor(e.x / TILE) === nx && Math.floor((e.y - 10) / TILE) === ny)) {
           G.rocks.delete(key(r.x, r.y)); r.x = nx; r.y = ny; G.rocks.set(key(nx, ny), r);
           for (const p of ps) p.pushT = 0;
           emit({ s: 'bounce', fx: 'dust', x: nx * TILE + 24, y: ny * TILE + 44, n: 12, shake: 0.15 });
@@ -668,7 +680,7 @@ const Game = (() => {
       }
     }
     // Tasten-Hilfe in Bildern (die ersten 30 Sekunden)
-    G.helpT = (G.helpT == null ? 14 : G.helpT) - dt;
+    G.helpT = (G.helpT == null ? 10 : G.helpT) - dt;
     if (G.helpT > 0) {
       c.globalAlpha = Math.min(1, G.helpT);
       const key = (x, y, w, txt) => { Art.rrect(c, x, y, w, 30, 6, '#eee', '#333', 2); c.fillStyle = '#222'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText(txt, x + w / 2, y + 21); };
@@ -749,5 +761,6 @@ const Game = (() => {
     if (G.role === 'client' || G.role === 'host') { o.x = U.lerp(o.x, o.tx, k); o.y = U.lerp(o.y, o.ty, k); if (o.atkT > 0) o.atkT = Math.max(0, o.atkT - dt * 5); }
     G.time += dt;
   }
-  return { create, load, controlPlayer, attack, special, updateWorld, render, snapshot, applySnapshot, smooth, get G() { return G; } };
+  function isFree(x, y) { return !boxHits(x, y - 10, 13, 9); }
+  return { isFree, create, load, controlPlayer, attack, special, updateWorld, render, snapshot, applySnapshot, smooth, get G() { return G; } };
 })();

@@ -222,7 +222,7 @@ const Art = (() => {
     },
     // Endboss: Robo-Kaiser (riesiger Mech mit Krone, Kanonen-Armen und Energie-Kern)
     kaiser(c, e, t) {
-      const hgt = e.z || 0, y = e.y - hgt, fx = e.fx || 1, ph = e.phase || 1;
+      const hgt = e.z || 0, y = e.y - hgt, fx = e.fx || 1, ph = e.hp > e.maxHp * 0.66 ? 1 : e.hp > e.maxHp * 0.33 ? 2 : 3;
       shadow(c, e.x, e.y, 66);
       const body = ph === 1 ? '#6b7a90' : ph === 2 ? '#7a6b90' : '#a0405a';
       for (const sx of [-1, 1]) { rrect(c, e.x + sx * 30 - 12, y - 40, 24, 40, 6, '#3a3f48', '#1a1d24', 2); rrect(c, e.x + sx * 30 - 16, y - 8, 32, 10, 4, '#2a2f38'); }

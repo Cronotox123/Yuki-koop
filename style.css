@@ -39,3 +39,13 @@ p.hint { font-size: 22px; margin: 0; opacity: .9; max-width: 800px; }
 .hat-card.locked { opacity: .45; cursor: not-allowed; }
 .bank { font-size: 26px; font-weight: bold; color: #4de3ff; }
 .screen { overflow-y: auto; }
+@media (max-height: 650px) {
+  .screen { gap: 10px; padding: 8px; }
+  h2 { font-size: 26px; }
+  .hero-card { width: 130px; height: 165px; font-size: 18px; }
+  .hero-card canvas { width: 112px; height: 120px; }
+  .hat-card { width: 60px; height: 66px; font-size: 11px; }
+  .hat-card canvas { width: 52px; height: 45px; }
+  .btn { font-size: 22px; padding: 10px 24px; }
+  .code { font-size: 64px; }
+}
