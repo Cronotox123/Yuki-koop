@@ -329,6 +329,60 @@ const Art = (() => {
     c.globalAlpha = 1;
   }
   const ENEMY_DRAW = {
+    // Skorpion-Bot: flacher Blech-Skorpion mit Stachel-Schwanz
+    skorpibot(c, e, t) {
+      const fx = e.fx || 1, w = Math.sin(t * 12 + e.id);
+      shadow(c, e.x, e.y, 18);
+      c.save(); c.translate(e.x, e.y - 8); c.scale(fx, 1);
+      c.strokeStyle = '#4a3418'; c.lineWidth = 3; for (let k = 0; k < 3; k++) { const o = (k % 2 ? w : -w) * 3; c.beginPath(); c.moveTo(-6 + k * 7, 2); c.lineTo(-10 + k * 7 + o, 10); c.moveTo(-6 + k * 7, -2); c.lineTo(-10 + k * 7 - o, -9); c.stroke(); }
+      c.fillStyle = '#d08a2a'; c.beginPath(); c.ellipse(0, 0, 16, 9, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#5a3410'; c.lineWidth = 2; c.stroke();
+      for (let k = 0; k < 3; k++) { c.strokeStyle = '#8a5a1a'; c.beginPath(); c.moveTo(-8 + k * 6, -8); c.lineTo(-8 + k * 6, 8); c.stroke(); }
+      // Scheren
+      for (const sy of [-1, 1]) { c.save(); c.translate(15, sy * 6); c.rotate(sy * (0.3 + Math.max(0, w) * 0.3)); rrect(c, 0, -3, 10, 6, 3, '#e09a3a', '#5a3410', 1.5); c.fillStyle = '#e09a3a'; c.beginPath(); c.moveTo(10, -4); c.lineTo(17, -6); c.lineTo(12, 0); c.lineTo(17, 6); c.lineTo(10, 4); c.fill(); c.restore(); }
+      // Schwanz mit Stachel (über dem Rücken)
+      c.strokeStyle = '#d08a2a'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(-30, -10, -22, -28 - w * 2); c.stroke(); c.lineCap = 'butt';
+      c.fillStyle = '#ff3d1a'; c.beginPath(); c.moveTo(-22, -34 - w * 2); c.lineTo(-17, -26 - w * 2); c.lineTo(-27, -26 - w * 2); c.fill();
+      circle(c, 9, -3, 2.5, '#ff3d1a'); circle(c, 9, 3, 2.5, '#ff3d1a');
+      c.restore();
+    },
+    // Robo-Geier: kreist mit Blech-Flügeln
+    geier(c, e, t) {
+      const fx = e.fx || 1, fy = e.y - 40 + Math.sin(t * 3 + e.id) * 6, fl = Math.sin(t * 9 + e.id);
+      shadow(c, e.x, e.y, 12);
+      c.save(); c.translate(e.x, fy); c.scale(fx, 1);
+      c.fillStyle = '#6a5a4a'; for (const sy of [-1, 1]) { c.beginPath(); c.moveTo(-4, 0); c.lineTo(-22, sy * 4 - fl * 14); c.lineTo(-30, sy * 2 - fl * 16); c.lineTo(-10, 4); c.closePath(); c.fill(); }
+      c.fillStyle = '#8a7a6a'; c.beginPath(); c.ellipse(0, 0, 13, 9, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#2a2018'; c.lineWidth = 2; c.stroke();
+      circle(c, 13, -6, 7, '#e8b8a0', '#2a2018', 2); circle(c, 15, -8, 2.5, '#ff3d1a');
+      c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(19, -6); c.lineTo(27, -3); c.lineTo(19, -1); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(6, -1, 4, 6, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+    },
+    // Boss: Robo-Sandwurm – Bohrkopf-Wurm aus Metallringen, wühlt unter dem Sand
+    sandwurm(c, e, t) {
+      const st = e.state || 'under', hurt = e.hurt > 0, r = e.rage;
+      // Sandhügel
+      const mound = (w, h, shake) => { const sx = shake ? Math.sin(t * 40) * 3 : 0; c.fillStyle = '#c9984a'; c.beginPath(); c.ellipse(e.x + sx, e.y, w, h, 0, Math.PI, 0); c.fill(); c.fillStyle = '#dcae5e'; c.beginPath(); c.ellipse(e.x + sx - w * 0.2, e.y - h * 0.4, w * 0.5, h * 0.35, 0, 0, Math.PI * 2); c.fill();
+        for (let k = 0; k < 5; k++) { const ph = (t * 1.5 + k / 5) % 1; c.globalAlpha = 1 - ph; circle(c, e.x + (k - 2) * w * 0.4, e.y - ph * 30, 4 + ph * 6, '#e6c88a'); } c.globalAlpha = 1; };
+      if (st === 'under' || st === 'rise') { mound(st === 'rise' ? 54 : 40, st === 'rise' ? 26 : 16, st === 'rise'); if (st === 'rise') { c.strokeStyle = '#7a5a2a'; c.lineWidth = 3; for (let k = 0; k < 4; k++) { const a = k * 1.6 + 0.4; c.beginPath(); c.moveTo(e.x, e.y - 6); c.lineTo(e.x + Math.cos(a) * 50, e.y + Math.sin(a) * 10 - 4); c.stroke(); } } return; }
+      const k = st === 'dive' ? 0.45 : 1, wob = Math.sin(t * 3) * 6;
+      // Loch
+      c.fillStyle = '#5a3e1a'; c.beginPath(); c.ellipse(e.x, e.y, 56, 20, 0, 0, Math.PI * 2); c.fill();
+      c.save(); c.beginPath(); c.rect(e.x - 120, e.y - 300, 240, 300); c.clip();
+      // Ringe
+      for (let i = 0; i < 6; i++) { const yy = e.y - 10 - i * 30 * k, xx = e.x + Math.sin(t * 3 + i * 0.6) * 6 * i / 3; rrect(c, xx - 34 + i, yy - 20, 68 - i * 2, 30, 12, hurt ? '#fff' : (i % 2 ? '#8a96a8' : '#a8b4c4'), '#2a3040', 3); circle(c, xx - 22, yy - 5, 3, '#ffd23f'); circle(c, xx + 22, yy - 5, 3, '#ffd23f'); }
+      // Kopf mit Bohrer
+      const hy = e.y - 10 - 6 * 30 * k - 10 + wob * 0.3, hx = e.x + Math.sin(t * 3 + 3.6) * 12;
+      rrect(c, hx - 40, hy - 30, 80, 48, 18, hurt ? '#fff' : (r ? '#d84a3a' : '#c9a23a'), '#2a3040', 3);
+      c.shadowColor = r ? '#ff3d1a' : '#4de3ff'; c.shadowBlur = 12; circle(c, hx - 16, hy - 8, 8, r ? '#ff3d1a' : '#4de3ff'); circle(c, hx + 16, hy - 8, 8, r ? '#ff3d1a' : '#4de3ff'); c.shadowBlur = 0;
+      circle(c, hx - 14, hy - 10, 3, '#fff'); circle(c, hx + 18, hy - 10, 3, '#fff');
+      rrect(c, hx - 14, hy + 4, 28, 7, 3, '#2a3040');
+      // Bohrer oben, dreht sich
+      c.fillStyle = '#d8e0ea'; c.beginPath(); c.moveTo(hx - 26, hy - 28); c.lineTo(hx + 26, hy - 28); c.lineTo(hx, hy - 76); c.closePath(); c.fill(); c.strokeStyle = '#2a3040'; c.lineWidth = 2.5; c.stroke();
+      c.strokeStyle = '#7a8698'; c.lineWidth = 3; for (let j = 0; j < 4; j++) { const ph = ((t * 3 + j / 4) % 1); const y1 = hy - 30 - ph * 40, w1 = 24 * (1 - ph * 0.9); c.beginPath(); c.moveTo(hx - w1, y1); c.lineTo(hx + w1 * 0.6, y1 - 8); c.stroke(); }
+      c.restore();
+      // Sandrand vorne
+      c.fillStyle = '#c9984a'; c.beginPath(); c.ellipse(e.x, e.y + 4, 60, 14, 0, 0, Math.PI); c.fill();
+    },
     // Robo-Pirat: blauer Roboter mit Piratenhut, Augenklappe und Säbel
     piratbot(c, e, t) {
       const fx = e.fx || 1, wob = Math.sin(t * 10 + e.id) * 2;
@@ -783,6 +837,8 @@ const Art = (() => {
       c.save(); c.shadowColor = '#fff'; c.shadowBlur = 14;
       if (it.type === 'egg') egg(c, it.x, it.y - 18 + b * 0.5, 1.3, t); else gear(c, it.x, it.y - 18 + b * 0.5, 1.3, t);
       c.restore();
+    } else if (it.type === 'bone') {
+      shadow(c, it.x, it.y, 12); c.save(); c.shadowColor = '#fff'; c.shadowBlur = 12; bone(c, it.x, it.y - 16 + b * 0.5, 1.2, (it.id % 4) * 0.4); c.restore();
     } else if (it.type === 'chest') {
       shadow(c, it.x, it.y, 14);
       c.save(); c.shadowColor = '#ffe066'; c.shadowBlur = 14; chest(c, it.x, it.y - 14 + b * 0.5, 1.1, t); c.restore();
@@ -829,6 +885,7 @@ const Art = (() => {
     eis:  { floor: ['#e8f4ff', '#deeefc'], path: '#c9def2', wall: 'ice', rock: '#9cb8d6', water: '#1f5fa8' },
     lava: { floor: ['#5b4636', '#54402f'], path: '#7a5a3a', wall: 'volcano', rock: '#4a3a35', water: '#ff6a1a', lava: true },
     weltall: { floor: ['#3b3f5c', '#363a55'], path: '#5a5f86', wall: 'space', rock: '#6b5a8a', water: '#05060f', space: true },
+    wueste: { floor: ['#ecc888', '#e6c07e'], path: '#d4a868', wall: 'cactus', rock: '#a07850', water: '#3ab0c8' },
     pirat: { floor: ['#f0dca0', '#ead494'], path: '#c9a26a', wall: 'palisade', rock: '#7a6a5a', water: '#1e8ac8' },
     tempel: { floor: ['#d9c38f', '#d1ba84'], path: '#c4a86e', wall: 'temple', rock: '#8a7a5a', water: '#2f7a5c' },
     wolken: { floor: ['#f7f9ff', '#eef2fd'], path: '#dde5f8', wall: 'cloud', rock: '#b8c4dc', water: '#8fd0ff', sky: true },
@@ -871,6 +928,7 @@ const Art = (() => {
           circle(c, px + 24, py + 22, 24, '#2f8a34'); circle(c, px + 14 + rnd() * 6, py + 16, 12, '#3fa344'); circle(c, px + 30, py + 12 + rnd() * 6, 9, '#4fb854');
         } else if (th.wall === 'ice') { rrect(c, px, py, TILE, TILE, 6, '#7fb0dc'); rrect(c, px + 3, py + 3, TILE - 6, TILE - 10, 6, '#b8dcff'); poly(c, [[px + 8, py + 8], [px + 20, py + 8], [px + 10, py + 22]], 'rgba(255,255,255,0.7)'); }
         else if (th.wall === 'temple') { rrect(c, px, py, TILE, TILE, 2, '#8a7550'); const o = (y % 2) * 12; c.fillStyle = '#a89068'; for (let k = 0; k < 2; k++) { c.fillRect(px + 2, py + 2 + k * 23, TILE - 4, 21); } c.strokeStyle = '#6a5838'; c.lineWidth = 2; for (let k = 0; k < 2; k++) { c.beginPath(); c.moveTo(px + 16 + o, py + 2 + k * 23); c.lineTo(px + 16 + o, py + 23 + k * 23); c.stroke(); } if (rnd() < 0.35) { for (let k = 0; k < 3; k++) circle(c, px + 6 + rnd() * 36, py + 4 + rnd() * 14, 4 + rnd() * 4, rnd() < 0.5 ? '#4f8a3a' : '#5ea044'); } if (rnd() < 0.12) { circle(c, px + 24, py + 26, 8, null, '#6a5838', 2); circle(c, px + 24, py + 26, 2.5, '#6a5838'); } }
+        else if (th.wall === 'cactus') { rrect(c, px, py, TILE, TILE, 6, '#c08850'); c.fillStyle = '#d49a5e'; c.fillRect(px + 2, py + 4, TILE - 4, 10); c.fillStyle = '#a87240'; c.fillRect(px + 2, py + 26, TILE - 4, 6); if (rnd() < 0.4) { const kx = px + 14 + rnd() * 20; rrect(c, kx - 5, py + 4, 10, 32, 5, '#3f9a4a', '#2a6a30', 1.5); rrect(c, kx - 14, py + 12, 7, 14, 3, '#3f9a4a', '#2a6a30', 1.5); rrect(c, kx + 7, py + 8, 7, 12, 3, '#3f9a4a', '#2a6a30', 1.5); if (rnd() < 0.5) circle(c, kx, py + 4, 3.5, '#ff6fa8'); } }
         else if (th.wall === 'palisade') { c.fillStyle = '#3c6a2a'; c.fillRect(px, py, TILE, TILE); for (let k = 0; k < 3; k++) { const lx = px + 2 + k * 15, lh = 4 + rnd() * 6; rrect(c, lx, py + lh, 14, TILE - lh, 3, k % 2 ? '#8b5a2b' : '#9a6834', '#4a2a10', 1.5); poly(c, [[lx, py + lh + 2], [lx + 7, py + lh - 6], [lx + 14, py + lh + 2]], '#a8783e', '#4a2a10'); } c.fillStyle = '#5a3412'; c.fillRect(px, py + 30, TILE, 5); if (rnd() < 0.25) { for (let k = 0; k < 3; k++) { c.save(); c.translate(px + 24, py + 10); c.rotate(-1 + k); c.fillStyle = '#3fa344'; c.beginPath(); c.ellipse(12, 0, 14, 4, 0, 0, Math.PI * 2); c.fill(); c.restore(); } } }
         else if (th.wall === 'cloud') { rrect(c, px, py, TILE, TILE, 10, '#c9d4f0'); for (let i = 0; i < 4; i++) circle(c, px + 10 + rnd() * 28, py + 10 + rnd() * 24, 11 + rnd() * 6, i % 2 ? '#ffffff' : '#eef3ff'); circle(c, px + 14, py + 14, 5, 'rgba(255,255,255,0.9)'); }
         else if (th.wall === 'coral') { rrect(c, px, py, TILE, TILE, 8, '#4a6a8a'); const cols = ['#ff7a9a', '#ffb02e', '#b06bff', '#ff5a5a']; for (let i = 0; i < 3; i++) { const cx = px + 8 + rnd() * 32, cy = py + 10 + rnd() * 28; c.fillStyle = cols[Math.floor(rnd() * 4)]; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(cx + (k - 1.5) * 4, cy - k % 2 * 4, 4, 9, (k - 1.5) * 0.4, 0, Math.PI * 2); c.fill(); } } }
@@ -937,6 +995,9 @@ const Art = (() => {
     }
     if (world === 'meer') { // Seetang
       for (let i = 0; i < 5; i++) { c.strokeStyle = i % 2 ? '#2e9b6c' : '#3fb07d'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 12 + i * 6, by); c.quadraticCurveTo(cx - 20 + i * 8, by - 20, cx - 10 + i * 5, by - 40); c.stroke(); } c.lineCap = 'butt'; return;
+    }
+    if (world === 'wueste') { // Steppenläufer (trockener Busch)
+      shadow(c, cx, by, 15); c.strokeStyle = '#a87a3a'; c.lineWidth = 2; for (let k = 0; k < 9; k++) { const a = k * 0.7; c.beginPath(); c.arc(cx + Math.cos(a) * 4, by - 18 + Math.sin(a) * 3, 14 - (k % 3) * 2, a, a + 4); c.stroke(); } return;
     }
     if (world === 'lava') { // glühender Lava-Stein
       shadow(c, cx, by, 16); c.fillStyle = '#4a3a35'; c.beginPath(); c.moveTo(cx - 20, by); c.lineTo(cx - 16, by - 22); c.lineTo(cx - 4, by - 34); c.lineTo(cx + 12, by - 28); c.lineTo(cx + 20, by); c.closePath(); c.fill(); c.strokeStyle = '#231a17'; c.lineWidth = 2; c.stroke();
@@ -1154,7 +1215,7 @@ const Art = (() => {
     // Ei / Teil über dem Kopf des Helden
     if (!p.carry || p.down) return;
     const y = p.y - 92 - (p.ride > 0 ? 40 : 0) + Math.sin(t * 6) * 3;
-    if (p.carry === 'egg') egg(c, p.x, y, 1.3, t); else if (p.carry === 'chest') chest(c, p.x, y + 6, 1, t); else gear(c, p.x, y, 1.3, t * 2);
+    if (p.carry === 'egg') egg(c, p.x, y, 1.3, t); else if (p.carry === 'chest') chest(c, p.x, y + 6, 1, t); else if (p.carry === 'bone') bone(c, p.x, y, 1.2, Math.sin(t * 3) * 0.2); else gear(c, p.x, y, 1.3, t * 2);
     c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x - 10, y + 18); c.lineTo(p.x - 6, y + 24); c.moveTo(p.x + 10, y + 18); c.lineTo(p.x + 6, y + 24); c.stroke();
   }
   function ball(c, b, t) {
@@ -1219,6 +1280,42 @@ const Art = (() => {
       const tw = (Math.sin(t * 4 + x) + 1) / 2;
       circle(c, x + 24, y + 4, 4, 'rgba(255,140,40,' + (0.3 + tw * 0.4) + ')');
     }
+  }
+  // Dino-Knochen
+  function bone(c, x, y, s, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(s, s);
+    c.fillStyle = '#fff6e0'; c.strokeStyle = '#8a7a5a'; c.lineWidth = 2;
+    c.beginPath(); c.rect(-12, -3.5, 24, 7); c.fill(); c.stroke();
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { c.beginPath(); c.arc(sx * 13, sy * 4, 5, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    c.fillRect(-12, -3, 24, 6); c.restore();
+  }
+  // Grab-Stelle im Sand: Hügel mit X, wackelt beim Hauen
+  function dig(c, x, y, hp, t) {
+    const cx = x + 24, cy = y + 34;
+    c.fillStyle = '#c9984a'; c.beginPath(); c.ellipse(cx, cy, 20, 10 + hp * 2, 0, Math.PI, 0); c.fill();
+    c.strokeStyle = '#8a2a1a'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx - 8, cy - 14); c.lineTo(cx + 8, cy - 4); c.moveTo(cx + 8, cy - 14); c.lineTo(cx - 8, cy - 4); c.stroke();
+    if (Math.floor(t * 2 + x) % 3 === 0) star(c, cx + 12, cy - 18, 5, 2, '#fff');
+    if (hp < 3) { c.fillStyle = '#fff6e0'; c.fillRect(cx - 4, cy - 10 - (3 - hp) * 3, 8, 4); }
+  }
+  // Museum: das Dino-Skelett wird Knochen für Knochen fertig, am Ende brüllt es und wackelt
+  function museum(c, x, y, have, total, done, t) {
+    const cx = x + 24, by = y + 44, k = total ? have / total : 0, wob = done ? Math.sin(t * 6) * 3 : 0;
+    shadow(c, cx, by, 70);
+    rrect(c, cx - 76, by - 12, 152, 14, 4, '#b07a40', '#6b4a2a', 2);
+    c.save(); c.translate(cx, by - 12); c.scale(1.1, 1.1);
+    const seg = (i, f) => { c.globalAlpha = k * 7 > i ? 1 : 0.18; f(); c.globalAlpha = 1; };
+    c.strokeStyle = '#fff6e0'; c.fillStyle = '#fff6e0'; c.lineWidth = 5; c.lineCap = 'round';
+    seg(0, () => { c.beginPath(); c.moveTo(-14, 0); c.lineTo(-10, -30); c.moveTo(14, 0); c.lineTo(12, -30); c.stroke(); });
+    seg(1, () => { c.beginPath(); c.moveTo(-30, -36); c.quadraticCurveTo(0, -50, 30, -40); c.stroke(); });
+    seg(2, () => { for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-18 + i * 10, -42); c.lineTo(-20 + i * 10, -26); c.stroke(); } });
+    seg(3, () => { c.beginPath(); c.moveTo(-30, -36); c.quadraticCurveTo(-56, -30, -70, -12); c.stroke(); });
+    seg(4, () => { c.beginPath(); c.moveTo(30, -40); c.lineTo(40, -64 + wob); c.stroke(); });
+    seg(5, () => { c.save(); c.translate(48, -72 + wob); c.rotate(done ? -0.2 + Math.sin(t * 8) * 0.15 : 0); c.beginPath(); c.moveTo(-12, -10); c.lineTo(22, -8); c.lineTo(24, 2); c.lineTo(-10, 8); c.closePath(); c.fill(); c.strokeStyle = '#8a7a5a'; c.lineWidth = 1.5; c.stroke(); circle(c, 0, -3, 3, '#333'); c.restore(); });
+    seg(6, () => { c.beginPath(); c.moveTo(24, -30); c.lineTo(30, -22); c.stroke(); });
+    c.lineCap = 'butt'; c.restore();
+    if (done) { c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffe066'; c.fillText('♪', cx + 84, by - 110 + Math.sin(t * 5) * 6); }
+    if (!done && Math.floor(t * 2) % 2) { c.fillStyle = '#ffe066'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('▼', cx, y - 70 + Math.sin(t * 5) * 3); }
+    if (!done) { c.fillStyle = '#fff'; c.strokeStyle = '#333'; c.lineWidth = 3; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.strokeText(have + ' / ' + total, cx, by + 24); c.fillText(have + ' / ' + total, cx, by + 24); }
   }
   // kleine Schatztruhe (offen geht der Deckel auf und Gold blitzt)
   function chest(c, x, y, s, t, open) {
@@ -1314,6 +1411,7 @@ const Art = (() => {
     else if (type === 'herd') { if (Spr.has('dino')) Spr.draw(c, 'dino', 0, x, y + 12 * s, 28 * s, 1); else circle(c, x, y, 9 * s, '#7ad36b'); }
     else if (type === 'targets') { for (const [r, col] of [[12, '#e33'], [8, '#fff'], [4, '#e33']]) circle(c, x, y, r * s, on ? col : '#777'); }
     else if (type === 'gems') { c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(x, y - 12 * s); c.lineTo(x + 10 * s, y); c.lineTo(x, y + 12 * s); c.lineTo(x - 10 * s, y); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
+    else if (type === 'fossil') { c.globalAlpha = 1; bone(c, x, y, 0.9 * s, -0.5); if (!on) { c.globalAlpha = 0.55; circle(c, x, y, 16 * s, '#333'); } }
     else if (type === 'treasure') { c.globalAlpha = 1; chest(c, x, y + 4 * s, 1.05 * s, t, on); if (!on) { c.globalAlpha = 0.55; circle(c, x, y, 16 * s, '#333'); } }
     else if (type === 'race') { c.fillStyle = on ? '#fff' : '#222'; c.fillRect(x - 12 * s, y - 10 * s, 24 * s, 20 * s); c.fillStyle = '#111'; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) c.fillRect(x - 12 * s + i * 6 * s, y - 10 * s + j * 6.7 * s, 6 * s, 6.7 * s); c.strokeStyle = '#555'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 12 * s, y - 10 * s); c.lineTo(x - 12 * s, y + 16 * s); c.stroke(); }
     else if (type === 'escape') { for (let i = 3; i > 0; i--) { c.fillStyle = `hsla(${(t * 120 + i * 40) % 360},90%,${50 + i * 8}%,0.9)`; c.beginPath(); c.ellipse(x, y, 4 * i * s, 5 * i * s, 0, 0, Math.PI * 2); c.fill(); } }
@@ -1336,6 +1434,7 @@ const Art = (() => {
       num(cx - 80, '×' + n); arrow(cx + 0);
       if (goal === 'eggs') nest(c, cx + 100, cy - 30, Math.floor(t * 1.5) % (n + 1), n, false, 0, t); else { c.save(); c.translate(cx + 120, cy + 40); c.scale(0.55, 0.55); rocket(c, -24, -40, Math.floor(t * 1.5) % (n + 1), n, false, 0, t); c.restore(); }
     }
+    else if (goal === 'fossil') { c.save(); c.translate(cx - 200, cy - 60); dig(c, 0, 0, 3, t); c.restore(); c.font = 'bold 40px sans-serif'; c.fillStyle = '#333'; c.textAlign = 'center'; c.fillText('⚔', cx - 120, cy + 14); bone(c, cx - 60, cy, 1.3, -0.4); num(cx + 10, '×' + n); arrow(cx + 70); c.save(); c.translate(cx + 160, cy + 20); c.scale(0.55, 0.55); museum(c, -24, -44, Math.floor(t * 1.5) % (n + 1), n, false, t); c.restore(); }
     else if (goal === 'treasure') { heroP(cx - 160, cy + 44, 0.62, info.hero, true); chest(c, cx - 156, cy - 44 + Math.sin(t * 6) * 3, 1.3, t); num(cx - 80, '×' + n); arrow(cx + 0); c.save(); c.translate(cx + 110, cy + 10); c.scale(0.6, 0.6); ship(c, -24, -40, Math.floor(t * 1.5) % (n + 1), n, false, t); c.restore(); }
     else if (goal === 'rescue') { cage(c, cx - 190, cy - 26, 3, t, 'baby'); num(cx - 100, '×' + n); arrow(cx - 20); heartShape(c, cx + 70, cy, 22, '#ff3d6e', '#fff'); pet(c, cx + 140, cy + 24, 'baby', t, true); pet(c, cx + 180, cy + 24, 'trici', t + 1, true); }
     else if (goal === 'ball') { ball(c, { x: cx - 160, y: cy, vx: 0, vy: 0 }, t); arrow(cx - 80); rrect(c, cx - 30, cy - 40, 90, 70, 4, 'rgba(255,255,255,0.4)', '#333', 4); c.save(); c.beginPath(); c.rect(cx - 30, cy - 40, 90, 70); c.clip(); for (let i = 0; i < 90; i += 10) { c.strokeStyle = '#888'; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 30 + i, cy - 40); c.lineTo(cx - 30 + i, cy + 30); c.moveTo(cx - 30, cy - 40 + i); c.lineTo(cx + 60, cy - 40 + i); c.stroke(); } c.restore(); ball(c, { x: cx + 15, y: cy - 5 + Math.abs(Math.sin(t * 3)) * 10, vx: 0, vy: 0 }, t); num(cx + 130, '×' + n); }
@@ -1499,7 +1598,7 @@ const Art = (() => {
     },
   });
   // ---- Stimmung: Wetter-Teilchen je Welt, Wasser-Glitzern, Vignette ----
-  const AMB = { pirat: ['gull', 6], tempel: ['leaf', 14], wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['leaf', 14] };
+  const AMB = { wueste: ['sand', 26], pirat: ['gull', 6], tempel: ['leaf', 14], wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['leaf', 14] };
   let amb = [], ambKind = '', vig = null;
   function ambience(c, world, dt, t, camX, camY) {
     const def = AMB[world]; if (!def) return;
@@ -1512,6 +1611,7 @@ const Art = (() => {
       else if (k === 'snow') { q.y += (30 + q.s * 40) * dt; q.x += Math.sin(q.p) * 25 * dt; }
       else if (k === 'bubble') { q.y -= (40 + q.s * 50) * dt; q.x += Math.sin(q.p * 3) * 15 * dt; }
       else if (k === 'spark') { q.y += (60 + q.s * 60) * dt; }
+      else if (k === 'sand') { q.x += (160 + q.s * 140) * dt; q.y += Math.sin(q.p * 2) * 10 * dt; }
       else if (k === 'gull') { q.x += (40 + q.s * 30) * dt; q.y += Math.sin(q.p) * 8 * dt; }
       if (q.y > VIEW_H + 10) { q.y = -10; q.x = Math.random() * VIEW_W; } if (q.y < -10) { q.y = VIEW_H + 10; q.x = Math.random() * VIEW_W; }
       if (q.x > VIEW_W + 10) q.x = -10; if (q.x < -10) q.x = VIEW_W + 10;
@@ -1521,6 +1621,7 @@ const Art = (() => {
       else if (k === 'snow') { circle(c, q.x, q.y, 1.5 + q.s * 2.5, '#fff'); }
       else if (k === 'bubble') { c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x, q.y, 2 + q.s * 5, 0, Math.PI * 2); c.stroke(); }
       else if (k === 'spark') { c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - 2, q.y - 8); c.stroke(); }
+      else if (k === 'sand') { c.strokeStyle = 'rgba(230,200,140,0.8)'; c.lineWidth = 1.5 + q.s; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - 14 - q.s * 10, q.y); c.stroke(); }
       else if (k === 'gull') { const w = Math.sin(q.p * 7) * 5; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(q.x - 10, q.y - w); c.quadraticCurveTo(q.x - 5, q.y - 6, q.x, q.y); c.quadraticCurveTo(q.x + 5, q.y - 6, q.x + 10, q.y - w); c.stroke(); }
       else if (k === 'twinkle') { const a = (Math.sin(q.p * 3) + 1) / 2; c.globalAlpha = a; star(c, q.x, q.y, 2 + q.s * 3, 1, '#fff'); }
       c.restore();
@@ -1593,5 +1694,5 @@ const Art = (() => {
     c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; const o = Math.sin(t * 2 + x * 0.05 + y * 0.03) * 6;
     c.beginPath(); c.moveTo(x + 6 + o, y + 30); c.quadraticCurveTo(x + 14 + o, y + 25, x + 22 + o, y + 30); c.stroke();
   }
-  return { ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

@@ -321,6 +321,8 @@ const Dorf = (() => {
     if (bosses.steingolem) { pet(c, 745, 280 + Math.sin(t * 3) * 2, 2, t, false, 0.7); pet(c, 776, 282 + Math.sin(t * 3 + 1) * 2, 4, t, false, 0.7); }
     // Robo-Kapitän verteilt Gold-Taler aus seiner Schatztruhe
     friend('kapitaen', 395, 300, 0.24, 1, () => { Art.chest(c, 430, 292, 1, t, true); for (let k = 0; k < 4; k++) { const ph = (t * 0.8 + k / 4) % 1; Art.circle(c, 430 + (k - 1.5) * 30 * ph, 280 - Math.sin(ph * Math.PI) * 40, 4, '#ffd23f', '#a07800', 1); } });
+    // Robo-Sandwurm gräbt einen Tunnel: Babys sausen hinein und kommen woanders wieder raus
+    if (bosses.sandwurm) { const ph = (t * 0.5) % 1; Art.circle(c, 330, 520, 14, '#5a3e1a'); Art.circle(c, 420, 525, 14, '#5a3e1a'); c.save(); c.translate(372, 528); c.scale(0.16, 0.16); try { Art.enemy(c, { type: 'sandwurm', x: 0, y: 0, z: 0, fx: 1, id: 7, hp: 1, maxHp: 1, state: 'up', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore(); if (ph < 0.5) pet(c, 330 - 30 + ph * 60, 518, 6, t, true, 0.6); else pet(c, 420 + (ph - 0.5) * 60, 522 - Math.sin((ph - 0.5) * 2 * Math.PI) * 30, 6, t, false, 0.6); }
     // Robo-König hält Wache am Tor
     friend('megabot', 40, 330, 0.3, 1);
     // Robo-Kaiser schiebt die Schaukel an
@@ -426,8 +428,8 @@ const Dorf = (() => {
       for (let i = 0; i < 5; i++) { const ph = (t * 0.5 + i / 5) % 1, fx = 100 + ((i * 263) % 760), fy = 120 - ph * 40; for (let k = 0; k < 10; k++) { const a = k * 0.628; C(c, fx + Math.cos(a) * ph * 60, fy + Math.sin(a) * ph * 60, 4 * (1 - ph) + 1, `hsl(${i * 70},90%,65%)`); } }
     }
     if (info.final && st > 4) {
-      ['megabot', 'lavarex', 'frostbot', 'krake', 'blitzwolke', 'steingolem', 'kapitaen', 'kaiser', 'ufoboss'].forEach((type, i) => {
-        const x = 50 + i * 107, y = 530 + Math.abs(Math.sin(t * 5 + i)) * -10;
+      ['megabot', 'lavarex', 'frostbot', 'krake', 'blitzwolke', 'steingolem', 'kapitaen', 'sandwurm', 'kaiser', 'ufoboss'].forEach((type, i) => {
+        const x = 45 + i * 97, y = 530 + Math.abs(Math.sin(t * 5 + i)) * -10;
         c.save(); c.translate(x, y); c.scale(0.42, 0.42); try { Art.enemy(c, { type, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: i, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore();
         Art.heartShape(c, x, y - 80, 9, '#ff3d6e', '#fff');
       });
