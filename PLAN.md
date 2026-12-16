@@ -52,6 +52,18 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Getestet: alle 12 Level per Bot durchgespielt, Erreichbarkeits-Prüfung aller Karten, 3 Prüfrunden (Menüs, Online-Sync,
   Neuladen, Wiederverbinden, neue Rätsel), Tests übers echte Internet auf Michis PC (stabil, keine Fehler)
 
+## Abwechslungs-Update (16.12. abends, noch NICHT live)
+- Jedes Level hat jetzt einen Auftrag, der am Anfang als Bild-Karte erscheint und oben als Symbole mitzählt;
+  das Portal zeigt das Auftrags-Symbol. Zielpfeil zeigt immer auf das nächste passende Ziel.
+- Aufträge: Sterne, Eier ins Nest tragen (Dino-Tal), Fußball mit Robo-Torwart (neu: Dino-Fußball), alle Babys befreien
+  (Feuerberg gespiegelt), Fackeln in der dunklen Höhle anzünden (neu: Dunkle Höhle), Dieb-Bots fangen (Lava-Fluss),
+  Dino-Mama gegen 3 Roboter-Wellen beschützen (neu: Iglu-Wache), Flucht vor dem Riesen-Robo nach oben (neu: Flucht aus
+  der Fabrik), Merk-Rätsel mit 4 Farb-Feldern statt Team-Schalter (Robo-Festung), Raketen-Teile zur Rakete (Mond-Basis),
+  40 Kristalle (Bonus). Eis-Gletscher und Sternen-Brücke sind gespiegelt (Start auf der anderen Seite).
+- Neue Level-Felder in levels.js: goal, need, waves, dark, flip. Reihenfolge über LEVEL_ORDER; alter Spielstand
+  (koop-max) wird einmalig umgerechnet (koop-lv-v=2).
+- Tests: Prüfskripte in /home/user/tools (logic.js, logic2.js, net.js, reach.js) – gehen mit dem Container verloren.
+
 ## Offen / Risiken
 - Echter Test mit Yuki an ihrem PC steht aus. Strenge Router: PeerJS-TURN antwortet nicht (getestet mit ?relay=1).
   Deshalb Notfall-Umweg in net.js: nach 20 s ohne WebRTC laufen die Daten über öffentliche MQTT-Broker (EMQX, HiveMQ),

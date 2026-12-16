@@ -65,7 +65,7 @@ const Game = (() => {
     // neue Level-Ziele und Rätsel
     G.nest = null; G.delivered = 0; G.eggTotal = 0; G.ball = null; G.goalTiles = []; G.score = 0; G.torches = []; G.guard = null;
     G.hatches = []; G.wave = null; G.simonTiles = []; G.simon = null; G.goalDone = false; G.goalDoneT = 0; G.levelGems = 0; G.cageTotal = 0; G.lavaTiles = [];
-    G.dark = !!L.dark; G.cardT = 5.5;
+    G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8;
     try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
     // Zielhelfer für den Laser: in Leicht immer an, in Normal an (abschaltbar mit 🎯)
     try { G.aim = G.easy || localStorage.getItem('koop-aim') !== '0'; } catch (e) { G.aim = true; }
@@ -478,7 +478,7 @@ const Game = (() => {
       // Berührung tut weh
       if (d.coward) continue;
       if (G.guard && G.wave && G.guard.hp > 0 && !(e.gcd > G.time) && U.dist(G.guard.x, G.guard.y - 10, e.x, e.y - 10) < e.r + 30 && (e.z || 0) < 25) hurtGuard(e);
-      if (!((e.type === 'frostbot' || e.type === 'kaiser') && e.state === 'stun')) for (const p of G.players) if (!p.down && p.here && U.dist(p.x, p.y - 10, e.x, e.y - 10) < e.r + 10 && (e.z || 0) < 25) { if (p.ride > 0 && !ENEMY_DEF[e.type].boss) damageEnemy(e, 1, p.x, p.y, p); else hurtPlayer(p, e.x, e.y); }
+      if (!((e.type === 'frostbot' || e.type === 'kaiser') && e.state === 'stun')) for (const p of G.players) if (!p.down && p.here && U.dist(p.x, p.y - 10, e.x, e.y - 10) < e.r + 10 && (e.z || 0) < 25) { if (p.ride > 0 && !ENEMY_DEF[e.type].boss && !d.inv) damageEnemy(e, 1, p.x, p.y, p); else { const hp0 = p.hp; hurtPlayer(p, e.x, e.y); if (e.type === 'riese' && p.hp < hp0) e.stunT = G.time + 1.6; } }
     }
     G.enemies = G.enemies.filter(e => !e.dead);
   }
@@ -1194,7 +1194,7 @@ const Game = (() => {
       c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'left'; c.fillText(have + ' / ' + need, midX - 26, 36);
     } else if (G.goal === 'escape') { panel(midX - 30, 8, 60, 40); Art.goalIcon(c, 'escape', midX, 28, 1, true, t); }
     // Auftrags-Karte am Anfang (nur Bilder)
-    if (G.cardT > 0) { G.cardT -= dt; Art.mission(c, G.goal, midX - 40, 300, Math.min(1, G.cardT * 1.5, (5.5 - G.cardT) * 3), t, { need, hero: me.hero }); }
+    if (G.cardT > 0) { G.cardT -= dt; Art.mission(c, G.goal, midX - 40, 300, Math.min(1, G.cardT * 1.5, (4.8 - G.cardT) * 3), t, { need, hero: me.hero }); }
     panel(8, 54, 100, 32);
     c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(26, 60); c.lineTo(36, 70); c.lineTo(26, 80); c.lineTo(16, 70); c.fill();
     c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'left'; c.fillText(G.gems, 44, 78);

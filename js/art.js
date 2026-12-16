@@ -995,8 +995,8 @@ const Art = (() => {
     const run = e.state === 'run', tired = e.state === 'tired', wob = run ? -Math.abs(Math.sin(t * 22 + e.id)) * 4 : 0;
     shadow(c, e.x, e.y, 15);
     // Sack mit Stern auf dem Rücken
-    const fx = e.fx || 1, sx = e.x - fx * 16, sy = e.y - 30 + wob;
-    circle(c, sx, sy, 13, '#b5884a', '#5a3a1a', 2); star(c, sx, sy - 12, 9, 4, '#ffe066', '#c79100');
+    const fx = e.fx || 1, sx = e.x - fx * 20, sy = e.y - 34 + wob;
+    circle(c, sx, sy, 15, '#b5884a', '#5a3a1a', 2); c.save(); c.shadowColor = '#ffe066'; c.shadowBlur = 12; star(c, sx, sy - 16, 12, 5, '#ffe066', '#c79100'); c.restore();
     if (!kbot(c, 'kbotyellow', e, t * (run ? 2 : 1), 40, wob)) { rrect(c, e.x - 14, e.y - 36 + wob, 28, 30, 8, '#e0b030', '#5a4210', 2); circle(c, e.x + fx * 4, e.y - 26 + wob, 4, '#f33'); }
     // Augenbinde wie ein Räuber
     rrect(c, e.x - 16, e.y - 29 + wob, 32, 6, 3, 'rgba(20,20,20,0.85)');
