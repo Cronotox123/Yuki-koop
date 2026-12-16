@@ -541,7 +541,7 @@
         Art.heartShape(c, x, y - 70 + Math.sin(t * 5 + i) * 5, 10, '#ff3d6e', '#fff');
       });
     }
-    for (let i = 0; i < Math.min(8, G.babies || 0); i++) { const x = 150 + i * 90, y = 490 - Math.abs(Math.sin(t * 6 + i * 0.7)) * 16; Art.circle(c, x, y - 8, 10, i % 2 ? '#6fa8ff' : '#7ad36b'); Art.circle(c, x - 3, y - 10, 1.8, '#111'); Art.circle(c, x + 3, y - 10, 1.8, '#111'); }
+    for (let i = 0; i < Math.min(45, G.babies || 0); i++) { const row = Math.floor(i / 15), x = 130 + (i % 15) * 50 + row * 25, y = 500 - row * 22 - Math.abs(Math.sin(t * 6 + i * 0.7)) * 16; Art.circle(c, x, y - 8, 10, i % 2 ? '#6fa8ff' : '#7ad36b'); Art.circle(c, x - 3, y - 10, 1.8, '#111'); Art.circle(c, x + 3, y - 10, 1.8, '#111'); }
   }
 
   requestAnimationFrame(frame);

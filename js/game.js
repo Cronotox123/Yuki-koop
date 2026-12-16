@@ -192,6 +192,8 @@ const Game = (() => {
     if (ev.bub) addBubble(ev.bp, ev.bub, ev.bt || 3);
     if (ev.alb) Album.add(ev.alb, ev.ab);
     if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
+    if (ev.sl) (G.slashes = G.slashes || []).push({ x: ev.sl[0], y: ev.sl[1], a: ev.sl[2], bite: ev.sl[3], px: ev.sl[4], py: ev.sl[5], t: 0, by: ev.by });
+    if (ev.ring) (G.rings = G.rings || []).push({ x: ev.x, y: ev.y - 20, t: 0 });
     if (ev.txt) G.texts.push({ x: ev.x, y: ev.y, txt: ev.txt, t: 1.2, col: ev.col || '#fff' });
     if (ev.banner && mine) showBanner(ev.banner, ev.sub);
     if (ev.shake) G.shake = Math.max(G.shake, ev.shake);
@@ -260,9 +262,12 @@ const Game = (() => {
     p.atkT = 1;
     if (G.ball) kickBall(p, 640);
     if (h.atk === 'schwert' || h.atk === 'biss') {
-      emit({ s: h.atk === 'biss' ? 'bite' : 'swing', by: p.idx });
-      const hx = p.x + p.ax * 30, hy = p.y - 14 + p.ay * 30;
-      hitArea(hx, hy, h.atk === 'biss' ? 40 : 38, 1, p);
+      // Nahkampf: großer Hieb-Bogen vor dem Helden + kleiner Bereich direkt am Körper (leichter zu treffen)
+      const al = Math.hypot(p.ax, p.ay) || 1, ax = p.ax / al, ay = p.ay / al;
+      const hx = p.x + ax * 34, hy = p.y - 14 + ay * 34;
+      emit({ s: h.atk === 'biss' ? 'bite' : 'swing', by: p.idx, sl: [Math.round(hx), Math.round(hy), +Math.atan2(ay, ax).toFixed(2), h.atk === 'biss' ? 1 : 0, Math.round(p.x), Math.round(p.y - 30)] });
+      hitArea(hx, hy, h.atk === 'biss' ? 54 : 56, 1, p);
+      hitArea(p.x, p.y - 14, 30, 1, p);
     } else if (h.atk === 'laser') {
       emit({ s: 'shoot', by: p.idx });
       const sx = p.x + p.ax * 20, sy = p.y - 22 + p.ay * 14;
@@ -354,7 +359,7 @@ const Game = (() => {
     const [nx, ny] = U.norm(e.x - fromX, e.y - fromY);
     if (!ENEMY_DEF[e.type].boss) { e.kx = nx * 320; e.ky = ny * 320; }
     G.team = Math.min(1, G.team + (ENEMY_DEF[e.type].boss ? 0.04 : 0.07));
-    emit({ s: 'hit', fx: 'hit', x: e.x, y: e.y - (e.z || 0), n: 6 });
+    emit({ s: 'hit', fx: 'hit', x: e.x, y: e.y - (e.z || 0), n: 10, ring: 1 });
     if (e.hp <= 0) killEnemy(e);
   }
   function killEnemy(e) {
@@ -781,7 +786,7 @@ const Game = (() => {
     const sub = { eggs: '🐣 🐣 🐣', parts: '🚀', rescue: '🦕 ♥ 🦕', ball: '🏆', lights: '🔥 🔥 🔥', waves: '🛡 ♥', gems: '💎 💎 💎' }[G.goal] || '★ ★ ★';
     const at = G.nest ? [G.nest.x * TILE + 24, G.nest.y * TILE + 30] : G.portal ? [G.portal.x * TILE + 24, G.portal.y * TILE + 30] : [G.players[0].x, G.players[0].y];
     emit({ s: G.goal === 'stars' || G.goal === 'thieves' ? 'portal' : 'win', fx: 'star', x: at[0], y: at[1], n: 50, banner: '🎉 ' + sub + ' 🎉', sub: '🌀 ➜', shake: 0.3 });
-    if (G.goal === 'eggs') G.babies = (G.babies || 0) + Math.min(4, G.eggTotal);
+    if (G.goal === 'eggs') G.babies = (G.babies || 0) + G.eggTotal;
   }
   function updateShots(dt) {
     for (const s of G.shots) {
@@ -1086,14 +1091,14 @@ const Game = (() => {
     for (const p of G.players) if (p.here) list.push([p.y, () => Art.hero(c, p.x, p.y, p, t)]);
     // gerettete Dino-Babys laufen hinterher (nur Bild, jeder PC rechnet das selbst)
     G.trails = G.trails || [[], []];
-    const nPets = Math.min(6, G.babies || 0);
+    const nPets = G.babies || 0, trailMax = 12 + Math.ceil(nPets / 2) * 5;
     G.players.forEach((p, i) => {
       const tr = G.trails[i], last = tr[0];
       if (!last || U.dist(last[0], last[1], p.x, p.y) > 300) tr.length = 0;
-      if (!tr.length || U.dist(tr[0][0], tr[0][1], p.x, p.y) > 6) { tr.unshift([p.x, p.y]); if (tr.length > 80) tr.pop(); }
+      if (!tr.length || U.dist(tr[0][0], tr[0][1], p.x, p.y) > 6) { tr.unshift([p.x, p.y]); if (tr.length > trailMax) tr.length = trailMax; }
       if (!p.here || p.down) return;
       for (let k = i; k < nPets; k += 2) {
-        const idx = Math.min(tr.length - 1, 6 + Math.floor(k / 2) * 6), q = tr[idx];
+        const idx = Math.min(tr.length - 1, 6 + Math.floor(k / 2) * 5), q = tr[idx];
         if (!q || idx < 4) continue;
         const moving = p.moving;
         list.push([q[1], () => Art.pet(c, q[0], q[1], k % 2 ? 'trici' : 'baby', t + k, moving)]);
@@ -1113,6 +1118,11 @@ const Game = (() => {
     // Partikel
     for (const q of G.particles) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt; q.vx *= 0.97; c.globalAlpha = Math.max(0, Math.min(1, q.t * 2)); Art.circle(c, q.x, q.y, q.r, q.col); }
     c.globalAlpha = 1; G.particles = G.particles.filter(q => q.t > 0);
+    // Hieb-Bögen und Treffer-Blitze
+    G.slashes = (G.slashes || []).filter(q => (q.t += dt) < 0.26);
+    for (const q of G.slashes) { const hero = G.players[q.by] ? G.players[q.by].hero : 'mecha'; Art.slash(c, q, hero); }
+    G.rings = (G.rings || []).filter(q => (q.t += dt) < 0.3);
+    for (const q of G.rings) Art.hitRing(c, q);
     for (const tx of G.texts) {
       tx.t -= dt; tx.y -= 40 * dt;
       c.globalAlpha = Math.min(1, tx.t * 2); c.font = 'bold 24px sans-serif'; c.textAlign = 'center';

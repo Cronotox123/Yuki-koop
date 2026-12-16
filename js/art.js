@@ -1021,5 +1021,39 @@ const Art = (() => {
     if (stun) for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; star(c, e.x + Math.cos(a) * 40 * s, e.y - h + Math.sin(a) * 10, 8, 3.5, '#ffe066'); }
   };
   const hero_ = (c, x, y, p, t) => hero(c, x, y, p, t);
-  return { egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  // Nahkampf-Hieb: leuchtender Bogen (Schwert) bzw. zuschnappendes Maul (Biss)
+  const SLASH_COL = { mecha: ['#bff', '#2ee'], rex: ['#fff', '#ffb02e'], dino: ['#fff3a0', '#ff7a1a'], robo: ['#fff', '#f6d743'] };
+  function slash(c, q, hero) {
+    const k = q.t / 0.26, a = 1 - k, col = SLASH_COL[hero] || SLASH_COL.mecha;
+    c.save(); c.globalAlpha = Math.max(0, a);
+    if (q.bite) {
+      // zwei Zahnreihen schnappen zu
+      const d = 26 * (1 - Math.min(1, k * 2.2));
+      c.translate(q.x, q.y); c.rotate(q.a);
+      for (const s of [-1, 1]) {
+        c.fillStyle = col[0]; c.strokeStyle = col[1]; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-26, s * (d + 4)); c.quadraticCurveTo(0, s * (d + 18), 26, s * (d + 4));
+        for (let i = 4; i >= 0; i--) { const x = -22 + i * 11; c.lineTo(x + 5, s * (d + 4)); c.lineTo(x, s * d - s * 2); }
+        c.closePath(); c.fill(); c.stroke();
+      }
+      if (k < 0.5) star(c, 0, 0, 22 * (1 - k), 8, 'rgba(255,255,255,0.8)');
+    } else {
+      // großer Sichel-Bogen um den Helden
+      const r = 44 + k * 16, a0 = q.a - 1.25, a1 = q.a - 1.25 + Math.min(1, k * 3) * 2.5;
+      c.translate(q.px, q.py);
+      c.shadowColor = col[1]; c.shadowBlur = 18;
+      c.strokeStyle = col[1]; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, r, a0, a1); c.stroke();
+      c.strokeStyle = col[0]; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, r, a0, a1); c.stroke();
+      c.shadowBlur = 0; c.lineCap = 'butt';
+    }
+    c.restore();
+  }
+  function hitRing(c, q) {
+    const k = q.t / 0.3;
+    c.save(); c.globalAlpha = 1 - k;
+    c.strokeStyle = '#fff'; c.lineWidth = 5 * (1 - k) + 1; c.beginPath(); c.arc(q.x, q.y, 10 + k * 34, 0, Math.PI * 2); c.stroke();
+    star(c, q.x, q.y, 20 * (1 - k) + 6, 8 * (1 - k) + 3, '#ffe066', '#fff');
+    c.restore();
+  }
+  return { slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();
