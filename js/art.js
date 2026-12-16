@@ -12,6 +12,7 @@ const HATS = [
   { id: 'none', cost: 0 }, { id: 'ranger', cost: 0 }, { id: 'helm', cost: 25 }, { id: 'antenne', cost: 50 },
   { id: 'tropen', cost: 80 }, { id: 'stego', cost: 120 }, { id: 'propeller', cost: 170 }, { id: 'astro', cost: 230 },
   { id: 'zahnrad', cost: 300 }, { id: 'vulkan', cost: 380 }, { id: 'dinohut', cost: 480 },
+  { id: 'pirat', cost: 560 }, { id: 'krone', cost: 650 }, { id: 'opahut', cost: 760 }, { id: 'babydino', cost: 900 },
 ];
 const HEAD_TOP = { mecha: [0, -66], robo: [0, -64], rex: [8, -58], dino: [6, -54] };
 
@@ -260,6 +261,23 @@ const Art = (() => {
       c.fillStyle = '#ff6a1a'; c.beginPath(); c.moveTo(-5, -14); c.lineTo(5, -14); c.lineTo(3, -8); c.lineTo(1, -11); c.lineTo(-2, -5); c.lineTo(-3, -10); c.closePath(); c.fill();
       for (let i = 0; i < 3; i++) { const q = (t * 0.8 + i / 3) % 1; c.globalAlpha = 1 - q; circle(c, Math.sin(q * 6 + i) * 3, -18 - q * 16, 3 + q * 4, '#bbb'); } c.globalAlpha = 1;
       if (Math.floor(t * 3) % 3 === 0) circle(c, 0, -17, 2.5, '#ffd23f');
+    } else if (id === 'pirat') { // Piratenhut mit Totenkopf (Robo-Schädel)
+      c.fillStyle = '#222'; c.beginPath(); c.moveTo(-22, 0); c.quadraticCurveTo(-14, -6, -12, -16); c.quadraticCurveTo(0, -24, 12, -16); c.quadraticCurveTo(14, -6, 22, 0); c.quadraticCurveTo(0, 6, -22, 0); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
+      c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.beginPath(); c.moveTo(-18, -1); c.quadraticCurveTo(0, 3, 18, -1); c.stroke();
+      rrect(c, -5, -15, 10, 8, 3, '#eee'); circle(c, -2, -11.5, 1.5, '#222'); circle(c, 2, -11.5, 1.5, '#222'); c.strokeStyle = '#eee'; c.lineWidth = 2; c.beginPath(); c.moveTo(-7, -4); c.lineTo(7, -8); c.moveTo(7, -4); c.lineTo(-7, -8); c.stroke();
+    } else if (id === 'krone') { // Dorf-Königs-Krone mit Edelsteinen
+      c.fillStyle = '#ffcf33'; c.beginPath(); c.moveTo(-14, 2); c.lineTo(-15, -14); c.lineTo(-8, -7); c.lineTo(0, -18); c.lineTo(8, -7); c.lineTo(15, -14); c.lineTo(14, 2); c.closePath(); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
+      circle(c, -15, -15, 2.5, '#ff3d6e', K, 1); circle(c, 0, -19, 3, '#4de3ff', K, 1); circle(c, 15, -15, 2.5, '#3fbf4a', K, 1);
+      rrect(c, -14, -3, 28, 5, 2, '#e6a800', K, 1.5); gl(c, -6, -8, 3, 2);
+      if (Math.floor(t * 2) % 3 === 0) star(c, 8, -16, 4, 1.6, '#fff', null);
+    } else if (id === 'opahut') { // Strohhut wie der Dorf-Opa
+      c.fillStyle = '#e8c86a'; c.strokeStyle = '#8a6a20'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 22, 5.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      rrect(c, -10, -13, 20, 13, 5, '#e8c86a', '#8a6a20', 2); rrect(c, -10, -6, 20, 4, 1, '#e05050');
+      c.strokeStyle = '#c9a84a'; c.lineWidth = 1; for (let i = -8; i <= 8; i += 4) { c.beginPath(); c.moveTo(i, -12); c.lineTo(i, -2); c.stroke(); }
+    } else if (id === 'babydino') { // ein Baby-Dino sitzt auf dem Kopf und winkt
+      const hop = Math.abs(Math.sin(t * 4)) * 2;
+      c.save(); c.scale(0.7, 0.7); pet(c, 0, 4 - hop, 'baby', t, false); c.restore();
+      if (Math.floor(t * 1.5) % 4 === 0) heartShape(c, 12, -30, 5, '#ff3d6e');
     } else if (id === 'dinohut') { c.fillStyle = '#4cbf5a'; c.beginPath(); c.ellipse(0, 0, 15, 13, 0, Math.PI, 0); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke(); for (let i = -2; i <= 2; i++) poly(c, [[i * 6 - 3, -11 + Math.abs(i) * 2.5], [i * 6, -19 + Math.abs(i) * 3], [i * 6 + 3, -11 + Math.abs(i) * 2.5]], '#ffd23f', K, 1.5); circle(c, -7, -4, 2.8, '#fff', K, 1); circle(c, 7, -4, 2.8, '#fff', K, 1); circle(c, -6.5, -4, 1.3, '#111'); circle(c, 7.5, -4, 1.3, '#111'); }
     c.restore();
   }
