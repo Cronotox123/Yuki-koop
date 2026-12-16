@@ -36,7 +36,7 @@
     on('#b-reset', () => {
       const b = ui.querySelector('#b-reset'); Sound.init();
       if (Date.now() - resetArm > 4000) { resetArm = Date.now(); b.textContent = '🔄 ✔ ?'; b.classList.add('orange'); Sound.play('click'); setTimeout(() => { if (document.body.contains(b) && Date.now() - resetArm >= 3900) { b.textContent = '🔄'; b.classList.remove('orange'); } }, 4000); return; }
-      try { for (const k of ['koop-max', 'koop-schatz', 'koop-hut', 'koop-album', 'koop-story', 'koop-dorf', 'koop-dorf-besuch', 'koop-folger']) localStorage.removeItem(k); } catch (e) {}
+      try { for (const k of ['koop-max', 'koop-schatz', 'koop-hut', 'koop-album', 'koop-story', 'koop-dorf', 'koop-dorf-besuch', 'koop-folger', 'koop-kids']) localStorage.removeItem(k); } catch (e) {}
       myHat = 'none'; hat2 = 'none'; Sound.play('portal'); titleScreen();
     });
     on('#b-host', () => withStory(() => heroSelect('host')));
@@ -196,6 +196,8 @@
     localStorage.setItem('koop-raum', roomCode);
     const maxLv = Math.min(LEVELS.length - 1, +(localStorage.getItem('koop-max') || 0));
     if (startLevel < 0 || startLevel > maxLv) { startLevel = LEVELS[maxLv].bonus ? 0 : maxLv; if (startLevel) while (startLevel > 0 && LEVELS[startLevel - 1].world === LEVELS[maxLv].world) startLevel--; }
+    let rec = {}; try { rec = JSON.parse(localStorage.getItem('koop-kids') || '{}'); } catch (e) {}
+    const kidTag = L => rec[L.id] ? `<span class="kidtag${rec[L.id] >= 10 ? ' full' : ''}">🦕${rec[L.id] >= 10 ? '✔' : rec[L.id]}</span>` : '';
     const icon = L => L.boss ? '👑' : ({ paint: '🎨', herd: '👣', targets: '🎯', eggs: '🥚', parts: '⚙️', rescue: '🦕', ball: '⚽', lights: '🔥', thieves: '🏃', waves: '🛡️', escape: '🤖', gems: '💎' }[L.goal] || '') + ({ lava: '🌋', eis: '❄️', meer: '🐠', burg: '🏰', bonus: '🎁', weltall: '🚀' }[L.world] || '🌴');
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
@@ -203,7 +205,7 @@
       <p class="hint">Sag deinem Freund diesen Code. Oder schick ihm den Link:</p>
       <div class="link" id="link">${link}</div>
       <button class="btn small" id="b-copy">📋 Link kopieren</button>
-      ${maxLv > 0 ? `<div class="row" id="lvls">${LEVELS.map((L, i) => i > maxLv ? `<button class="btn small locked" disabled>🔒 ${i + 1}</button>` : `<button class="btn small ${i === startLevel ? 'orange' : ''}" data-lv="${i}">${icon(L)} ${i + 1}</button>`).join('')}</div>` : ''}
+      ${maxLv > 0 ? `<div class="row" id="lvls">${LEVELS.map((L, i) => i > maxLv ? `<button class="btn small locked" disabled>🔒 ${i + 1}</button>` : `<button class="btn small ${i === startLevel ? 'orange' : ''}" data-lv="${i}">${icon(L)} ${i + 1}${kidTag(L)}</button>`).join('')}</div>` : ''}
       <div class="status" id="st"><span class="spin">⏳</span> Verbinde mit dem Internet...</div>
       <div class="row">
         <button class="btn small" id="b-solo">Schon mal allein losgehen</button>

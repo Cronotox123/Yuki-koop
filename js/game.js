@@ -995,6 +995,7 @@ const Game = (() => {
         if (it.type === 'coin') { G.gems++; G.levelGems++; Bank.add(1); it.dead = true; emit({ s: 'coin', fx: 'gem', x: it.x, y: it.y, n: 6 }); }
         else if (it.type === 'kid') {
           it.dead = true; G.babies = (G.babies || 0) + 1; G.kids[0]++;
+          try { if (G.role !== 'client') { const rec = JSON.parse(localStorage.getItem('koop-kids') || '{}'); if ((rec[G.level.id] || 0) < G.kids[0]) { rec[G.level.id] = G.kids[0]; localStorage.setItem('koop-kids', JSON.stringify(rec)); } } } catch (e) {}
           const all = G.kids[0] >= G.kids[1];
           emit({ s: all ? 'star' : 'free', fx: 'heart', x: it.x, y: it.y, n: all ? 30 : 14, txt: '🦕 ' + G.kids[0] + '/' + G.kids[1], col: '#7ad36b', banner: all ? '🦕 ' + G.kids[0] + ' / ' + G.kids[1] + ' 🎉' : null });
         }

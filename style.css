@@ -72,3 +72,5 @@ p.hint { font-size: 22px; margin: 0; opacity: .9; max-width: 800px; }
 .album .hero-card { width: 120px; height: 150px; font-size: 18px; }
 .album .hero-card canvas { width: 104px; height: 110px; }
 .album .hero-card.locked canvas { filter: brightness(0) opacity(.35); }
+.kidtag { display: inline-block; margin-left: 4px; font-size: 0.75em; padding: 0 4px; border-radius: 8px; background: rgba(0,0,0,0.25); }
+.kidtag.full { background: #ffd23f; color: #5a3a00; }
