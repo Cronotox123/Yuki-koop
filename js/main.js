@@ -36,7 +36,7 @@
     on('#b-reset', () => {
       const b = ui.querySelector('#b-reset'); Sound.init();
       if (Date.now() - resetArm > 4000) { resetArm = Date.now(); b.textContent = '🔄 ✔ ?'; b.classList.add('orange'); Sound.play('click'); setTimeout(() => { if (document.body.contains(b) && Date.now() - resetArm >= 3900) { b.textContent = '🔄'; b.classList.remove('orange'); } }, 4000); return; }
-      try { for (const k of ['koop-max', 'koop-schatz', 'koop-hut', 'koop-album', 'koop-story', 'koop-dorf', 'koop-dorf-besuch', 'koop-folger', 'koop-kids']) localStorage.removeItem(k); } catch (e) {}
+      try { for (const k of ['koop-max', 'koop-schatz', 'koop-hut', 'koop-album', 'koop-story', 'koop-dorf', 'koop-dorf-besuch', 'koop-folger', 'koop-kids', 'koop-dorf-wellen']) localStorage.removeItem(k); } catch (e) {}
       myHat = 'none'; hat2 = 'none'; Sound.play('portal'); titleScreen();
     });
     on('#b-host', () => withStory(() => heroSelect('host')));
@@ -108,7 +108,7 @@
   });
   function dorfScreen() {
     let n = 0, v = 0; try { n = +(localStorage.getItem('koop-dorf') || 0) || 0; v = +(localStorage.getItem('koop-dorf-besuch') || 0) || 0; } catch (e) {}
-    mode = 'dorf'; dorfT0 = performance.now(); dorfInfo = { before: n, add: 0, visit: v + 1, final: false, heroes: [], menu: true };
+    Dorf.loadWaves(); mode = 'dorf'; dorfT0 = performance.now(); dorfInfo = { before: n, add: 0, visit: v + 1, final: false, heroes: [], menu: true };
     el(`<div class="topbtns" style="top:auto;bottom:3%;left:3%;right:auto"><button class="btn small" id="b-back">⬅</button></div>`);
     on('#b-back', () => titleScreen());
     Sound.music('dorf');

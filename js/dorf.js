@@ -11,6 +11,12 @@ const Dorf = (() => {
   const C = (c, x, y, r, f, s, lw) => Art.circle(c, x, y, r, f, s, lw);
   const P = (c, pts, f, s, lw) => Art.poly(c, pts, f, s, lw);
   function kind(i) { return i % 3 === 1 ? 'trici' : 'baby'; }
+  // Die Babys wachsen: wer schon länger im Dorf wohnt, ist ein bisschen größer
+  let waves = null;
+  function loadWaves() { try { waves = JSON.parse(localStorage.getItem('koop-dorf-wellen') || '[]'); } catch (e) { waves = []; } }
+  function addWave(before, add) { loadWaves(); let sum = waves.reduce((a, b) => a + b, 0); if (sum < before) waves.unshift(before - sum); waves.push(add); try { localStorage.setItem('koop-dorf-wellen', JSON.stringify(waves)); } catch (e) {} }
+  function age(i) { if (!waves) loadWaves(); let sum = 0; for (let w = 0; w < waves.length; w++) { sum += waves[w]; if (i < sum) return waves.length - 1 - w; } return 0; }
+  function grown(i) { return 0.9 + Math.min(0.45, age(i) * 0.11); }
   function pet(c, x, y, i, t, moving, s) {
     if (s && s !== 1) { c.save(); c.translate(x, y); c.scale(s, s); Art.pet(c, 0, 0, kind(i), t + i * 0.37, moving); c.restore(); }
     else Art.pet(c, x, y, kind(i), t + i * 0.37, moving);
@@ -253,7 +259,8 @@ const Dorf = (() => {
     }
     free.sort((a, b) => a[0] - b[0]);
     lastPets = [];
-    for (const [y0, x, i] of free) { const pk = info.pokes && info.pokes[i] != null ? st - info.pokes[i] : 9, y = y0 - (pk < 0.7 ? Math.sin(pk / 0.7 * Math.PI) * 50 : 0); lastPets.push([x, y0, i]); pet(c, x, y, i, t, Math.sin(t * 0.7 + i) > -0.2, 0.9); if (pk < 1.2) Art.heartShape(c, x, y - 44 - pk * 30, 8, '#ff3d6e', '#fff'); if ((i + Math.floor(t * 0.8)) % 9 === 0) Art.heartShape(c, x + 12, y - 40 - (t * 20 % 12), 6, '#ff3d6e'); }
+    if (st < 0.1) loadWaves();
+    for (const [y0, x, i] of free) { const pk = info.pokes && info.pokes[i] != null ? st - info.pokes[i] : 9, y = y0 - (pk < 0.7 ? Math.sin(pk / 0.7 * Math.PI) * 50 : 0); lastPets.push([x, y0, i]); pet(c, x, y, i, t, Math.sin(t * 0.7 + i) > -0.2, i >= info.before ? 0.9 : grown(i)); if (pk < 1.2) Art.heartShape(c, x, y - 44 - pk * 30, 8, '#ff3d6e', '#fff'); if ((i + Math.floor(t * 0.8)) % 9 === 0) Art.heartShape(c, x + 12, y - 40 - (t * 20 % 12), 6, '#ff3d6e'); }
     if (total > n + 70) { c.font = 'bold 18px sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText('+' + (total - n - 70) + ' 🦕', W - 12, H - 12); }
     // Ankunft mit Blumentor
     if (info.add > 0 && st < 9) {
@@ -347,5 +354,5 @@ const Dorf = (() => {
     // Einblenden
     if (st < 0.5) { c.fillStyle = `rgba(255,255,255,${1 - st * 2})`; c.fillRect(0, 0, W, H); }
   }
-  return { draw, click, plan, landed, arrEnd, opa, hut, SPOTS };
+  return { loadWaves, addWave, draw, click, plan, landed, arrEnd, opa, hut, SPOTS };
 })();

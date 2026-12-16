@@ -264,7 +264,7 @@ const Game = (() => {
     if (ev.dorf) {
       const [before, add, visit, fin] = ev.dorf;
       G.dorf = { st: 0, before, add, visit, final: !!fin, landed: 0, heroes: G.players.filter(p => p.here).map(p => ({ hero: p.hero, hat: p.hat })) };
-      if (G.role === 'client') try { if (dorfCount() < before + add) localStorage.setItem('koop-dorf', String(before + add)); } catch (e) {}
+      if (G.role === 'client') try { if (dorfCount() < before + add) { localStorage.setItem('koop-dorf', String(before + add)); Dorf.addWave(before, add); } } catch (e) {}
       // Dankeschön vom Dorf-Opa: 3 Kristalle pro Baby (für neue Hüte)
       if (add > 0) Bank.add(add * 3);
       Sound.music('dorf'); G.banner = null;
@@ -1271,7 +1271,7 @@ const Game = (() => {
     if (LEVELS[G.lv].boss && G.role !== 'client') {
       let visit = 0; try { visit = +(localStorage.getItem('koop-dorf-besuch') || 0) || 0; localStorage.setItem('koop-dorf-besuch', String(visit + 1)); } catch (e) {}
       const before = dorfCount(), add = G.babies || 0, fin = !!(LEVELS[G.lv].final || n >= LEVELS.length);
-      try { localStorage.setItem('koop-dorf', String(before + add)); localStorage.setItem('koop-folger', '0'); } catch (e) {}
+      try { localStorage.setItem('koop-dorf', String(before + add)); localStorage.setItem('koop-folger', '0'); Dorf.addWave(before, add); } catch (e) {}
       G.babies = 0;
       emit({ dorf: [before, add, visit, fin ? 1 : 0], s: 'portal' });
       return;
