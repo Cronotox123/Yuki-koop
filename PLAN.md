@@ -64,6 +64,12 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
   (koop-max) wird einmalig umgerechnet (koop-lv-v=2).
 - Tests: Prüfskripte in /home/user/tools (logic.js, logic2.js, net.js, reach.js) – gehen mit dem Container verloren.
 
+## Update 16.12. (30 Level, Grafik)
+- Neue Ideen: Malen (q, Putz-Bot p wischt weg), Baby-Herde (Y folgt dem Helden, ins Nest N), Zielscheiben (x), Strömungen ({ }),
+  Robo-Qualle A, Robo-Krabbe C, neue Welt Korallen-Riff (Thema meer, Musik meer) mit Boss Robo-Krake.
+- Grafik: weiche Wand-Schatten, Boden-Details, bewegtes Wasser/Lava/Sterne, Wetter-Teilchen je Welt, Vignette, Hieb-Bögen.
+- 30 Level (LEVEL_ORDER2). Spielstand-Umrechnung koop-lv-v=3. GAME_VERSION 4.
+
 ## Offen / Risiken
 - Echter Test mit Yuki an ihrem PC steht aus. Strenge Router: PeerJS-TURN antwortet nicht (getestet mit ?relay=1).
   Deshalb Notfall-Umweg in net.js: nach 20 s ohne WebRTC laufen die Daten über öffentliche MQTT-Broker (EMQX, HiveMQ),

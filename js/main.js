@@ -174,7 +174,7 @@
     localStorage.setItem('koop-raum', roomCode);
     const maxLv = Math.min(LEVELS.length - 1, +(localStorage.getItem('koop-max') || 0));
     if (startLevel < 0 || startLevel > maxLv) { startLevel = LEVELS[maxLv].bonus ? 0 : maxLv; if (startLevel) while (startLevel > 0 && LEVELS[startLevel - 1].world === LEVELS[maxLv].world) startLevel--; }
-    const icon = L => L.boss ? '👑' : ({ eggs: '🥚', parts: '⚙️', rescue: '🦕', ball: '⚽', lights: '🔥', thieves: '🏃', waves: '🛡️', escape: '🤖', gems: '💎' }[L.goal] || '') + ({ lava: '🌋', eis: '❄️', burg: '🏰', bonus: '🎁', weltall: '🚀' }[L.world] || '🌴');
+    const icon = L => L.boss ? '👑' : ({ paint: '🎨', herd: '👣', targets: '🎯', eggs: '🥚', parts: '⚙️', rescue: '🦕', ball: '⚽', lights: '🔥', thieves: '🏃', waves: '🛡️', escape: '🤖', gems: '💎' }[L.goal] || '') + ({ lava: '🌋', eis: '❄️', meer: '🐠', burg: '🏰', bonus: '🎁', weltall: '🚀' }[L.world] || '🌴');
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
       <div class="code">${roomCode}</div>
@@ -532,7 +532,7 @@
     if (!G.winStart) G.winStart = t;
     const wt = t - G.winStart;
     if (wt > 4) {
-      ['megabot', 'lavarex', 'frostbot', 'kaiser'].forEach((type, i) => {
+      ['megabot', 'lavarex', 'frostbot', 'krake', 'kaiser'].forEach((type, i) => {
         const x = -120 + ((wt - 4) * 70 - i * 190) % (VIEW_W + 400 + 0) , y = 330 + Math.sin(t * 6 + i) * 4;
         if (x < -100 || x > VIEW_W + 100) return;
         c.save(); c.translate(x, y); c.scale(0.5, 0.5);
