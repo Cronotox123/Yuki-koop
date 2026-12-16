@@ -1438,7 +1438,7 @@ const Game = (() => {
         const side = (col === 0 ? 0 : col === 1 ? -1 : 1) * 17, x = q[0] - dy / dl * side, y = q[1] + dx / dl * side * 0.6;
         const moving = p.moving, ch = G.cheer && G.cheer[i] != null ? G.time - G.cheer[i] : 9;
         const jy = ch < 1.4 ? Math.abs(Math.sin(ch * 9 + k)) * 18 : 0;
-        list.push([y, () => { Art.pet(c, x, y - jy, k % 3 === 1 ? 'trici' : 'baby', t + k * 0.37, moving); if (ch < 1.4 && k % 4 === 0) Art.heartShape(c, x, y - 44 - jy, 6, '#ff3d6e'); }]);
+        list.push([y, () => { Art.pet(c, x, y - jy, k % 3 === 1 ? 'trici' : 'baby', t + k * 0.37, moving); if (p.hat && p.hat !== 'none' && p.hat !== 'babydino') { c.save(); c.translate(x + 2, y - jy - 30 - (moving ? Math.abs(Math.sin((t + k * 0.37) * 12)) * 6 : 0)); c.scale(0.5, 0.5); Art.hat(c, p.hat, 0, 0, t); c.restore(); } if (ch < 1.4 && k % 4 === 0) Art.heartShape(c, x, y - 44 - jy, 6, '#ff3d6e'); }]);
       }
     });
     list.sort((a, b) => a[0] - b[0]);
