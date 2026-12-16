@@ -1193,6 +1193,7 @@ const Game = (() => {
           try { if (G.role !== 'client') { const rec = JSON.parse(localStorage.getItem('koop-kids') || '{}'); if ((rec[G.level.id] || 0) < G.kids[0]) { rec[G.level.id] = G.kids[0]; localStorage.setItem('koop-kids', JSON.stringify(rec)); } } } catch (e) {}
           const all = G.kids[0] >= G.kids[1];
           emit({ s: all ? 'star' : 'free', fx: 'heart', x: it.x, y: it.y, n: all ? 30 : 14, txt: '🦕 ' + G.kids[0] + '/' + G.kids[1], col: '#7ad36b', banner: all ? '🦕 ' + G.kids[0] + ' / ' + G.kids[1] + ' 🎉' : null });
+          if (all) G.players.forEach(q => { if (q.here) emit({ bub: 'herz', bp: q.idx, bt: 2.5 }); });
         }
         else if (it.type === 'lost') { if (!(it.wait > G.time)) { it.dead = true; G.herd.push({ x: it.x, y: it.y, hx: it.hx, hy: it.hy, kind: it.kind, owner: p.idx }); emit({ s: 'free', fx: 'heart', x: it.x, y: it.y, n: 10 }); } }
         else if (it.type === 'egg' || it.type === 'part' || it.type === 'chest' || it.type === 'bone') { if (!p.carry && !(it.wait > G.time)) { p.carry = it.type; p.carryHome = { x: it.hx || it.x, y: it.hy || it.y }; it.dead = true; emit({ s: 'egg', fx: 'star', x: it.x, y: it.y, n: 10 }); } }
