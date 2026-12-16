@@ -1457,14 +1457,21 @@ const Game = (() => {
       if (!last || U.dist(last[0], last[1], p.x, p.y) > 300) tr.length = 0;
       if (!tr.length || U.dist(tr[0][0], tr[0][1], p.x, p.y) > 6) { tr.unshift([p.x, p.y]); if (tr.length > trailMax) tr.length = trailMax; }
       if (!p.here || p.down) return;
+      // steht der Held still, setzen sich die Babys im Kreis um ihn und tanzen
+      G.idle = G.idle || [0, 0]; G.idleF = G.idleF || [0, 0];
+      G.idle[i] = p.moving || p.atkT > 0 ? 0 : G.idle[i] + Math.min(dt, 0.1); G.idleF[i] = U.clamp(G.idleF[i] + (G.idle[i] > 2.5 ? 1.2 : -3) * Math.min(dt, 0.1), 0, 1);
+      const fI = G.idleF[i] * G.idleF[i] * (3 - 2 * G.idleF[i]), mine = Math.ceil((nPets - i) / 2);
       for (let k = i; k < nPets; k += 2) {
         const m = Math.floor(k / 2), row = Math.floor(m / 3), col = m % 3;
         const idx = Math.min(tr.length - 1, 6 + row * 5), q = tr[idx];
         if (!q || idx < 4) continue;
         const q2 = tr[Math.max(0, idx - 3)], dx = q2[0] - q[0], dy = q2[1] - q[1], dl = Math.hypot(dx, dy) || 1;
-        const side = (col === 0 ? 0 : col === 1 ? -1 : 1) * 17, x = q[0] - dy / dl * side, y = q[1] + dx / dl * side * 0.6;
-        const moving = p.moving, ch = G.cheer && G.cheer[i] != null ? G.time - G.cheer[i] : 9;
-        const jy = ch < 1.4 ? Math.abs(Math.sin(ch * 9 + k)) * 18 : 0;
+        const side = (col === 0 ? 0 : col === 1 ? -1 : 1) * 17; let x = q[0] - dy / dl * side, y = q[1] + dx / dl * side * 0.6;
+        let dance = 0;
+        if (fI > 0) { const m2 = Math.floor(k / 2), ring = m2 < 10 ? 0 : m2 < 26 ? 1 : 2, inRing = ring === 0 ? m2 : ring === 1 ? m2 - 10 : m2 - 26, cnt = ring === 0 ? Math.min(10, mine) : ring === 1 ? Math.min(16, mine - 10) : Math.max(1, mine - 26), a = inRing / cnt * Math.PI * 2 + G.time * 0.4 * (ring % 2 ? -1 : 1), rr = 58 + ring * 34;
+          x += (p.x + Math.cos(a) * rr - x) * fI; y += (p.y + Math.sin(a) * rr * 0.55 - y) * fI; dance = fI; }
+        const moving = p.moving || (dance > 0.3 && dance < 0.99), ch = G.cheer && G.cheer[i] != null ? G.time - G.cheer[i] : 9;
+        const jy = ch < 1.4 ? Math.abs(Math.sin(ch * 9 + k)) * 18 : dance > 0.99 ? Math.abs(Math.sin(G.time * 5 + k * 0.7)) * 10 : 0;
         list.push([y, () => { Art.pet(c, x, y - jy, k % 3 === 1 ? 'trici' : 'baby', t + k * 0.37, moving); if (p.hat && p.hat !== 'none' && p.hat !== 'babydino') { c.save(); c.translate(x + 2, y - jy - 30 - (moving ? Math.abs(Math.sin((t + k * 0.37) * 12)) * 6 : 0)); c.scale(0.5, 0.5); Art.hat(c, p.hat, 0, 0, t); c.restore(); } if (ch < 1.4 && k % 4 === 0) Art.heartShape(c, x, y - 44 - jy, 6, '#ff3d6e'); }]);
       }
     });
