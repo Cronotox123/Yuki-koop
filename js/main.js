@@ -60,13 +60,13 @@
   }
   function drawStory(t) {
     const c = ctx, W = VIEW_W, H = VIEW_H;
-    const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, t < 4 ? '#8fd3ff' : t < 8 ? '#5a4a8a' : '#ffb36b'); sky.addColorStop(1, '#e8f7ff');
+    const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, t < 4 ? '#8fd3ff' : t < 8 ? '#5a4a8a' : t < 12 ? '#8fd3ff' : '#ffb36b'); sky.addColorStop(1, '#e8f7ff');
     c.fillStyle = sky; c.fillRect(0, 0, W, H);
     c.fillStyle = '#4c3a6b'; c.beginPath(); c.moveTo(560, 330); c.lineTo(700, 140); c.lineTo(840, 330); c.fill();
     c.fillStyle = '#5cbf4a'; c.fillRect(0, 320, W, H - 320); c.fillStyle = '#4aa83c'; for (let i = 0; i < 12; i++) Art.circle(c, 40 + i * 85, 330, 34, '#3f9a36');
     const enemy = (type, x, y, s, fx) => { c.save(); c.translate(x, y); c.scale(s * (fx || 1), s); try { Art.enemy(c, { type, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: 1, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore(); };
     const fade = Math.min(1, (t % 4) * 3, (4 - (t % 4)) * 3);
-    c.globalAlpha = t >= 12 ? 1 : Math.max(0.15, fade);
+    c.globalAlpha = t >= 16 ? 1 : Math.max(0.15, fade);
     if (t < 4) {
       // 1: Dino-Babys spielen glücklich, dann kommt der Robo-Kaiser
       for (let i = 0; i < 4; i++) Art.pet(c, 200 + i * 90, 430, i % 2 ? 'trici' : 'baby', t + i, true);
@@ -77,15 +77,27 @@
       for (let i = 0; i < 3; i++) Art.cage(c, 150 + i * 90, 386, 3, t, i % 2 ? 'trici' : 'baby');
       enemy('kaiser', 640, 450 + Math.sin(t * 10) * 4, 0.9, -1);
       for (let i = 0; i < 3; i++) { const x = 380 + ((t - 4) * 160 + i * 120) % 600; enemy('schrottbot', x, 470, 1, 1); Art.star(c, x, 418, 16, 7, '#ffe066', '#c79100'); }
+    } else if (t < 12) {
+      // 3: der Dorf-Opa sucht die Babys, die haben sich überall versteckt
+      Dorf.hut(c, 150, 400, 0.9, '#c98a4a');
+      Dorf.opa(c, 300, 460, t, 'idle');
+      for (let i = 0; i < 4; i++) {
+        const bx = 470 + i * 110, by = 440 + (i % 2) * 30, peek = Math.max(0, Math.sin(t * 2 + i * 1.6));
+        c.save(); c.beginPath(); c.rect(bx - 40, by - 80, 80, 66); c.clip(); Art.pet(c, bx, by - 34 + (1 - peek) * 36, i % 2 ? 'trici' : 'baby', t + i, false); c.restore();
+        Art.bush(c, bx - 24, by - 40);
+        if (peek > 0.6) { Art.circle(c, bx + 22, by - 70, 13, '#fff', '#333', 1.5); c.font = 'bold 17px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e05050'; c.fillText('?', bx + 22, by - 64); }
+      }
+      // Opa guckt suchend hin und her
+      Art.circle(c, 340 + Math.sin(t * 3) * 10, 330, 18, 'rgba(255,255,255,0.8)', '#333', 1.5); c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#333'; c.fillText('🦕?', 340 + Math.sin(t * 3) * 10, 336);
     } else {
-      // 3: die Helden kommen!
-      const k = Math.min(1, (t - 8) / 1.5);
+      // 4: die Helden kommen!
+      const k = Math.min(1, (t - 12) / 1.5);
       HERO_KEYS.forEach((h, i) => Art.hero(c, -100 + k * (240 + i * 150), 460 - Math.abs(Math.sin(t * 8 + i)) * 10, { hero: h, fx: 1, moving: true, atkT: (t * 2 + i * 0.3) % 1, inv: 0 }, t + i));
-      if (t > 9.5) { c.textAlign = 'center'; c.font = 'bold 64px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000'; c.strokeText('⭐ LOS! ⭐', W / 2, 200); c.fillStyle = '#ffe066'; c.fillText('⭐ LOS! ⭐', W / 2, 200); }
+      if (t > 13.5) { c.textAlign = 'center'; c.font = 'bold 64px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000'; c.strokeText('⭐ LOS! ⭐', W / 2, 200); c.fillStyle = '#ffe066'; c.fillText('⭐ LOS! ⭐', W / 2, 200); }
     }
     c.globalAlpha = 1;
     // Fortschritts-Punkte
-    for (let i = 0; i < 3; i++) Art.circle(c, W / 2 - 30 + i * 30, H - 24, 8, Math.floor(t / 4) === i ? '#ffe066' : 'rgba(255,255,255,0.5)', '#333', 2);
+    for (let i = 0; i < 4; i++) Art.circle(c, W / 2 - 45 + i * 30, H - 24, 8, Math.floor(t / 4) === i ? '#ffe066' : 'rgba(255,255,255,0.5)', '#333', 2);
   }
   // Das Dino-Dorf zum Anschauen (aus dem Menü)
   let dorfT0 = 0, dorfInfo = null;
@@ -393,7 +405,7 @@
     ctx.setTransform(sc, 0, 0, sc, (cv.width - VIEW_W * sc) / 2, (cv.height - VIEW_H * sc) / 2);
     if (mode === 'menu' && draw) drawMenuBg(now / 1000);
     if (mode === 'dorf' && draw) { Dorf.draw(ctx, 4.6 + (now - dorfT0) / 1000, dorfInfo); }
-    if (mode === 'story' && draw) { const st = (now - storyT0) / 1000; drawStory(Math.max(0, st)); if (st > 12.5 || (st > 1 && Input.anyPressed())) storyDone && storyDone(); }
+    if (mode === 'story' && draw) { const st = (now - storyT0) / 1000; drawStory(Math.max(0, st)); if (st > 16.5 || (st > 1 && Input.anyPressed())) storyDone && storyDone(); }
     if (mode === 'play' && Game.G && Game.G.lv >= 0) {
       const G = Game.G;
       if (!paused) step(G, dt);

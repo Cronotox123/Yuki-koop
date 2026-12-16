@@ -306,5 +306,5 @@ const Dorf = (() => {
     // Einblenden
     if (st < 0.5) { c.fillStyle = `rgba(255,255,255,${1 - st * 2})`; c.fillRect(0, 0, W, H); }
   }
-  return { draw, plan, landed, arrEnd, SPOTS };
+  return { draw, plan, landed, arrEnd, opa, hut, SPOTS };
 })();

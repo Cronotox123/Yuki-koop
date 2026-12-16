@@ -72,7 +72,7 @@ const Game = (() => {
     G.nest = null; G.delivered = 0; G.eggTotal = 0; G.ball = null; G.goalTiles = []; G.score = 0; G.torches = []; G.guard = null;
     G.hatches = []; G.wave = null; G.simonTiles = []; G.simon = null; G.goalDone = false; G.goalDoneT = 0; G.levelGems = 0; G.cageTotal = 0; G.lavaTiles = [];
     G.paint = new Map(); G.herd = []; G.paintN = 0;
-    G.dorf = null; G.kids = [0, 0]; G.kidBush = new Set();
+    G.dorf = null; G.kids = [0, 0]; G.kidBush = new Set(); G.lvT0 = G.time;
     G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8;
     try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
     // Zielhelfer für den Laser: in Leicht immer an, in Normal an (abschaltbar mit 🎯)
@@ -1420,6 +1420,20 @@ const Game = (() => {
       Art.rrect(c, midX - w / 2, 60, w * boss.hp / boss.maxHp, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
       c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän', krake: '🐙 Robo-Krake' }[boss.type], midX, 73);
     }
+    // Hinweis auf noch versteckte Babys: nach dem Auftrag (oder nach 2 Minuten) zeigen kleine Herzen am Rand, wo sie sind
+    if (G.kids && G.kids[0] < G.kids[1] && (G.goalDone || G.time - (G.lvT0 || 0) > 120)) {
+      const spots = G.items.filter(it => it.type === 'kid').map(it => [it.x, it.y]);
+      for (const k of G.kidBush || []) spots.push([(k % 1000) * TILE + 24, Math.floor(k / 1000) * TILE + 40]);
+      for (const [x, y] of spots) {
+        const sx = x + ox, sy = y - 20 + oy;
+        if (sx > 0 && sx < VIEW_W && sy > 0 && sy < VIEW_H) { Art.heartShape(c, sx, sy - 44 - Math.abs(Math.sin(t * 4)) * 8, 9, '#ff6fa8', '#fff'); continue; }
+        const cx = VIEW_W / 2, cy = VIEW_H / 2, a = Math.atan2(sy - cy, sx - cx);
+        const ex = U.clamp(cx + Math.cos(a) * 1000, 30, VIEW_W - 30), ey = U.clamp(cy + Math.sin(a) * 1000, 140, VIEW_H - 50);
+        const pul = 1 + Math.sin(t * 5) * 0.12;
+        c.save(); c.translate(ex, ey); c.scale(pul, pul); Art.heartShape(c, 0, 0, 11, '#ff6fa8', '#fff');
+        c.rotate(a); c.fillStyle = '#ff6fa8'; c.beginPath(); c.moveTo(24, 0); c.lineTo(14, -7); c.lineTo(14, 7); c.closePath(); c.fill(); c.restore();
+      }
+    }
     // Pfeil zum Freund, wenn er nicht zu sehen ist
     if (G.role !== 'local') {
       const o = G.players[1 - G.myIdx];
@@ -1482,7 +1496,7 @@ const Game = (() => {
       d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2), G.doorOpen ? 1 : 0, G.holds.map(h => h.on ? 1 : 0), G.babies || 0, G.redUp ? 1 : 0, G.bridgeOn ? 1 : 0, [...G.iceblocks.values()].map(b => [b.x, b.y])],
       x: [G.delivered, G.ball ? [r1(G.ball.x), r1(G.ball.y), G.ball.gone > 0 ? 1 : 0] : 0, G.score, G.torches.map(q => q.lit ? 1 : 0), G.guard ? [G.guard.hp, G.guard.maxHp, G.guard.hp <= 0 ? 1 : 0] : 0,
           G.wave ? [G.wave.done, G.wave.total, G.wave.pause > 0 ? 1 : 0] : 0, G.simon ? [G.simon.seq, G.simon.prog, +G.simon.showT.toFixed(2), G.simon.ok ? 1 : 0, +G.simon.failT.toFixed(2)] : 0, G.goalDone ? 1 : 0, G.levelGems, G.hatches.map(h => h.open > G.time ? 1 : 0),
-          G.paintN ? [...G.paint.values()].join('') : 0, G.herd.map(h => [r1(h.x), r1(h.y), h.kind === 'trici' ? 1 : 0, h.mv ? 1 : 0]), G.kids],
+          G.paintN ? [...G.paint.values()].join('') : 0, G.herd.map(h => [r1(h.x), r1(h.y), h.kind === 'trici' ? 1 : 0, h.mv ? 1 : 0]), G.kids, [...(G.kidBush || [])]],
       ev,
     };
   }
@@ -1524,7 +1538,7 @@ const Game = (() => {
       if (x[7] && !G.goalDone) { G.goalDone = true; G.goalDoneT = 0; }
       if (x[10] && G.paintN) { let i = 0; for (const k of G.paint.keys()) G.paint.set(k, +x[10][i++] || 0); }
       G.herd = (x[11] || []).map((a, i) => { const o = G.herd[i] || {}; return Object.assign(o, { tx: a[0], ty: a[1], x: o.x == null ? a[0] : o.x, y: o.y == null ? a[1] : o.y, kind: a[2] ? 'trici' : 'baby', mv: !!a[3] }); });
-      if (x[12]) G.kids = x[12];
+      if (x[12]) G.kids = x[12]; if (x[13]) G.kidBush = new Set(x[13]);
       G.levelGems = x[8] || 0; (x[9] || []).forEach((v, i) => { if (G.hatches[i]) G.hatches[i].open = v ? G.time + 0.2 : 0; });
     }
     for (const ev of s.ev) handleEvent(ev);
