@@ -239,6 +239,12 @@ const Dorf = (() => {
     let best = null, bd = 34;
     for (const [px, py, i] of lastPets) { const d = Math.hypot(px - x, py - 16 - y); if (d < bd) { bd = d; best = i; } }
     if (best != null) { (info.pokes = info.pokes || {})[best] = st; Sound.play('hop'); return true; }
+    // auf die Wiese getippt: ein Ball fliegt hin, die nächsten Babys rennen hinterher und kicken ihn herum
+    if (y > 300 && y < H - 20) {
+      const near = lastPets.map(([px, py, i]) => [Math.hypot(px - x, py - y), i]).sort((a, b) => a[0] - b[0]).slice(0, 8).map(q => q[1]);
+      const pts = [[x, y]]; for (let k = 0; k < 6; k++) { const [lx, ly] = pts[k]; pts.push([U.clamp(lx + (Math.random() - 0.5) * 260, 40, W - 40), U.clamp(ly + (Math.random() - 0.5) * 120, 320, H - 30)]); }
+      info.ball = { st, pts, kids: new Set(near) }; Sound.play('kick'); return true;
+    }
     return false;
   }
   function draw(c, st, info) {
@@ -319,17 +325,25 @@ const Dorf = (() => {
     friend('megabot', 40, 330, 0.3, 1);
     // Robo-Kaiser schiebt die Schaukel an
     friend('kaiser', 205, 380, 0.26, -1);
-    // alle anderen Dinos spielen auf der Wiese
+    // alle anderen Dinos spielen auf der Wiese (angetippter Ball: Babys jagen ihm nach)
+    const bt = info.ball ? st - info.ball.st : 99; let bp = null, bh = 0;
+    if (bt < 10) { const seg = 1.5, k = Math.max(0, Math.floor((bt - 1.2) / seg) + 1), pts = info.ball.pts, a = pts[Math.min(k, pts.length - 1)], b = pts[Math.min(k + 1, pts.length - 1)];
+      const ph = k === 0 ? U.clamp(bt / 0.5, 0, 1) : 0, lf = U.clamp(((bt - 1.2) % seg) / 0.45, 0, 1);
+      if (k === 0) { bp = [pts[0][0], pts[0][1]]; bh = (1 - ph) * 200; }
+      else { const pa = pts[Math.min(k - 1, pts.length - 1)]; bp = [pa[0] + (a[0] - pa[0]) * lf, pa[1] + (a[1] - pa[1]) * lf]; bh = Math.sin(lf * Math.PI) * 40; }
+    }
     const free = [];
     for (let i = n; i < Math.min(total, n + 70); i++) {
       const [gx, gy] = spot(i);
-      const wx = gx + Math.sin(t * 0.7 + i) * 30, wy = gy + Math.cos(t * 0.5 + i * 1.3) * 10;
+      let wx = gx + Math.sin(t * 0.7 + i) * 30, wy = gy + Math.cos(t * 0.5 + i * 1.3) * 10;
+      if (bp && info.ball.kids.has(i)) { const f = U.clamp(bt / 1.1, 0, 1) * U.clamp((10 - bt) / 1.2, 0, 1), tx = bp[0] + Math.cos(i * 2.4) * 30, ty = bp[1] + Math.sin(i * 2.4) * 14 + 10; wx += (tx - wx) * f; wy += (ty - wy) * f; }
       free.push([wy, wx, i]);
     }
     free.sort((a, b) => a[0] - b[0]);
     lastPets = [];
     if (st < 0.1) loadWaves();
     for (const [y0, x, i] of free) { const pk = info.pokes && info.pokes[i] != null ? st - info.pokes[i] : 9, y = y0 - (pk < 0.7 ? Math.sin(pk / 0.7 * Math.PI) * 50 : 0); lastPets.push([x, y0, i]); pet(c, x, y, i, t, Math.sin(t * 0.7 + i) > -0.2, i >= info.before ? 0.9 : grown(i)); if (pk < 1.2) Art.heartShape(c, x, y - 44 - pk * 30, 8, '#ff3d6e', '#fff'); if ((i + Math.floor(t * 0.8)) % 9 === 0) Art.heartShape(c, x + 12, y - 40 - (t * 20 % 12), 6, '#ff3d6e'); }
+    if (bp) { Art.shadow(c, bp[0], bp[1] + 14, 10); Art.ball(c, { x: bp[0], y: bp[1] - bh, vx: 0, vy: 0 }, t); }
     if (total > n + 70) { c.font = 'bold 18px sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText('+' + (total - n - 70) + ' 🦕', W - 12, H - 12); }
     // Ankunft mit Blumentor
     if (info.add > 0 && st < 9) {
