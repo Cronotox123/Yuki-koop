@@ -494,6 +494,8 @@
     const baseX = dir > 0 ? -300 + ph * (W + 600) : W + 300 - ph * (W + 600);
     HERO_KEYS.forEach((h, i) => Art.hero(c, baseX - dir * i * 70, 450 + (i % 2) * 14, { hero: h, fx: dir, moving: true, atkT: dir < 0 ? (t * 3 + i) % 1 : 0, inv: 0 }, t + i));
     for (let i = 0; i < 3; i++) Art.enemy(c, { type: i === 1 ? 'drohne' : 'schrottbot', x: baseX + dir * (180 + i * 60), y: 460 + i * 8, fx: -dir, id: i }, t);
+    // die Baby-Dinos laufen hinter den Helden her
+    for (let i = 0; i < 9; i++) Art.pet(c, baseX - dir * (300 + i * 34), 462 + (i % 3) * 10, i % 3 === 1 ? 'trici' : 'baby', t + i * 0.37, true);
     // großer Dino und Robo vorne
     if (Spr.has('dino')) {
       Art.shadow(c, 95, H - 8, 70); Spr.draw(c, 'dino', Math.floor(t * 6) % 5, 95, H - 6 - Math.abs(Math.sin(t * 2)) * 4, 210, 1);
