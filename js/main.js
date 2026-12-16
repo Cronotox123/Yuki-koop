@@ -119,7 +119,7 @@
     const bosses = [['megabot', 0.42], ['lavarex', 0.42], ['frostbot', 0.42], ['krake', 0.42], ['blitzwolke', 0.42], ['steingolem', 0.42], ['kaiser', 0.42], ['ufoboss', 0.42]];
     let dorfN = 0, found = 0; try { dorfN = +(localStorage.getItem('koop-dorf') || 0) || 0; const rec = JSON.parse(localStorage.getItem('koop-kids') || '{}'); for (const k in rec) found += Math.min(10, rec[k]); } catch (e) {}
     el(`<div class="screen"><h2>📒</h2>
-      <div class="row album">${bosses.map(([b]) => `<div class="hero-card ${a.boss[b] ? '' : 'locked'}" data-b="${b}"><canvas width="150" height="160"></canvas>${a.boss[b] ? '🏆 ' + a.boss[b] : '❔'}</div>`).join('')}</div>
+      <div class="row album bosses">${bosses.map(([b]) => `<div class="hero-card ${a.boss[b] ? '' : 'locked'}" data-b="${b}"><canvas width="150" height="160"></canvas>${a.boss[b] ? '🏆 ' + a.boss[b] : '❔'}</div>`).join('')}</div>
       <div class="row album"><div class="hero-card" data-pet="baby"><canvas width="150" height="160"></canvas>× ${a.baby}</div><div class="hero-card" data-pet="trici"><canvas width="150" height="160"></canvas>× ${a.trici}</div>
       <div class="hero-card"><div style="font-size:54px;margin-top:30px">💎</div>${bank}</div>
       <div class="hero-card"><div style="font-size:54px;margin-top:30px">🎩</div>${HATS.filter(h => h.id !== 'none' && h.cost <= bank).length} / ${HATS.length - 1}</div>
