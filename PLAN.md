@@ -105,3 +105,5 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
   Robo-Geier 'n', Wüsten-Rennen, Boss Robo-Sandwurm (wühlt unter dem Sand, nur aufgetaucht verwundbar). 50 Level.
 - Level-Auswahl als Welt-Zeilen, Boss-Karte "Helden VS Boss", Verstecke passend zur Welt (Fass, Krug, Wolke, Seetang, Kiste, Steppenläufer),
   Babys tanzen im Kreis, wenn der Held stillsteht. Dorf: Achterbahn (130), Ballon (180), Feuerwerk (250), Ball werfen durch Antippen.
+- Danach: besiegte Bosse werden lieb (G.friendBoss, x[15]), bunte Babys (Art.babyKind: grün/blau/rosa, jedes 10. golden),
+  Dorf nachts (19-7 Uhr Ortszeit) mit Mond/Laternen/Glühwürmchen, Hüte Cowboy + Regenbogen (17 Hüte), Treibsand ';' in der Wüste (45 % Tempo).
