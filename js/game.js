@@ -26,7 +26,7 @@ const ENEMY_DEF = {
   kapitaen:   { hp: 85, speed: 60,  r: 50, gems: 0, boss: true },         // Boss: Robo-Piratenkapitän
   skorpibot:  { hp: 2,  speed: 80,  r: 16, gems: 0.7 },                   // s Skorpion-Bot
   geier:      { hp: 1,  speed: 110, r: 14, gems: 0.5, flying: true },     // n Robo-Geier
-  sandwurm:   { hp: 80, speed: 0,   r: 50, gems: 0, boss: true },         // Boss: Robo-Sandwurm (taucht unter)
+  sandwurm:   { hp: 55, speed: 0,   r: 50, gems: 0, boss: true },         // Boss: Robo-Sandwurm (taucht unter)
   steingolem: { hp: 90, speed: 50,  r: 50, gems: 0, boss: true },        // Boss: Stein-Golem (Tempel)
   blitzwolke: { hp: 80, speed: 55,  r: 60, gems: 0, boss: true, flying: true }, // Boss: Blitz-Wolke         // Boss: Robo-Krake
 };
