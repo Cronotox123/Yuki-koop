@@ -251,7 +251,7 @@ const Game = (() => {
   function handleEvent(ev) {
     const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
     if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
-    if (ev.bub) addBubble(ev.bp, ev.bub, ev.bt || 3);
+    if (ev.bub) { addBubble(ev.bp, ev.bub, ev.bt || 3); if (ev.bub === 'herz' || ev.bub === 'super' || ev.bub === 'komm') (G.cheer = G.cheer || [])[ev.bp] = G.time; }
     if (ev.alb) Album.add(ev.alb, ev.ab);
     if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
     if (ev.sl) (G.slashes = G.slashes || []).push({ x: ev.sl[0], y: ev.sl[1], a: ev.sl[2], bite: ev.sl[3], px: ev.sl[4], py: ev.sl[5], t: 0, by: ev.by });
@@ -1436,8 +1436,9 @@ const Game = (() => {
         if (!q || idx < 4) continue;
         const q2 = tr[Math.max(0, idx - 3)], dx = q2[0] - q[0], dy = q2[1] - q[1], dl = Math.hypot(dx, dy) || 1;
         const side = (col === 0 ? 0 : col === 1 ? -1 : 1) * 17, x = q[0] - dy / dl * side, y = q[1] + dx / dl * side * 0.6;
-        const moving = p.moving;
-        list.push([y, () => Art.pet(c, x, y, k % 3 === 1 ? 'trici' : 'baby', t + k * 0.37, moving)]);
+        const moving = p.moving, ch = G.cheer && G.cheer[i] != null ? G.time - G.cheer[i] : 9;
+        const jy = ch < 1.4 ? Math.abs(Math.sin(ch * 9 + k)) * 18 : 0;
+        list.push([y, () => { Art.pet(c, x, y - jy, k % 3 === 1 ? 'trici' : 'baby', t + k * 0.37, moving); if (ch < 1.4 && k % 4 === 0) Art.heartShape(c, x, y - 44 - jy, 6, '#ff3d6e'); }]);
       }
     });
     list.sort((a, b) => a[0] - b[0]);
