@@ -329,6 +329,93 @@ const Art = (() => {
     c.globalAlpha = 1;
   }
   const ENEMY_DRAW = {
+    // Robo-Pirat: blauer Roboter mit Piratenhut, Augenklappe und Säbel
+    piratbot(c, e, t) {
+      const fx = e.fx || 1, wob = Math.sin(t * 10 + e.id) * 2;
+      shadow(c, e.x, e.y, 15);
+      let top = e.y - 40;
+      if (!kbot(c, 'kbotblue', e, t, 40, -Math.abs(wob) * 0.5)) {
+        circle(c, e.x, e.y - 7, 7, '#333', '#111');
+        rrect(c, e.x - 15, e.y - 34 + wob, 30, 26, 8, '#3a6fc0', '#13305a', 2);
+        rrect(c, e.x - 10, e.y - 29 + wob, 20, 10, 4, '#222');
+        circle(c, e.x + fx * 3, e.y - 24 + wob, 4, Math.floor(t * 3 + e.id) % 4 ? '#f33' : '#f99');
+        top = e.y - 34 + wob;
+      }
+      // Augenklappe
+      c.strokeStyle = '#111'; c.lineWidth = 2; c.beginPath(); c.moveTo(e.x - 13, top + 12); c.lineTo(e.x + 13, top + 18); c.stroke();
+      circle(c, e.x + fx * 5, top + 16, 4.5, '#111');
+      // Hut
+      c.fillStyle = '#1a1a1a'; c.beginPath(); c.moveTo(e.x - 19, top + 2); c.quadraticCurveTo(e.x, top - 4, e.x + 19, top + 2); c.quadraticCurveTo(e.x + 10, top - 18, e.x, top - 14); c.quadraticCurveTo(e.x - 10, top - 18, e.x - 19, top + 2); c.fill();
+      circle(c, e.x, top - 6, 3.5, '#fff'); c.fillStyle = '#fff'; c.fillRect(e.x - 3, top - 3, 6, 1.5);
+      // Säbel
+      const sw = e.state === 'charge' ? -0.9 : Math.sin(t * 6 + e.id) * 0.25;
+      c.save(); c.translate(e.x + fx * 16, e.y - 20); c.scale(fx, 1); c.rotate(-0.6 + sw);
+      c.strokeStyle = '#dfe6ee'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(10, -12, 6, -26); c.stroke();
+      rrect(c, -4, -2, 8, 4, 2, '#ffd23f', '#7a5a00', 1); c.restore();
+    },
+    // Robo-Papagei: bunter Blech-Vogel mit Propeller-Schwanz
+    papagei(c, e, t) {
+      const fx = e.fx || 1, fy = e.y - 36 + Math.sin(t * 5 + e.id) * 6, fl = Math.sin(t * 22 + e.id);
+      shadow(c, e.x, e.y, 10);
+      c.save(); c.translate(e.x, fy); c.scale(fx, 1);
+      // Schwanzfedern
+      for (const [col, a] of [['#3a7bff', 0.5], ['#ffd23f', 0.3], ['#3fd34a', 0.1]]) { c.fillStyle = col; c.save(); c.rotate(a); c.beginPath(); c.ellipse(-18, 4, 12, 3.5, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
+      // Körper
+      c.fillStyle = '#e8343c'; c.beginPath(); c.ellipse(0, 0, 14, 11, -0.2, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#6a0a10'; c.lineWidth = 2; c.stroke();
+      // Nieten
+      circle(c, -4, 4, 1.5, '#ffb0b0'); circle(c, 3, 6, 1.5, '#ffb0b0');
+      // Flügel
+      c.fillStyle = '#2a8ae8'; c.beginPath(); c.moveTo(-6, -2); c.quadraticCurveTo(-4, -18 * fl, 8, -14 * fl); c.quadraticCurveTo(4, -4, -6, -2); c.fill(); c.strokeStyle = '#0d3a70'; c.stroke();
+      // Kopf
+      circle(c, 11, -9, 8, '#e8343c', '#6a0a10', 2);
+      circle(c, 13, -11, 3.5, '#111'); circle(c, 14, -11, 1.8, '#ff3d1a');
+      // Schnabel
+      c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(17, -10); c.quadraticCurveTo(27, -8, 20, 0); c.lineTo(17, -4); c.closePath(); c.fill(); c.strokeStyle = '#7a5a00'; c.lineWidth = 1.5; c.stroke();
+      // Füße
+      c.strokeStyle = '#555'; c.lineWidth = 2; c.beginPath(); c.moveTo(-2, 10); c.lineTo(-3, 16); c.moveTo(4, 10); c.lineTo(5, 16); c.stroke();
+      c.restore();
+    },
+    // Boss: Robo-Kapitän – riesiger Blech-Pirat mit Hut, Haken, Holzbein und Kanonen-Arm
+    kapitaen(c, e, t) {
+      const fx = e.fx || 1, r = e.rage, hurt = e.hurt > 0, step = e.state === 'walk' ? Math.sin(t * 5) : 0, ch = e.state === 'charge';
+      const shake = ch ? Math.sin(t * 40) * 2 : 0;
+      shadow(c, e.x, e.y, 54);
+      c.save(); c.translate(e.x + shake, e.y); c.scale(fx, 1);
+      const body = hurt ? '#ffffff' : '#3d4a66', dk = '#141a28';
+      // Holzbein + Bein
+      rrect(c, -30, -46 + step * 4, 22, 46, 6, body, dk, 3);
+      c.fillStyle = '#8b5a2b'; c.fillRect(12, -44 - step * 4, 10, 44); c.strokeStyle = '#4a2a10'; c.lineWidth = 2; c.strokeRect(12, -44 - step * 4, 10, 44);
+      // Mantel
+      const g = c.createLinearGradient(-50, -130, 50, -40); g.addColorStop(0, hurt ? '#fff' : '#c22a2a'); g.addColorStop(1, hurt ? '#ddd' : '#6a0f14');
+      c.fillStyle = g; c.beginPath(); c.moveTo(-46, -40); c.lineTo(-40, -120); c.quadraticCurveTo(0, -136, 40, -120); c.lineTo(46, -40); c.closePath(); c.fill(); c.strokeStyle = dk; c.lineWidth = 3; c.stroke();
+      // Gürtel + Knöpfe
+      rrect(c, -46, -66, 92, 12, 3, '#222'); rrect(c, -8, -68, 16, 16, 3, '#ffd23f', '#7a5a00', 2);
+      for (let i = 0; i < 3; i++) circle(c, 0, -110 + i * 14, 3.5, '#ffd23f', '#7a5a00', 1);
+      // Kanonen-Arm (vorne)
+      const aim = ch ? -0.15 : Math.sin(t * 2) * 0.1;
+      c.save(); c.translate(36, -100); c.rotate(aim);
+      rrect(c, 0, -10, 46, 22, 6, '#2a2e38', '#000', 3); circle(c, 46, 1, 11, '#111', '#555', 3);
+      if (ch) { c.fillStyle = 'rgba(255,150,40,' + (0.5 + Math.random() * 0.5) + ')'; c.beginPath(); c.arc(50, 1, 8, 0, Math.PI * 2); c.fill(); }
+      c.restore();
+      // Haken-Arm (hinten)
+      rrect(c, -62, -112, 22, 40, 8, '#c22a2a', dk, 3);
+      c.strokeStyle = '#cfd6df'; c.lineWidth = 5; c.beginPath(); c.arc(-56, -62, 9, -Math.PI * 0.1, Math.PI * 1.1); c.stroke();
+      // Kopf (Blech) mit Bart aus Kabeln
+      rrect(c, -30, -168, 60, 48, 12, hurt ? '#fff' : '#8ea0b8', dk, 3);
+      c.strokeStyle = '#222'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(-22 + i * 9, -128); c.quadraticCurveTo(-24 + i * 9 + Math.sin(t * 4 + i) * 3, -112, -20 + i * 9, -104); c.stroke(); }
+      // Auge + Augenklappe
+      c.shadowColor = r ? '#ff3d1a' : '#ffd23f'; c.shadowBlur = 12; circle(c, 12, -150, 7, r ? '#ff3d1a' : '#ffd23f'); c.shadowBlur = 0;
+      c.strokeStyle = '#111'; c.lineWidth = 3; c.beginPath(); c.moveTo(-30, -160); c.lineTo(30, -142); c.stroke();
+      rrect(c, -18, -160, 16, 14, 4, '#111');
+      rrect(c, -12, -138, 26, 6, 2, '#222');
+      // Dreispitz
+      c.fillStyle = '#111'; c.beginPath(); c.moveTo(-50, -166); c.quadraticCurveTo(0, -180, 50, -166); c.quadraticCurveTo(30, -210, 0, -204); c.quadraticCurveTo(-30, -210, -50, -166); c.fill();
+      c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.moveTo(-46, -168); c.quadraticCurveTo(0, -182, 46, -168); c.stroke();
+      // Totenkopf (Robo-Schädel)
+      circle(c, 0, -188, 8, '#fff'); c.fillStyle = '#111'; c.fillRect(-5, -191, 3, 3); c.fillRect(2, -191, 3, 3);
+      c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-10, -178); c.lineTo(10, -170); c.moveTo(10, -178); c.lineTo(-10, -170); c.stroke();
+      c.restore();
+    },
     // Renn-Robo auf einem Düsen-Brett (Wolken-Rennen)
     renner(c, e, t) {
       const fx = e.fx || 1, hov = Math.sin(t * 8 + (e.id || 0)) * 3, y = e.y - 14 + hov;
@@ -696,6 +783,9 @@ const Art = (() => {
       c.save(); c.shadowColor = '#fff'; c.shadowBlur = 14;
       if (it.type === 'egg') egg(c, it.x, it.y - 18 + b * 0.5, 1.3, t); else gear(c, it.x, it.y - 18 + b * 0.5, 1.3, t);
       c.restore();
+    } else if (it.type === 'chest') {
+      shadow(c, it.x, it.y, 14);
+      c.save(); c.shadowColor = '#ffe066'; c.shadowBlur = 14; chest(c, it.x, it.y - 14 + b * 0.5, 1.1, t); c.restore();
     } else if (it.type === 'kidz') {
       // schlafendes Baby: liegt zusammengerollt, Zzz steigt auf
       const kind = it.id % 3 === 1 ? 'trici' : 'baby', br = Math.sin(t * 2 + it.id) * 1.5;
@@ -739,6 +829,7 @@ const Art = (() => {
     eis:  { floor: ['#e8f4ff', '#deeefc'], path: '#c9def2', wall: 'ice', rock: '#9cb8d6', water: '#1f5fa8' },
     lava: { floor: ['#5b4636', '#54402f'], path: '#7a5a3a', wall: 'volcano', rock: '#4a3a35', water: '#ff6a1a', lava: true },
     weltall: { floor: ['#3b3f5c', '#363a55'], path: '#5a5f86', wall: 'space', rock: '#6b5a8a', water: '#05060f', space: true },
+    pirat: { floor: ['#f0dca0', '#ead494'], path: '#c9a26a', wall: 'palisade', rock: '#7a6a5a', water: '#1e8ac8' },
     tempel: { floor: ['#d9c38f', '#d1ba84'], path: '#c4a86e', wall: 'temple', rock: '#8a7a5a', water: '#2f7a5c' },
     wolken: { floor: ['#f7f9ff', '#eef2fd'], path: '#dde5f8', wall: 'cloud', rock: '#b8c4dc', water: '#8fd0ff', sky: true },
     meer: { floor: ['#e9d9a6', '#e3d29b'], path: '#d2bb82', wall: 'coral', rock: '#7c8fa8', water: '#0b3d72', deep: true },
@@ -780,6 +871,7 @@ const Art = (() => {
           circle(c, px + 24, py + 22, 24, '#2f8a34'); circle(c, px + 14 + rnd() * 6, py + 16, 12, '#3fa344'); circle(c, px + 30, py + 12 + rnd() * 6, 9, '#4fb854');
         } else if (th.wall === 'ice') { rrect(c, px, py, TILE, TILE, 6, '#7fb0dc'); rrect(c, px + 3, py + 3, TILE - 6, TILE - 10, 6, '#b8dcff'); poly(c, [[px + 8, py + 8], [px + 20, py + 8], [px + 10, py + 22]], 'rgba(255,255,255,0.7)'); }
         else if (th.wall === 'temple') { rrect(c, px, py, TILE, TILE, 2, '#8a7550'); const o = (y % 2) * 12; c.fillStyle = '#a89068'; for (let k = 0; k < 2; k++) { c.fillRect(px + 2, py + 2 + k * 23, TILE - 4, 21); } c.strokeStyle = '#6a5838'; c.lineWidth = 2; for (let k = 0; k < 2; k++) { c.beginPath(); c.moveTo(px + 16 + o, py + 2 + k * 23); c.lineTo(px + 16 + o, py + 23 + k * 23); c.stroke(); } if (rnd() < 0.35) { for (let k = 0; k < 3; k++) circle(c, px + 6 + rnd() * 36, py + 4 + rnd() * 14, 4 + rnd() * 4, rnd() < 0.5 ? '#4f8a3a' : '#5ea044'); } if (rnd() < 0.12) { circle(c, px + 24, py + 26, 8, null, '#6a5838', 2); circle(c, px + 24, py + 26, 2.5, '#6a5838'); } }
+        else if (th.wall === 'palisade') { c.fillStyle = '#3c6a2a'; c.fillRect(px, py, TILE, TILE); for (let k = 0; k < 3; k++) { const lx = px + 2 + k * 15, lh = 4 + rnd() * 6; rrect(c, lx, py + lh, 14, TILE - lh, 3, k % 2 ? '#8b5a2b' : '#9a6834', '#4a2a10', 1.5); poly(c, [[lx, py + lh + 2], [lx + 7, py + lh - 6], [lx + 14, py + lh + 2]], '#a8783e', '#4a2a10'); } c.fillStyle = '#5a3412'; c.fillRect(px, py + 30, TILE, 5); if (rnd() < 0.25) { for (let k = 0; k < 3; k++) { c.save(); c.translate(px + 24, py + 10); c.rotate(-1 + k); c.fillStyle = '#3fa344'; c.beginPath(); c.ellipse(12, 0, 14, 4, 0, 0, Math.PI * 2); c.fill(); c.restore(); } } }
         else if (th.wall === 'cloud') { rrect(c, px, py, TILE, TILE, 10, '#c9d4f0'); for (let i = 0; i < 4; i++) circle(c, px + 10 + rnd() * 28, py + 10 + rnd() * 24, 11 + rnd() * 6, i % 2 ? '#ffffff' : '#eef3ff'); circle(c, px + 14, py + 14, 5, 'rgba(255,255,255,0.9)'); }
         else if (th.wall === 'coral') { rrect(c, px, py, TILE, TILE, 8, '#4a6a8a'); const cols = ['#ff7a9a', '#ffb02e', '#b06bff', '#ff5a5a']; for (let i = 0; i < 3; i++) { const cx = px + 8 + rnd() * 32, cy = py + 10 + rnd() * 28; c.fillStyle = cols[Math.floor(rnd() * 4)]; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(cx + (k - 1.5) * 4, cy - k % 2 * 4, 4, 9, (k - 1.5) * 0.4, 0, Math.PI * 2); c.fill(); } } }
         else if (th.wall === 'space') { rrect(c, px, py, TILE, TILE, 4, '#2a2340'); rrect(c, px + 4, py + 4, TILE - 8, TILE - 8, 6, '#4a3f72'); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(px + 8, py + 8, TILE - 16, 6); circle(c, px + 24, py + 30, 4, rnd() < 0.5 ? '#5ff' : '#f5c'); }
@@ -1034,7 +1126,7 @@ const Art = (() => {
     // Ei / Teil über dem Kopf des Helden
     if (!p.carry || p.down) return;
     const y = p.y - 92 - (p.ride > 0 ? 40 : 0) + Math.sin(t * 6) * 3;
-    if (p.carry === 'egg') egg(c, p.x, y, 1.3, t); else gear(c, p.x, y, 1.3, t * 2);
+    if (p.carry === 'egg') egg(c, p.x, y, 1.3, t); else if (p.carry === 'chest') chest(c, p.x, y + 6, 1, t); else gear(c, p.x, y, 1.3, t * 2);
     c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x - 10, y + 18); c.lineTo(p.x - 6, y + 24); c.moveTo(p.x + 10, y + 18); c.lineTo(p.x + 6, y + 24); c.stroke();
   }
   function ball(c, b, t) {
@@ -1100,6 +1192,43 @@ const Art = (() => {
       circle(c, x + 24, y + 4, 4, 'rgba(255,140,40,' + (0.3 + tw * 0.4) + ')');
     }
   }
+  // kleine Schatztruhe (offen geht der Deckel auf und Gold blitzt)
+  function chest(c, x, y, s, t, open) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    rrect(c, -15, -6, 30, 18, 3, '#8b5a2b', '#3a220a', 2);
+    c.fillStyle = '#ffd23f'; c.fillRect(-15, 0, 30, 3); c.fillRect(-3, -6, 6, 18);
+    if (open) { circle(c, -6, -8, 5, '#ffd23f'); circle(c, 4, -9, 6, '#ffe066'); circle(c, 0, -12, 4, '#4de3ff'); c.save(); c.translate(0, -8); c.rotate(-0.6); rrect(c, -15, -14, 30, 10, 5, '#a0692f', '#3a220a', 2); c.restore(); }
+    else { rrect(c, -16, -15, 32, 11, 6, '#a0692f', '#3a220a', 2); c.fillStyle = '#ffd23f'; c.fillRect(-3, -15, 6, 11); }
+    circle(c, 0, 2, 2.5, '#3a220a');
+    if (Math.floor(t * 3 + x) % 5 === 0) star(c, 10, -14, 5, 2, '#fff');
+    c.restore();
+  }
+  // Piratenschiff am Steg: Schätze werden aufs Deck gebracht, fertig = Segel hoch und es schaukelt
+  function ship(c, x, y, have, total, done, t) {
+    const cx = x + 24, cy = y + 40, rock = Math.sin(t * 1.6) * (done ? 0.06 : 0.025);
+    c.save(); c.translate(cx, cy); c.rotate(rock);
+    // Rumpf
+    c.fillStyle = '#7a4a22'; c.beginPath(); c.moveTo(-70, -16); c.lineTo(70, -16); c.lineTo(56, 14); c.quadraticCurveTo(0, 22, -56, 14); c.closePath(); c.fill(); c.strokeStyle = '#3a220a'; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = '#5a3412'; c.lineWidth = 2; for (let i = 0; i < 2; i++) { c.beginPath(); c.moveTo(-64 + i * 4, -6 + i * 9); c.lineTo(64 - i * 4, -6 + i * 9); c.stroke(); }
+    for (let i = 0; i < 3; i++) circle(c, -36 + i * 36, -2, 4, '#222', '#ffd23f', 1.5);
+    // Mast
+    c.fillStyle = '#5a3412'; c.fillRect(-4, -112, 8, 98);
+    // Segel
+    const sail = done ? 1 : 0.35 + 0.65 * (total ? have / total : 0);
+    c.fillStyle = '#f4ecd6'; c.strokeStyle = '#8a7a5a'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-36, -104); c.quadraticCurveTo(0, -104 + 6, 36, -104); c.lineTo(36, -104 + 70 * sail); c.quadraticCurveTo(done ? 10 : 0, -104 + 70 * sail + (done ? 12 : 4), -36, -104 + 70 * sail); c.closePath(); c.fill(); c.stroke();
+    if (sail > 0.6) { circle(c, 0, -80, 9, '#333'); c.fillStyle = '#fff'; c.fillRect(-4, -83, 3, 3); c.fillRect(1, -83, 3, 3); }
+    // Flagge
+    const fl = Math.sin(t * 6) * 4;
+    c.fillStyle = '#111'; c.beginPath(); c.moveTo(4, -112); c.lineTo(30, -106 + fl); c.lineTo(4, -98); c.closePath(); c.fill(); circle(c, 14, -106, 3, '#fff');
+    // Schätze an Deck
+    for (let i = 0; i < Math.min(have, 6); i++) chest(c, -48 + (i % 3) * 18 + (i > 2 ? 9 : 0), -22 - (i > 2 ? 12 : 0), 0.55, t, done);
+    c.restore();
+    // Wellen
+    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2; for (let i = 0; i < 4; i++) { const wx = cx - 70 + i * 40 + Math.sin(t * 2 + i) * 6; c.beginPath(); c.arc(wx, cy + 22, 8, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+    if (!done && Math.floor(t * 2) % 2) { c.fillStyle = '#ffe066'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('▼', cx, y - 80 + Math.sin(t * 5) * 3); }
+    if (!done) { c.fillStyle = '#fff'; c.strokeStyle = '#333'; c.lineWidth = 3; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.strokeText(have + ' / ' + total, cx, cy + 44); c.fillText(have + ' / ' + total, cx, cy + 44); }
+  }
   function nest(c, x, y, have, total, done, dt, t) {
     const cx = x + 24, cy = y + 34;
     shadow(c, cx, cy + 6, 40);
@@ -1157,6 +1286,7 @@ const Art = (() => {
     else if (type === 'herd') { if (Spr.has('dino')) Spr.draw(c, 'dino', 0, x, y + 12 * s, 28 * s, 1); else circle(c, x, y, 9 * s, '#7ad36b'); }
     else if (type === 'targets') { for (const [r, col] of [[12, '#e33'], [8, '#fff'], [4, '#e33']]) circle(c, x, y, r * s, on ? col : '#777'); }
     else if (type === 'gems') { c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(x, y - 12 * s); c.lineTo(x + 10 * s, y); c.lineTo(x, y + 12 * s); c.lineTo(x - 10 * s, y); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
+    else if (type === 'treasure') { c.globalAlpha = 1; chest(c, x, y + 4 * s, 1.05 * s, t, on); if (!on) { c.globalAlpha = 0.55; circle(c, x, y, 16 * s, '#333'); } }
     else if (type === 'race') { c.fillStyle = on ? '#fff' : '#222'; c.fillRect(x - 12 * s, y - 10 * s, 24 * s, 20 * s); c.fillStyle = '#111'; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) c.fillRect(x - 12 * s + i * 6 * s, y - 10 * s + j * 6.7 * s, 6 * s, 6.7 * s); c.strokeStyle = '#555'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 12 * s, y - 10 * s); c.lineTo(x - 12 * s, y + 16 * s); c.stroke(); }
     else if (type === 'escape') { for (let i = 3; i > 0; i--) { c.fillStyle = `hsla(${(t * 120 + i * 40) % 360},90%,${50 + i * 8}%,0.9)`; c.beginPath(); c.ellipse(x, y, 4 * i * s, 5 * i * s, 0, 0, Math.PI * 2); c.fill(); } }
     c.globalAlpha = 1;
@@ -1178,6 +1308,7 @@ const Art = (() => {
       num(cx - 80, '×' + n); arrow(cx + 0);
       if (goal === 'eggs') nest(c, cx + 100, cy - 30, Math.floor(t * 1.5) % (n + 1), n, false, 0, t); else { c.save(); c.translate(cx + 120, cy + 40); c.scale(0.55, 0.55); rocket(c, -24, -40, Math.floor(t * 1.5) % (n + 1), n, false, 0, t); c.restore(); }
     }
+    else if (goal === 'treasure') { heroP(cx - 160, cy + 44, 0.62, info.hero, true); chest(c, cx - 156, cy - 44 + Math.sin(t * 6) * 3, 1.3, t); num(cx - 80, '×' + n); arrow(cx + 0); c.save(); c.translate(cx + 110, cy + 10); c.scale(0.6, 0.6); ship(c, -24, -40, Math.floor(t * 1.5) % (n + 1), n, false, t); c.restore(); }
     else if (goal === 'rescue') { cage(c, cx - 190, cy - 26, 3, t, 'baby'); num(cx - 100, '×' + n); arrow(cx - 20); heartShape(c, cx + 70, cy, 22, '#ff3d6e', '#fff'); pet(c, cx + 140, cy + 24, 'baby', t, true); pet(c, cx + 180, cy + 24, 'trici', t + 1, true); }
     else if (goal === 'ball') { ball(c, { x: cx - 160, y: cy, vx: 0, vy: 0 }, t); arrow(cx - 80); rrect(c, cx - 30, cy - 40, 90, 70, 4, 'rgba(255,255,255,0.4)', '#333', 4); c.save(); c.beginPath(); c.rect(cx - 30, cy - 40, 90, 70); c.clip(); for (let i = 0; i < 90; i += 10) { c.strokeStyle = '#888'; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 30 + i, cy - 40); c.lineTo(cx - 30 + i, cy + 30); c.moveTo(cx - 30, cy - 40 + i); c.lineTo(cx + 60, cy - 40 + i); c.stroke(); } c.restore(); ball(c, { x: cx + 15, y: cy - 5 + Math.abs(Math.sin(t * 3)) * 10, vx: 0, vy: 0 }, t); num(cx + 130, '×' + n); }
     else if (goal === 'lights') { rrect(c, cx - 215, cy - 58, 170, 116, 14, '#111'); torch(c, cx - 180, cy - 24, false, t); torch(c, cx - 120, cy - 24, false, t); arrow(cx - 10); rrect(c, cx + 40, cy - 58, 170, 116, 14, '#2a1a08'); torch(c, cx + 70, cy - 24, true, t); torch(c, cx + 130, cy - 24, true, t); }
@@ -1340,7 +1471,7 @@ const Art = (() => {
     },
   });
   // ---- Stimmung: Wetter-Teilchen je Welt, Wasser-Glitzern, Vignette ----
-  const AMB = { tempel: ['leaf', 14], wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['leaf', 14] };
+  const AMB = { pirat: ['gull', 6], tempel: ['leaf', 14], wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['leaf', 14] };
   let amb = [], ambKind = '', vig = null;
   function ambience(c, world, dt, t, camX, camY) {
     const def = AMB[world]; if (!def) return;
@@ -1353,6 +1484,7 @@ const Art = (() => {
       else if (k === 'snow') { q.y += (30 + q.s * 40) * dt; q.x += Math.sin(q.p) * 25 * dt; }
       else if (k === 'bubble') { q.y -= (40 + q.s * 50) * dt; q.x += Math.sin(q.p * 3) * 15 * dt; }
       else if (k === 'spark') { q.y += (60 + q.s * 60) * dt; }
+      else if (k === 'gull') { q.x += (40 + q.s * 30) * dt; q.y += Math.sin(q.p) * 8 * dt; }
       if (q.y > VIEW_H + 10) { q.y = -10; q.x = Math.random() * VIEW_W; } if (q.y < -10) { q.y = VIEW_H + 10; q.x = Math.random() * VIEW_W; }
       if (q.x > VIEW_W + 10) q.x = -10; if (q.x < -10) q.x = VIEW_W + 10;
       c.save(); c.globalAlpha = 0.55 + q.s * 0.35;
@@ -1361,6 +1493,7 @@ const Art = (() => {
       else if (k === 'snow') { circle(c, q.x, q.y, 1.5 + q.s * 2.5, '#fff'); }
       else if (k === 'bubble') { c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x, q.y, 2 + q.s * 5, 0, Math.PI * 2); c.stroke(); }
       else if (k === 'spark') { c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - 2, q.y - 8); c.stroke(); }
+      else if (k === 'gull') { const w = Math.sin(q.p * 7) * 5; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(q.x - 10, q.y - w); c.quadraticCurveTo(q.x - 5, q.y - 6, q.x, q.y); c.quadraticCurveTo(q.x + 5, q.y - 6, q.x + 10, q.y - w); c.stroke(); }
       else if (k === 'twinkle') { const a = (Math.sin(q.p * 3) + 1) / 2; c.globalAlpha = a; star(c, q.x, q.y, 2 + q.s * 3, 1, '#fff'); }
       c.restore();
     }
@@ -1432,5 +1565,5 @@ const Art = (() => {
     c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; const o = Math.sin(t * 2 + x * 0.05 + y * 0.03) * 6;
     c.beginPath(); c.moveTo(x + 6 + o, y + 30); c.quadraticCurveTo(x + 14 + o, y + 25, x + 22 + o, y + 30); c.stroke();
   }
-  return { boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

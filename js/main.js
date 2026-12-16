@@ -116,7 +116,7 @@
   // Sammel-Album: was auf diesem PC schon geschafft wurde (nur Bilder und Zahlen)
   function albumScreen() {
     const a = Album.get(), bank = Bank.get();
-    const bosses = [['megabot', 0.42], ['lavarex', 0.42], ['frostbot', 0.42], ['krake', 0.42], ['blitzwolke', 0.42], ['steingolem', 0.42], ['kaiser', 0.42], ['ufoboss', 0.42]];
+    const bosses = [['megabot', 0.42], ['lavarex', 0.42], ['frostbot', 0.42], ['krake', 0.42], ['blitzwolke', 0.42], ['steingolem', 0.42], ['kapitaen', 0.42], ['kaiser', 0.42], ['ufoboss', 0.42]];
     let dorfN = 0, found = 0; try { dorfN = +(localStorage.getItem('koop-dorf') || 0) || 0; const rec = JSON.parse(localStorage.getItem('koop-kids') || '{}'); for (const k in rec) found += Math.min(10, rec[k]); } catch (e) {}
     el(`<div class="screen"><h2>📒</h2>
       <div class="row album bosses">${bosses.map(([b]) => `<div class="hero-card ${a.boss[b] ? '' : 'locked'}" data-b="${b}"><canvas width="150" height="160"></canvas>${a.boss[b] ? '🏆 ' + a.boss[b] : '❔'}</div>`).join('')}</div>
@@ -132,7 +132,7 @@
     const anim = () => {
       if (!ui.querySelector('.album')) return;
       const t = (performance.now() - t0) / 1000;
-      ui.querySelectorAll('[data-b]').forEach(card => { const c = card.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 150, 160); const sc = { megabot: 0.75, lavarex: 0.55, frostbot: 0.55, krake: 0.5, blitzwolke: 0.45, steingolem: 0.42, kaiser: 0.52, ufoboss: 0.6 }[card.dataset.b] || 0.5; c.save(); c.translate(75, 150); c.scale(sc, sc); try { Art.enemy(c, { type: card.dataset.b, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: 1, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore(); });
+      ui.querySelectorAll('[data-b]').forEach(card => { const c = card.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 150, 160); const sc = { megabot: 0.75, lavarex: 0.55, frostbot: 0.55, krake: 0.5, blitzwolke: 0.45, steingolem: 0.42, kapitaen: 0.45, kaiser: 0.52, ufoboss: 0.6 }[card.dataset.b] || 0.5; c.save(); c.translate(75, 150); c.scale(sc, sc); try { Art.enemy(c, { type: card.dataset.b, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: 1, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore(); });
       ui.querySelectorAll('[data-pet]').forEach(card => { const c = card.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 150, 160); c.save(); c.translate(75, 120); c.scale(2.2, 2.2); Art.pet(c, 0, 0, card.dataset.pet, t, true); c.restore(); });
       requestAnimationFrame(anim);
     };
@@ -207,7 +207,7 @@
     if (startLevel < 0 || startLevel > maxLv) { startLevel = LEVELS[maxLv].bonus ? 0 : maxLv; if (startLevel) while (startLevel > 0 && LEVELS[startLevel - 1].world === LEVELS[maxLv].world) startLevel--; }
     let rec = {}; try { rec = JSON.parse(localStorage.getItem('koop-kids') || '{}'); } catch (e) {}
     const kidTag = L => rec[L.id] ? `<span class="kidtag${rec[L.id] >= 10 ? ' full' : ''}">🦕${rec[L.id] >= 10 ? '✔' : rec[L.id]}</span>` : '';
-    const icon = L => L.boss ? '👑' : ({ race: '🏁', paint: '🎨', herd: '👣', targets: '🎯', eggs: '🥚', parts: '⚙️', rescue: '🦕', ball: '⚽', lights: '🔥', thieves: '🏃', waves: '🛡️', escape: '🤖', gems: '💎' }[L.goal] || '') + ({ lava: '🌋', eis: '❄️', meer: '🐠', wolken: '☁️', tempel: '🗿', burg: '🏰', bonus: '🎁', weltall: '🚀' }[L.world] || '🌴');
+    const icon = L => L.boss ? '👑' : ({ race: '🏁', treasure: '💰', paint: '🎨', herd: '👣', targets: '🎯', eggs: '🥚', parts: '⚙️', rescue: '🦕', ball: '⚽', lights: '🔥', thieves: '🏃', waves: '🛡️', escape: '🤖', gems: '💎' }[L.goal] || '') + ({ lava: '🌋', eis: '❄️', meer: '🐠', wolken: '☁️', tempel: '🗿', pirat: '🏴‍☠️', burg: '🏰', bonus: '🎁', weltall: '🚀' }[L.world] || '🌴');
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
       <div class="code">${roomCode}</div>
@@ -569,7 +569,7 @@
     if (!G.winStart) G.winStart = t;
     const wt = t - G.winStart;
     if (wt > 4) {
-      ['megabot', 'lavarex', 'frostbot', 'krake', 'blitzwolke', 'steingolem', 'kaiser'].forEach((type, i) => {
+      ['megabot', 'lavarex', 'frostbot', 'krake', 'blitzwolke', 'steingolem', 'kapitaen', 'kaiser'].forEach((type, i) => {
         const x = -120 + ((wt - 4) * 70 - i * 190) % (VIEW_W + 400 + 0) , y = 330 + Math.sin(t * 6 + i) * 4;
         if (x < -100 || x > VIEW_W + 100) return;
         c.save(); c.translate(x, y); c.scale(0.5, 0.5);

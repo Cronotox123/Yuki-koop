@@ -21,12 +21,15 @@ const ENEMY_DEF = {
   putzbot:    { hp: 2,  speed: 70,  r: 16, gems: 0.7 },                   // Putz-Bot: wischt angemalte Felder weg
   krake:      { hp: 75, speed: 60,  r: 54, gems: 0, boss: true },
   renner:     { hp: 99, speed: 150, r: 18, gems: 0, inv: true, flying: true }, // & Renn-Robo (Wolken-Rennen)
+  piratbot:   { hp: 2,  speed: 85,  r: 16, gems: 0.7 },                   // $ Robo-Pirat
+  papagei:    { hp: 1,  speed: 120, r: 14, gems: 0.5, flying: true },     // % Robo-Papagei
+  kapitaen:   { hp: 85, speed: 60,  r: 50, gems: 0, boss: true },         // Boss: Robo-Piratenkapitän
   steingolem: { hp: 90, speed: 50,  r: 50, gems: 0, boss: true },        // Boss: Stein-Golem (Tempel)
   blitzwolke: { hp: 80, speed: 55,  r: 60, gems: 0, boss: true, flying: true }, // Boss: Blitz-Wolke         // Boss: Robo-Krake
 };
 // Ziele der Level (Auftrag): wird am Anfang als Bild-Karte gezeigt und oben angezeigt
-const GOALS = ['race', 'paint', 'herd', 'targets', 'stars', 'eggs', 'parts', 'rescue', 'ball', 'lights', 'thieves', 'waves', 'escape', 'gems', 'boss'];
-const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone', y: 'bombenbot', k: 'schildbot', u: 'ufo', d: 'dieb', t: 'torwart', J: 'riese', A: 'qualle', C: 'krabbe', p: 'putzbot' };
+const GOALS = ['treasure', 'race', 'paint', 'herd', 'targets', 'stars', 'eggs', 'parts', 'rescue', 'ball', 'lights', 'thieves', 'waves', 'escape', 'gems', 'boss'];
+const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone', y: 'bombenbot', k: 'schildbot', u: 'ufo', d: 'dieb', t: 'torwart', J: 'riese', A: 'qualle', C: 'krabbe', p: 'putzbot', $: 'piratbot', '%': 'papagei' };
 const MAX_HP = 5;
 const DOWN_T = 10; // Sekunden in der Blase, bis man von allein zurückkommt
 
@@ -93,7 +96,7 @@ const Game = (() => {
       else if (ch === 'D') { G.doors.push({ x, y }); floor = 'D'; }
       else if (ch === 'P') { G.plates.push({ x, y, on: false }); }
       else if (ch === 'K') { G.cages.set(key(x, y), { x, y, hp: 3, animal: cageN++ % 2 ? 'trici' : 'baby' }); floor = 'K'; G.cageTotal++; }
-      else if (ch === 'E') { const it = addItem(L.goal === 'parts' ? 'part' : 'egg', cx, cy); it.hx = cx; it.hy = cy; G.eggTotal++; }
+      else if (ch === 'E') { const it = addItem(L.goal === 'parts' ? 'part' : L.goal === 'treasure' ? 'chest' : 'egg', cx, cy); it.hx = cx; it.hy = cy; G.eggTotal++; }
       else if (ch === 'N') G.nest = { x, y };
       else if (ch === '0') G.ball = { x: cx, y: cy - 10, vx: 0, vy: 0, hx: cx, hy: cy - 10, gone: 0 };
       else if (ch === 'g') { G.goalTiles.push({ x, y }); floor = 'g'; }
@@ -541,9 +544,10 @@ const Game = (() => {
       if (e.type === 'renner') { updateRacer(e, dt); continue; }
       if (e.type === 'blitzwolke') { updateBlitz(e, dt, tp); continue; }
       if (e.type === 'steingolem') updateStone(e, dt, tp);
+      else if (e.type === 'kapitaen') updateCaptain(e, dt, tp);
       else
       if (e.type === 'putzbot') updateCleaner(e, dt, d);
-      else if (e.type === 'schrottbot' || e.type === 'krabbe') {
+      else if (e.type === 'schrottbot' || e.type === 'krabbe' || e.type === 'piratbot') {
         if (e.t <= 0) {
           if (tp && td < 320) { const [nx, ny] = U.norm(tp.x - e.x, tp.y - e.y); e.vx = nx * d.speed * 1.6; e.vy = ny * d.speed * 1.6; e.t = U.rand(0.7, 1.1); }
           else { const a = Math.random() * 6.28; e.vx = Math.cos(a) * d.speed * 0.6; e.vy = Math.sin(a) * d.speed * 0.6; e.t = U.rand(1, 2); }
@@ -552,7 +556,7 @@ const Game = (() => {
         if (move(e, e.vx * hop * dt, e.vy * hop * dt, 13)) { e.vx *= -1; e.vy *= -1; }
         if (e.vx) e.fx = Math.sign(e.vx);
         if (e.type === 'krabbe') e.vy *= 0.85;
-      } else if (e.type === 'drohne' || e.type === 'qualle') {
+      } else if (e.type === 'drohne' || e.type === 'qualle' || e.type === 'papagei') {
         if (tp && td < 360) { const [nx, ny] = U.norm(tp.x - e.x + Math.sin(G.time * 3 + e.id) * 60, tp.y - e.y); e.vx = U.lerp(e.vx, nx * d.speed, dt * 2); e.vy = U.lerp(e.vy, ny * d.speed, dt * 2); }
         else { e.vx = Math.sin(G.time + e.id) * 40; e.vy = Math.cos(G.time * 0.7 + e.id) * 40; }
         move(e, e.vx * dt, e.vy * dt, 10, true);
@@ -697,6 +701,28 @@ const Game = (() => {
         if (G.players.some(p => p.here && U.dist(p.x, p.y, r.x * TILE, r.y * TILE) < 500)) emit({ s: 'bounce' });
       }
       r.last = ph;
+    }
+  }
+  // Boss: Robo-Piratenkapitän – Kanonen-Salven, Säbel-Sprung, ruft Robo-Piraten
+  function updateCaptain(e, dt, tp) {
+    if (!e.rage && e.hp <= e.maxHp / 2) { e.rage = true; emit({ s: 'boss', shake: 0.5, fx: 'metal', x: e.x, y: e.y - 60, n: 40, banner: '🏴‍☠️' }); }
+    if (!e.met) { e.met = true; e.state = 'walk'; e.t = 2.5; e.n = 0; emit({ s: 'boss', shake: 0.5 }); }
+    if (e.state === 'walk') {
+      if (tp) { const [nx, ny] = U.norm(tp.x - e.x + Math.sin(G.time * 0.9) * 120, tp.y - e.y); move(e, nx * (e.rage ? 80 : 55) * dt, ny * (e.rage ? 80 : 55) * dt, 30); if (Math.abs(nx) > 0.2) e.fx = Math.sign(nx); }
+      if (e.t <= 0) { e.state = 'charge'; e.t = 0.8; emit({ s: 'click' }); }
+    } else if (e.state === 'charge' && e.t <= 0) {
+      e.n = (e.n || 0) + 1;
+      if (e.n % 2 && tp) {
+        const [nx, ny] = U.norm(tp.x - e.x, tp.y - (e.y - 40));
+        for (const a of e.rage ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.25, 0, 0.25]) { const ca = Math.cos(a), sa = Math.sin(a); enemyShot(e.x + e.fx * 40, e.y - 40, (nx * ca - ny * sa) * 210, (nx * sa + ny * ca) * 210, 'kugel'); }
+        emit({ s: 'boss', fx: 'dust', x: e.x + e.fx * 50, y: e.y - 40, n: 16, shake: 0.3 });
+      } else {
+        const n = e.rage ? 12 : 8, off = Math.random() * 6.28;
+        for (let i = 0; i < n; i++) { const a = off + i * Math.PI * 2 / n; enemyShot(e.x + Math.cos(a) * 44, e.y - 30 + Math.sin(a) * 26, Math.cos(a) * 160, Math.sin(a) * 160, 'kugel'); }
+        emit({ s: 'shoot', fx: 'metal', x: e.x, y: e.y - 30, n: 14, shake: 0.2 });
+      }
+      e.state = 'walk'; e.t = e.rage ? 1.9 : 2.7;
+      if (e.rage && G.enemies.filter(o => o.type === 'piratbot' && !o.dead).length < 3 && Math.random() < 0.5) { const s2 = addEnemy('piratbot', e.x + U.rand(-120, 120), e.y + U.rand(40, 90)); if (boxHits(s2.x, s2.y - 10, 13, 9)) s2.dead = true; }
     }
   }
   function updateStone(e, dt, tp) {
@@ -1035,7 +1061,7 @@ const Game = (() => {
     const L = G.level;
     switch (G.goal) {
       case 'stars': case 'thieves': return G.starsTotal;
-      case 'eggs': case 'parts': case 'herd': return G.eggTotal;
+      case 'eggs': case 'parts': case 'treasure': case 'herd': return G.eggTotal;
       case 'paint': return G.paintN;
       case 'targets': return G.torches.length;
       case 'rescue': return G.cageTotal;
@@ -1049,7 +1075,7 @@ const Game = (() => {
   function goalHave() {
     switch (G.goal) {
       case 'stars': case 'thieves': return G.stars;
-      case 'eggs': case 'parts': case 'herd': return G.delivered;
+      case 'eggs': case 'parts': case 'treasure': case 'herd': return G.delivered;
       case 'paint': return paintedCount();
       case 'targets': return G.torches.filter(q => q.lit).length;
       case 'rescue': return G.cageTotal - G.cages.size;
@@ -1123,7 +1149,7 @@ const Game = (() => {
           emit({ s: all ? 'star' : 'free', fx: 'heart', x: it.x, y: it.y, n: all ? 30 : 14, txt: '🦕 ' + G.kids[0] + '/' + G.kids[1], col: '#7ad36b', banner: all ? '🦕 ' + G.kids[0] + ' / ' + G.kids[1] + ' 🎉' : null });
         }
         else if (it.type === 'lost') { if (!(it.wait > G.time)) { it.dead = true; G.herd.push({ x: it.x, y: it.y, hx: it.hx, hy: it.hy, kind: it.kind, owner: p.idx }); emit({ s: 'free', fx: 'heart', x: it.x, y: it.y, n: 10 }); } }
-        else if (it.type === 'egg' || it.type === 'part') { if (!p.carry && !(it.wait > G.time)) { p.carry = it.type; p.carryHome = { x: it.hx || it.x, y: it.hy || it.y }; it.dead = true; emit({ s: 'egg', fx: 'star', x: it.x, y: it.y, n: 10 }); } }
+        else if (it.type === 'egg' || it.type === 'part' || it.type === 'chest') { if (!p.carry && !(it.wait > G.time)) { p.carry = it.type; p.carryHome = { x: it.hx || it.x, y: it.hy || it.y }; it.dead = true; emit({ s: 'egg', fx: 'star', x: it.x, y: it.y, n: 10 }); } }
         else if (it.type === 'ride' || it.type === 'fly') { if (!(p.ride > 0) && !((p.rideCd || 0) > G.time)) { p.rideKind = it.type; p.ride = it.type === 'fly' ? 20 : 25; p.rideHome = { x: it.x, y: it.y }; it.dead = true; emit({ s: 'team', fx: 'team', x: it.x, y: it.y, n: 16 }); } }
         else if (it.type === 'heart') { if (p.hp < MAX_HP) { p.hp++; it.dead = true; emit({ s: 'heart', fx: 'heart', x: it.x, y: it.y, n: 8, txt: '+1', col: '#ff3d6e' }); } }
         else if (it.type === 'star') {
@@ -1138,7 +1164,7 @@ const Game = (() => {
     // Eier / Raketen-Teile abliefern
     if (G.nest) for (const p of ps) if (p.carry && !p.down && U.dist(p.x, p.y, G.nest.x * TILE + 24, G.nest.y * TILE + 36) < 58) {
       p.carry = null; p.carryHome = null; G.delivered++;
-      emit({ s: 'deliver', fx: G.goal === 'parts' ? 'metal' : 'heart', x: G.nest.x * TILE + 24, y: G.nest.y * TILE + 20, n: 16, txt: G.delivered + ' / ' + G.eggTotal, col: '#ffe066' });
+      emit({ s: 'deliver', fx: G.goal === 'parts' ? 'metal' : G.goal === 'treasure' ? 'gem' : 'heart', x: G.nest.x * TILE + 24, y: G.nest.y * TILE + 20, n: 16, txt: G.delivered + ' / ' + G.eggTotal, col: '#ffe066' });
     }
     for (const p of G.players) { if (p.carry && (p.down || !p.here)) dropCarry(p); if ((p.down || !p.here) && G.herd.some(h => h.owner === p.idx)) dropHerd(p); }
     updateGoal(dt);
@@ -1415,6 +1441,7 @@ const Game = (() => {
     if (G.simon) list.push([G.simon.y * TILE + 46, () => Art.simonCrystal(c, G.simon.x * TILE, G.simon.y * TILE, G.simon.cur, G.simon.ok, t)]);
     if (G.ball) list.push([G.ball.y + 14, () => Art.ball(c, G.ball, t)]);
     if (G.guard) list.push([G.guard.y, () => Art.mama(c, G.guard, t)]);
+    if (G.nest && G.goal === 'treasure') list.push([G.nest.y * TILE + 60, () => Art.ship(c, G.nest.x * TILE, G.nest.y * TILE, G.delivered, G.eggTotal, G.goalDone, t)]);
     if (G.nest && G.goal === 'parts') list.push([G.nest.y * TILE + 44, () => Art.rocket(c, G.nest.x * TILE, G.nest.y * TILE, G.delivered, G.eggTotal, G.goalDone, G.goalDoneT, t)]);
     for (const p of G.players) if (p.here && p.carry) list.push([p.y + 0.5, () => Art.carried(c, p, t)]);
     for (const e of G.enemies) if (vis(e.x, e.y)) list.push([e.y, () => Art.enemy(c, e, t)]);
@@ -1450,6 +1477,7 @@ const Game = (() => {
       else if (s.kind === 'zapfen') { c.fillStyle = '#bfe6ff'; c.beginPath(); c.moveTo(s.x - 8, s.y - 20); c.lineTo(s.x + 8, s.y - 20); c.lineTo(s.x, s.y + 14); c.closePath(); c.fill(); c.strokeStyle = '#6aa8e0'; c.lineWidth = 2; c.stroke(); }
       else if (s.kind === 'tinte') { Art.circle(c, s.x, s.y, 12, 'rgba(90,40,140,0.9)', '#201030', 2); Art.circle(c, s.x - 3, s.y - 3, 4, 'rgba(255,255,255,0.5)'); }
       else if (s.kind === 'plasma') { Art.circle(c, s.x, s.y, 11, 'rgba(110,255,140,0.85)', '#063', 2); Art.circle(c, s.x, s.y, 5, '#efe'); }
+      else if (s.kind === 'kugel') { Art.circle(c, s.x, s.y, 10, '#2a2a2a', '#000', 2); Art.circle(c, s.x - 3, s.y - 3, 3, 'rgba(255,255,255,0.4)'); }
       else if (s.kind === 'stein') Art.boulder(c, s.x, s.y + 16, t, s.vx || s.vy);
       else if (s.kind === 'efeuer') { Art.circle(c, s.x, s.y, 13, 'rgba(255,60,20,0.85)', '#600', 2); Art.circle(c, s.x, s.y, 6, '#ffd23f'); }
       else { Art.circle(c, s.x, s.y, 10, 'rgba(255,140,26,0.8)'); Art.circle(c, s.x, s.y, 5, '#ffe066'); }
@@ -1509,7 +1537,7 @@ const Game = (() => {
     const consider = (x, y, type) => { const d = U.dist(from.x, from.y, x, y); if (d < bd) { bd = d; target = { x, y, type }; } };
     if (!G.goalDone) {
       if (G.goal === 'stars' || G.goal === 'thieves') { for (const it of G.items) if (it.type === 'star') consider(it.x, it.y, 'stars'); if (!target && G.goal === 'thieves') for (const e of G.enemies) if (e.type === 'dieb') consider(e.x, e.y, 'thieves'); }
-      else if (G.goal === 'eggs' || G.goal === 'parts') { if (me && me.carry && G.nest) consider(G.nest.x * TILE + 24, G.nest.y * TILE + 40, 'nest'); else for (const it of G.items) if (it.type === 'egg' || it.type === 'part') consider(it.x, it.y, G.goal); }
+      else if (G.goal === 'eggs' || G.goal === 'parts' || G.goal === 'treasure') { if (me && me.carry && G.nest) consider(G.nest.x * TILE + 24, G.nest.y * TILE + 40, 'nest'); else for (const it of G.items) if (it.type === 'chest' || it.type === 'egg' || it.type === 'part') consider(it.x, it.y, G.goal); }
       else if (G.goal === 'rescue') { for (const cg of G.cages.values()) consider(cg.x * TILE + 24, cg.y * TILE + 40, 'rescue'); }
       else if (G.goal === 'herd') { if (me && G.herd.some(h => h.owner === me.idx) && G.nest) consider(G.nest.x * TILE + 24, G.nest.y * TILE + 40, 'nest'); else for (const it of G.items) if (it.type === 'lost') consider(it.x, it.y, 'herd'); }
       else if (G.goal === 'targets') { for (const q of G.torches) if (!q.lit) consider(q.x * TILE + 24, q.y * TILE + 40, 'targets'); }
@@ -1526,7 +1554,7 @@ const Game = (() => {
     const pulse = 1 + Math.sin(G.time * 6) * 0.12;
     c.save(); c.translate(ex, ey); c.scale(pulse, pulse);
     Art.circle(c, 0, 0, 22, 'rgba(0,0,0,0.45)', '#ffe066', 3);
-    if (target.type === 'nest') { if (G.goal === 'parts') Art.goalIcon(c, 'escape', 0, 0, 0.8, true, G.time); else { Art.circle(c, 0, 4, 12, '#8b5a2b'); Art.egg(c, 0, -2, 0.8, G.time); } }
+    if (target.type === 'nest') { if (G.goal === 'treasure') Art.goalIcon(c, 'treasure', 0, 0, 0.8, true, G.time); else if (G.goal === 'parts') Art.goalIcon(c, 'escape', 0, 0, 0.8, true, G.time); else { Art.circle(c, 0, 4, 12, '#8b5a2b'); Art.egg(c, 0, -2, 0.8, G.time); } }
     else if (target.type) Art.goalIcon(c, target.type, 0, 0, 0.8, true, G.time); else Art.circle(c, 0, 0, 11, `hsl(${(G.time * 120) % 360},90%,60%)`);
     c.rotate(a); c.fillStyle = '#ffe066'; c.beginPath(); c.moveTo(38, 0); c.lineTo(26, -10); c.lineTo(26, 10); c.closePath(); c.fill();
     c.restore();
@@ -1582,7 +1610,7 @@ const Game = (() => {
     if (boss) {
       const w = 400; Art.rrect(c, midX - w / 2 - 4, 56, w + 8, 24, 10, 'rgba(0,0,0,0.6)');
       Art.rrect(c, midX - w / 2, 60, w * boss.hp / boss.maxHp, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
-      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän', krake: '🐙 Robo-Krake', blitzwolke: '⛈ Blitz-Wolke', steingolem: '🗿 Stein-Golem' }[boss.type], midX, 73);
+      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän', krake: '🐙 Robo-Krake', blitzwolke: '⛈ Blitz-Wolke', steingolem: '🗿 Stein-Golem', kapitaen: '🏴‍☠️ Robo-Kapitän' }[boss.type], midX, 73);
     }
     // schlafendes Baby in der Nähe: Angriffs-Knopf zeigen (aufwecken!)
     for (const it of G.items) if (it.type === 'kidz' && U.dist(me.x, me.y, it.x, it.y) < 150) { const bob = Math.abs(Math.sin(t * 5)) * 5; Art.rrect(c, it.x + ox - 46, it.y + oy - 86 - bob, 92, 34, 12, 'rgba(0,0,0,0.55)'); c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(G.role === 'local' ? '⚔' : 'Leer', it.x + ox - 16, it.y + oy - 63 - bob); Art.padB(c, it.x + ox + 26, it.y + oy - 69 - bob, 11); }
