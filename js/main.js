@@ -368,19 +368,78 @@
     if (draw) Input.endFrame();
   }
   // Hintergrund im Menü: Dschungel mit Vulkan, die Helden laufen vor den bösen Robotern weg... und dann andersherum!
+  function palm(c, x, y, h, lean, t, k) {
+    // gebogener Stamm aus Ringen
+    const tx = x + lean * h * 0.35, ty = y - h, sway = Math.sin(t * 1.2 + k) * 3;
+    for (let i = 0; i <= 12; i++) {
+      const q = i / 12, px = x + lean * h * 0.35 * q * q + sway * q, py = y - h * q, w = 11 - q * 4;
+      c.fillStyle = i % 2 ? '#8a5a2e' : '#a06a36'; c.strokeStyle = '#3a2410'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(px, py, w, h / 22, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    }
+    const hx = tx + sway, hy = ty;
+    // Wedel: gebogene, gefiederte Blätter
+    const fronds = [[-2.9, 0.9], [-2.4, 1.05], [-1.9, 0.8], [-1.25, 0.75], [-0.6, 0.95], [-0.1, 1.05], [0.35, 0.85]];
+    for (const [ang, L] of fronds) {
+      const len = h * 0.62 * L, a = ang + Math.sin(t * 1.5 + k + ang) * 0.05;
+      const ex = hx + Math.cos(a) * len, ey = hy + Math.sin(a) * len * 0.5 + len * 0.45;
+      const mx = hx + Math.cos(a) * len * 0.55, my = hy + Math.sin(a) * len * 0.55 - len * 0.18;
+      const P = q => [(1 - q) * (1 - q) * hx + 2 * (1 - q) * q * mx + q * q * ex, (1 - q) * (1 - q) * hy + 2 * (1 - q) * q * my + q * q * ey];
+      const dark = ang < -1.5 || ang > 0.2;
+      // Fiederblättchen
+      for (let i = 1; i <= 14; i++) {
+        const q = i / 15, [bx, by] = P(q), [nx2, ny2] = P(Math.min(1, q + 0.05)), dx = nx2 - bx, dy = ny2 - by, dl = Math.hypot(dx, dy) || 1;
+        const px = -dy / dl, py = dx / dl, w = (Math.sin(q * Math.PI) * 0.8 + 0.25) * h * 0.13;
+        for (const sd of [-1, 1]) {
+          c.strokeStyle = '#163d17'; c.lineWidth = 6; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + (px * sd + dx / dl * 0.6) * w, by + (py * sd + dy / dl * 0.6) * w + w * 0.35); c.stroke();
+          c.strokeStyle = dark ? '#2f8a34' : '#46a83e'; c.lineWidth = 3.5;
+          c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + (px * sd + dx / dl * 0.6) * w, by + (py * sd + dy / dl * 0.6) * w + w * 0.35); c.stroke();
+        }
+      }
+      c.lineCap = 'butt'; c.strokeStyle = '#2a5a1a'; c.lineWidth = 3; c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+      c.strokeStyle = '#8ccf5a'; c.lineWidth = 1.2; c.stroke();
+    }
+    for (const [ox, oy] of [[-6, 6], [5, 7], [0, 12]]) { Art.circle(c, hx + ox, hy + oy, 6, '#6b4220', '#2a1808', 1.5); Art.circle(c, hx + ox - 2, hy + oy - 2, 1.8, 'rgba(255,255,255,0.35)'); }
+  }
+  function fern(c, x, y, s, col) {
+    c.fillStyle = col; c.strokeStyle = '#163d17'; c.lineWidth = 1.5;
+    for (let i = -3; i <= 3; i++) { c.save(); c.translate(x, y); c.rotate(i * 0.38); c.beginPath(); c.ellipse(0, -s * 0.5, s * 0.13, s * 0.5, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore(); }
+  }
+  // Hintergrund im Menü: Sonnenuntergang im Urzeit-Dschungel mit Vulkan, vorne Dino und Robo, dazu die Helden-Jagd
   function drawMenuBg(t) {
-    const c = ctx, g = c.createLinearGradient(0, 0, 0, VIEW_H);
-    g.addColorStop(0, '#ff9a5a'); g.addColorStop(0.5, '#ffcf7a'); g.addColorStop(1, '#7ac65a');
-    c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H);
-    c.fillStyle = '#5a3a32'; c.beginPath(); c.moveTo(560, 330); c.lineTo(700, 120); c.lineTo(760, 120); c.lineTo(900, 330); c.fill();
-    c.fillStyle = '#ff6a1a'; c.beginPath(); c.moveTo(700, 120); c.lineTo(760, 120); c.lineTo(745, 170); c.lineTo(715, 160); c.fill();
-    for (let i = 0; i < 5; i++) Art.circle(c, 730 + Math.sin(t + i) * 20, 100 - ((t * 30 + i * 30) % 150), 14 + i * 3, 'rgba(90,90,90,' + (0.5 - i * 0.08) + ')');
-    c.fillStyle = '#4fa83a'; c.fillRect(0, 330, VIEW_W, VIEW_H - 330);
-    for (let i = 0; i < 8; i++) { const x = (i * 140 + 40) % VIEW_W; c.fillStyle = '#7a5530'; c.fillRect(x - 5, 250, 10, 90); for (let k = 0; k < 5; k++) { c.save(); c.translate(x, 252); c.rotate(-1.2 + k * 0.6); c.fillStyle = '#2f8a34'; c.beginPath(); c.ellipse(28, 0, 30, 8, 0, 0, Math.PI * 2); c.fill(); c.restore(); } }
+    const c = ctx, W = VIEW_W, H = VIEW_H, g = c.createLinearGradient(0, 0, 0, H * 0.62);
+    g.addColorStop(0, '#ff8a4c'); g.addColorStop(0.55, '#ffc27a'); g.addColorStop(1, '#ffe6a8');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // Sonne
+    const sg = c.createRadialGradient(250, 250, 10, 250, 250, 110); sg.addColorStop(0, 'rgba(255,250,200,1)'); sg.addColorStop(0.45, 'rgba(255,220,120,0.9)'); sg.addColorStop(1, 'rgba(255,200,120,0)');
+    c.fillStyle = sg; c.beginPath(); c.arc(250, 250, 110, 0, Math.PI * 2); c.fill();
+    // ferne Berge
+    c.fillStyle = '#c9846a'; c.beginPath(); c.moveTo(0, 330); for (let x = 0; x <= W; x += 40) c.lineTo(x, 290 - Math.abs(Math.sin(x * 0.011)) * 60 - Math.sin(x * 0.031) * 12); c.lineTo(W, 330); c.fill();
+    // Vulkan mit Verlauf und Lava
+    const vx = 700, vg = c.createLinearGradient(0, 120, 0, 340); vg.addColorStop(0, '#5a3a36'); vg.addColorStop(1, '#3a2522');
+    c.fillStyle = vg; c.strokeStyle = '#1d1210'; c.lineWidth = 3; c.beginPath(); c.moveTo(vx - 190, 340); c.quadraticCurveTo(vx - 70, 200, vx - 40, 130); c.lineTo(vx + 40, 130); c.quadraticCurveTo(vx + 70, 200, vx + 190, 340); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#ff6a1a'; c.beginPath(); c.moveTo(vx - 40, 130); c.lineTo(vx + 40, 130); c.lineTo(vx + 30, 165); c.quadraticCurveTo(vx + 20, 200, vx + 26, 240); c.quadraticCurveTo(vx + 6, 200, vx + 6, 160); c.lineTo(vx - 8, 175); c.quadraticCurveTo(vx - 18, 210, vx - 30, 225); c.quadraticCurveTo(vx - 26, 180, vx - 32, 150); c.closePath(); c.fill();
+    c.shadowColor = '#ff8a1a'; c.shadowBlur = 25; c.fillStyle = '#ffcf3a'; c.beginPath(); c.ellipse(vx, 131, 38, 7, 0, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+    for (let i = 0; i < 6; i++) { const q = ((t * 0.25 + i / 6) % 1); c.globalAlpha = 0.65 * (1 - q); Art.circle(c, vx + Math.sin(q * 5 + i) * 25 + q * 40, 115 - q * 150, 16 + q * 30, '#8a8a8a'); } c.globalAlpha = 1;
+    // Hügel und Boden
+    c.fillStyle = '#5fae42'; c.beginPath(); c.moveTo(0, 345); for (let x = 0; x <= W; x += 30) c.lineTo(x, 330 + Math.sin(x * 0.02) * 8); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+    const gg = c.createLinearGradient(0, 360, 0, H); gg.addColorStop(0, '#4fa83a'); gg.addColorStop(1, '#3a8a2c'); c.fillStyle = gg; c.fillRect(0, 370, W, H - 370);
+    // Palmen hinten
+    [[40, 345, 150, 0.5], [175, 350, 120, -0.4], [880, 345, 160, -0.55], [960, 352, 120, 0.3]].forEach(([x, y, h, l], k) => palm(c, x, y, h, l, t, k));
+    for (let i = 0; i < 10; i++) fern(c, (i * 113 + 30) % W, 372 + (i % 3) * 4, 34, i % 2 ? '#3f9a3a' : '#2f8a34');
+    // Helden-Jagd
     const dir = Math.floor(t / 8) % 2 ? -1 : 1, ph = (t % 8) / 8;
-    const baseX = dir > 0 ? -300 + ph * (VIEW_W + 600) : VIEW_W + 300 - ph * (VIEW_W + 600);
-    HERO_KEYS.forEach((h, i) => Art.hero(c, baseX - dir * i * 70, 470 + (i % 2) * 14, { hero: h, fx: dir, moving: true, atkT: dir < 0 ? (t * 3 + i) % 1 : 0, inv: 0 }, t + i));
-    for (let i = 0; i < 3; i++) Art.enemy(c, { type: i === 1 ? 'drohne' : 'schrottbot', x: baseX + dir * (180 + i * 60), y: 480 + i * 8, fx: -dir, id: i }, t);
+    const baseX = dir > 0 ? -300 + ph * (W + 600) : W + 300 - ph * (W + 600);
+    HERO_KEYS.forEach((h, i) => Art.hero(c, baseX - dir * i * 70, 450 + (i % 2) * 14, { hero: h, fx: dir, moving: true, atkT: dir < 0 ? (t * 3 + i) % 1 : 0, inv: 0 }, t + i));
+    for (let i = 0; i < 3; i++) Art.enemy(c, { type: i === 1 ? 'drohne' : 'schrottbot', x: baseX + dir * (180 + i * 60), y: 460 + i * 8, fx: -dir, id: i }, t);
+    // großer Dino und Robo vorne
+    if (Spr.has('dino')) {
+      Art.shadow(c, 95, H - 8, 70); Spr.draw(c, 'dino', Math.floor(t * 6) % 5, 95, H - 6 - Math.abs(Math.sin(t * 2)) * 4, 210, 1);
+    }
+    if (Spr.has('roboblue')) {
+      Art.shadow(c, W - 85, H - 8, 50); Spr.draw(c, 'roboblue', Math.floor(t * 5) % 6, W - 85, H - 6 - Math.abs(Math.sin(t * 2 + 1)) * 4, 200, -1);
+    }
+    fern(c, 10, H, 70, '#2f8a34'); fern(c, W - 10, H, 70, '#2f8a34'); fern(c, 200, H + 4, 46, '#3a9a3a'); fern(c, W - 200, H + 4, 46, '#3a9a3a');
   }
   function overlay(txt) {
     ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
