@@ -7,6 +7,7 @@ const Dorf = (() => {
   const SPOTS = [
     { id: 'schaukel', need: 1 }, { id: 'rutsche', need: 10 }, { id: 'wasser', need: 22 }, { id: 'fussball', need: 35 },
     { id: 'trampolin', need: 50 }, { id: 'karussell', need: 70 }, { id: 'riesenrad', need: 95 },
+    { id: 'achterbahn', need: 130 }, { id: 'ballon', need: 180 }, { id: 'feuerwerk', need: 250 },
   ];
   const C = (c, x, y, r, f, s, lw) => Art.circle(c, x, y, r, f, s, lw);
   const P = (c, pts, f, s, lw) => Art.poly(c, pts, f, s, lw);
@@ -184,10 +185,46 @@ const Dorf = (() => {
     }
     C(c, x, y, 10, '#ffd23f', '#a88a10');
   }
+  // Achterbahn hoch über den Hütten: ein Wagen voller Babys saust mit Looping
+  function achterbahn(c, x, y, t, kids) {
+    const pt = u => { // u 0..1 entlang der Strecke
+      const L = 0.62; if (u < L) { const v = u / L; return [x - 160 + v * 320, y - 40 - Math.sin(v * Math.PI * 2) * 34 - Math.sin(v * Math.PI) * 20]; }
+      const v = (u - L) / (1 - L), a = Math.PI / 2 + v * Math.PI * 2; return [x + 160 - 40 * Math.cos(a - Math.PI / 2) * 0 + Math.cos(a) * 34 * (v < 1 ? 1 : 0) - (1 - v) * 0, y - 74 + Math.sin(a) * 34];
+    };
+    c.strokeStyle = '#a0603a'; c.lineWidth = 3; for (let k = 0; k <= 8; k++) { const [px, py] = pt(k / 8 * 0.62); c.beginPath(); c.moveTo(px, py); c.lineTo(px, y + 56); c.stroke(); }
+    c.strokeStyle = '#e33'; c.lineWidth = 5; c.beginPath(); for (let k = 0; k <= 60; k++) { const [px, py] = pt(k / 60 * 0.62); k ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+    c.beginPath(); c.arc(x + 160, y - 74, 34, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = '#a0603a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 150, y - 40); c.lineTo(x + 140, y + 56); c.moveTo(x + 170, y - 40); c.lineTo(x + 180, y + 56); c.stroke();
+    // Wagen: fährt hin und her über die Hügel und dreht dann den Looping
+    const ph = (t * 0.16) % 1, u = ph < 0.62 ? ph : ph;
+    let cx, cy, ang;
+    if (ph < 0.62) { [cx, cy] = pt(ph); const [nx, ny] = pt(Math.min(0.62, ph + 0.01)); ang = Math.atan2(ny - cy, nx - cx); }
+    else { const v = (ph - 0.62) / 0.38, a = Math.PI / 2 - v * Math.PI * 2; cx = x + 160 + Math.cos(a) * 34; cy = y - 74 + Math.sin(a) * 34; ang = a - Math.PI / 2; }
+    c.save(); c.translate(cx, cy); c.rotate(ang);
+    for (let k = 0; k < Math.min(3, kids.length); k++) { c.save(); c.beginPath(); c.rect(-26 + k * 14 - 8, -40, 20, 36); c.clip(); pet(c, -20 + k * 14, -4, kids[k], t, false, 0.55); c.restore(); }
+    Art.rrect(c, -30, -10, 46, 12, 5, '#ffd23f', '#7a5a00', 2); C(c, -22, 3, 3, '#333'); C(c, 8, 3, 3, '#333');
+    c.restore();
+    if (kids.length && Math.floor(t * 0.16 % 1 * 10) === 6) { Art.heartShape(c, cx, cy - 30, 7, '#ff3d6e', '#fff'); }
+  }
+  // Heißluftballon mit Babys im Korb schwebt über den Himmel
+  function ballon(c, x, y, t, kids) {
+    const bx = ((t * 18) % (W + 300)) - 150, by = y + Math.sin(t * 0.8) * 12;
+    c.strokeStyle = '#6b4a2a'; c.lineWidth = 2; c.beginPath(); c.moveTo(bx - 26, by + 10); c.lineTo(bx - 14, by + 52); c.moveTo(bx + 26, by + 10); c.lineTo(bx + 14, by + 52); c.stroke();
+    for (let k = 0; k < 6; k++) { c.fillStyle = ['#ff5a5a', '#ffd23f', '#3fd34a', '#3a7bff', '#b06bff', '#ff8c1a'][k]; c.beginPath(); c.ellipse(bx - 25 + k * 10, by - 18, 6, 38, 0, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 2; c.beginPath(); c.ellipse(bx, by - 18, 36, 40, 0, 0, Math.PI * 2); c.stroke();
+    for (let k = 0; k < Math.min(3, kids.length); k++) pet(c, bx - 12 + k * 12, by + 52, kids[k], t, false, 0.55);
+    Art.rrect(c, bx - 18, by + 44, 36, 16, 4, '#b07a40', '#6b4a2a', 2);
+  }
+  // Feuerwerk über dem Dorf
+  function feuerwerk(c, x, y, t) {
+    for (let i = 0; i < 4; i++) { const ph = (t * 0.45 + i / 4) % 1, fx = 120 + ((i * 263 + Math.floor(t * 0.45 + i / 4) * 191) % 720), fy = 70 + (i % 2) * 40;
+      if (ph < 0.3) { C(c, fx, fy + (0.3 - ph) * 500, 3, '#fff'); continue; }
+      const q = (ph - 0.3) / 0.7; c.globalAlpha = 1 - q; for (let k = 0; k < 14; k++) { const a = k * 0.449; C(c, fx + Math.cos(a) * q * 70, fy + Math.sin(a) * q * 70 + q * q * 20, 3.5, `hsl(${(i * 90 + k * 8) % 360},95%,62%)`); } c.globalAlpha = 1; }
+  }
   // Plätze im Bild (x, y) – hinten zuerst
-  const POS = { riesenrad: [690, 175], schaukel: [110, 360], rutsche: [290, 345], trampolin: [470, 330], karussell: [640, 360], wasser: [840, 400], fussball: [480, 470] };
+  const POS = { achterbahn: [200, 170], ballon: [480, 110], feuerwerk: [480, 90], riesenrad: [690, 175], schaukel: [110, 360], rutsche: [290, 345], trampolin: [470, 330], karussell: [640, 360], wasser: [840, 400], fussball: [480, 470] };
   function plan(total) { return SPOTS.filter(s => total >= s.need).map(s => s.id); }
-  function slots(id) { return { schaukel: 2, rutsche: 3, wasser: 5, fussball: 6, trampolin: 3, karussell: 4, riesenrad: 8 }[id] || 0; }
+  function slots(id) { return { schaukel: 2, rutsche: 3, wasser: 5, fussball: 6, trampolin: 3, karussell: 4, riesenrad: 8, achterbahn: 3, ballon: 3 }[id] || 0; }
   // info: { before, add, visit, final, heroes, hats }
   // Abgabe: die Helden bleiben am Blumentor stehen, die Babys hüpfen einzeln im Bogen ins Dorf
   const T0 = 2.4, FLY = 0.75;
@@ -225,7 +262,7 @@ const Dorf = (() => {
     for (let k = 0; k < huts; k++) hut(c, hx[k], 255, 0.8, ['#c98a4a', '#b87840', '#d89a5a'][k % 3]);
     const spots = plan(shown), newly = SPOTS.filter(s => info.before < s.need && shown >= s.need).map(s => s.id);
     let n = 0; const take = id => { const k = slots(id), arr = []; for (let i = 0; i < k && n < total; i++) arr.push(n++); return arr; };
-    const order = ['riesenrad', 'schaukel', 'rutsche', 'trampolin', 'karussell', 'wasser', 'fussball'];
+    const order = ['feuerwerk', 'ballon', 'achterbahn', 'riesenrad', 'schaukel', 'rutsche', 'trampolin', 'karussell', 'wasser', 'fussball'];
     const kidsOf = {}; for (const id of order) if (spots.includes(id) && !(info.before < SPOTS.find(q => q.id === id).need && total < SPOTS.find(q => q.id === id).need)) kidsOf[id] = take(id); else kidsOf[id] = [];
     // Schild
     Art.rrect(c, W / 2 - 110, 18, 220, 56, 10, '#b07a40', '#6b4a2a', 4);
@@ -247,6 +284,9 @@ const Dorf = (() => {
       else if (id === 'trampolin') trampolin(c, x, y, t, kids);
       else if (id === 'karussell') karussell(c, x, y, t, kids);
       else if (id === 'riesenrad') riesenrad(c, x, y, t, kids);
+      else if (id === 'achterbahn') achterbahn(c, x, y, t, kids);
+      else if (id === 'ballon') ballon(c, x, y, t, kids);
+      else if (id === 'feuerwerk') feuerwerk(c, x, y, t);
       c.restore();
       if (isNew && st > tg) { if (st < tg + 1.5) sparkle(c, x, y - 40, t); neu(c, x + 50, y - 90, t); }
     }
