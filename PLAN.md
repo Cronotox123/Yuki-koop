@@ -97,3 +97,11 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
   Regenbogen malen, Schwebe-Inseln, Boss Blitz-Wolke (Blitz-Einschläge mit gelbem Warnkreis). 35 Level, Spielstand-Umrechnung koop-lv-v=4.
 - Neue Welt 8 "Dschungel-Tempel" (nach den Wolken): Steinköpfe '(' ')' '!' rollen Kugeln (Schuss-Art 'stein'), Tempel-Rennen, dunkler Tempel,
   Boss Stein-Golem (stampft, Kugeln in alle Richtungen). Jetzt 40 Level. Dorf: Babys wachsen (koop-dorf-wellen), antippen, 2 neue Opa-Szenen.
+- Neue Welt 9 "Piraten-Bucht": Schatzsuche (Ziel 'treasure': Truhen 'E' zum Piratenschiff 'N'), Robo-Piraten '$', Robo-Papageien '%',
+  Boss Robo-Kapitän (Kanonen-Salven, Säbel-Sprung, ruft Papageien). Version 6 mit 45 Level am 16.12. 21:24 live.
+
+## Update 16.12. spät (Version 7, noch nicht live)
+- Neue Welt 10 "Fossilien-Wüste": Ziel 'fossil' (Grab-Stellen 'E' 3x hauen -> Knochen -> zum Museum 'N', Skelett wächst), Skorpion-Bot 's',
+  Robo-Geier 'n', Wüsten-Rennen, Boss Robo-Sandwurm (wühlt unter dem Sand, nur aufgetaucht verwundbar). 50 Level.
+- Level-Auswahl als Welt-Zeilen, Boss-Karte "Helden VS Boss", Verstecke passend zur Welt (Fass, Krug, Wolke, Seetang, Kiste, Steppenläufer),
+  Babys tanzen im Kreis, wenn der Held stillsteht. Dorf: Achterbahn (130), Ballon (180), Feuerwerk (250), Ball werfen durch Antippen.
