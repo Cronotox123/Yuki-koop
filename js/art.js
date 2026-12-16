@@ -853,7 +853,7 @@ const Art = (() => {
       c.save(); c.shadowColor = '#ffe066'; c.shadowBlur = 14; chest(c, it.x, it.y - 14 + b * 0.5, 1.1, t); c.restore();
     } else if (it.type === 'kidz') {
       // schlafendes Baby: liegt zusammengerollt, Zzz steigt auf
-      const kind = it.id % 3 === 1 ? 'trici' : 'baby', br = Math.sin(t * 2 + it.id) * 1.5;
+      const kind = babyKind(it.id), br = Math.sin(t * 2 + it.id) * 1.5;
       shadow(c, it.x, it.y, 14);
       c.save(); c.translate(it.x, it.y - 6); c.rotate(-1.35); c.scale(1, 1 + br * 0.02); pet(c, 0, 10, kind, 0, false); c.restore();
       c.font = 'bold 16px sans-serif'; c.textAlign = 'center';
@@ -861,7 +861,7 @@ const Art = (() => {
       c.globalAlpha = 1;
     } else if (it.type === 'kid') {
       // verstecktes Baby: duckt sich, guckt hervor und winkt (mit Glitzern, damit man es findet)
-      const peek = Math.max(0, Math.sin(t * 1.6 + it.id)), kind = it.id % 3 === 1 ? 'trici' : 'baby';
+      const peek = Math.max(0, Math.sin(t * 1.6 + it.id)), kind = babyKind(it.id);
       c.save(); c.beginPath(); c.rect(it.x - 30, it.y - 60, 60, 60); c.clip();
       pet(c, it.x, it.y + 12 - peek * 12, kind, t + it.id, false); c.restore();
       if (Math.floor(t * 2 + it.id) % 4 === 0) { circle(c, it.x + 18, it.y - 44, 11, '#fff', '#333', 1.5); c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e05050'; c.fillText('?', it.x + 18, it.y - 39); }
