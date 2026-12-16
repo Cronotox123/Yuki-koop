@@ -189,6 +189,15 @@ const Dorf = (() => {
   function landed(st, info) { return U.clamp(Math.floor((st - T0 - FLY) / gap(info.add)) + 1, 0, info.add); }
   function arrEnd(info) { return info.add > 0 ? Math.max(4.5, T0 + (info.add - 1) * gap(info.add) + FLY + 0.6) : 4.5; }
   function spot(i) { return [60 + ((i * 173) % 840), 300 + ((i * 97) % 230)]; }
+  // Antippen: Babys hüpfen, der Opa macht Quatsch
+  let lastPets = [], lastOpa = null;
+  function click(x, y, st, info) {
+    if (lastOpa && Math.abs(x - lastOpa[0]) < 40 && y > lastOpa[1] - 110 && y < lastOpa[1] + 10) { info.opaPoke = st; info.opaN = (info.opaN || 0) + 1; Sound.play(['bounce', 'hurt', 'pop'][info.opaN % 3] || 'pop'); return true; }
+    let best = null, bd = 34;
+    for (const [px, py, i] of lastPets) { const d = Math.hypot(px - x, py - 16 - y); if (d < bd) { bd = d; best = i; } }
+    if (best != null) { (info.pokes = info.pokes || {})[best] = st; Sound.play('hop'); return true; }
+    return false;
+  }
   function draw(c, st, info) {
     const t = st, total = info.before + landed(st, info);
     const shown = info.before + info.add;
@@ -243,7 +252,8 @@ const Dorf = (() => {
       free.push([wy, wx, i]);
     }
     free.sort((a, b) => a[0] - b[0]);
-    for (const [y, x, i] of free) { pet(c, x, y, i, t, Math.sin(t * 0.7 + i) > -0.2, 0.9); if ((i + Math.floor(t * 0.8)) % 9 === 0) Art.heartShape(c, x + 12, y - 40 - (t * 20 % 12), 6, '#ff3d6e'); }
+    lastPets = [];
+    for (const [y0, x, i] of free) { const pk = info.pokes && info.pokes[i] != null ? st - info.pokes[i] : 9, y = y0 - (pk < 0.7 ? Math.sin(pk / 0.7 * Math.PI) * 50 : 0); lastPets.push([x, y0, i]); pet(c, x, y, i, t, Math.sin(t * 0.7 + i) > -0.2, 0.9); if (pk < 1.2) Art.heartShape(c, x, y - 44 - pk * 30, 8, '#ff3d6e', '#fff'); if ((i + Math.floor(t * 0.8)) % 9 === 0) Art.heartShape(c, x + 12, y - 40 - (t * 20 % 12), 6, '#ff3d6e'); }
     if (total > n + 70) { c.font = 'bold 18px sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText('+' + (total - n - 70) + ' 🦕', W - 12, H - 12); }
     // Ankunft mit Blumentor
     if (info.add > 0 && st < 9) {
@@ -319,6 +329,8 @@ const Dorf = (() => {
         }
       }
     }
+    if (info.opaPoke != null && st - info.opaPoke < 1.6) { mood = ['cheer', 'dizzy', 'wet', 'bonk'][(info.opaN || 0) % 4]; if (mood === 'cheer') oy -= Math.abs(Math.sin((st - info.opaPoke) * 8)) * 20; }
+    lastOpa = [ox, oy];
     opa(c, ox, oy, t, mood);
     if (gag === 4 || (mood === 'cheer' && st > 9)) {
       for (let i = 0; i < 5; i++) { const ph = (t * 0.5 + i / 5) % 1, fx = 100 + ((i * 263) % 760), fy = 120 - ph * 40; for (let k = 0; k < 10; k++) { const a = k * 0.628; C(c, fx + Math.cos(a) * ph * 60, fy + Math.sin(a) * ph * 60, 4 * (1 - ph) + 1, `hsl(${i * 70},90%,65%)`); } }
@@ -331,9 +343,9 @@ const Dorf = (() => {
       });
     }
     // weiter-Zeichen
-    if (st > 3) { const a = 0.6 + Math.sin(t * 4) * 0.4; c.globalAlpha = a; Art.rrect(c, W - 120, H - 58, 108, 46, 14, 'rgba(0,0,0,0.5)'); c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('➜', W - 86, H - 26); Art.padB(c, W - 44, H - 35, 12); c.globalAlpha = 1; }
+    if (st > 3 && !info.menu) { const a = 0.6 + Math.sin(t * 4) * 0.4; c.globalAlpha = a; Art.rrect(c, W - 120, H - 58, 108, 46, 14, 'rgba(0,0,0,0.5)'); c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('➜', W - 86, H - 26); Art.padB(c, W - 44, H - 35, 12); c.globalAlpha = 1; }
     // Einblenden
     if (st < 0.5) { c.fillStyle = `rgba(255,255,255,${1 - st * 2})`; c.fillRect(0, 0, W, H); }
   }
-  return { draw, plan, landed, arrEnd, opa, hut, SPOTS };
+  return { draw, click, plan, landed, arrEnd, opa, hut, SPOTS };
 })();

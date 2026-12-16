@@ -101,9 +101,14 @@
   }
   // Das Dino-Dorf zum Anschauen (aus dem Menü)
   let dorfT0 = 0, dorfInfo = null;
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * VIEW_W, y = (e.clientY - r.top) / r.height * VIEW_H;
+    if (mode === 'dorf' && dorfInfo) { Sound.init(); Dorf.click(x, y, 4.6 + (performance.now() - dorfT0) / 1000, dorfInfo); }
+    else if (mode === 'play' && Game.G && Game.G.dorf) Dorf.click(x, y, Game.G.dorf.st, Game.G.dorf);
+  });
   function dorfScreen() {
     let n = 0, v = 0; try { n = +(localStorage.getItem('koop-dorf') || 0) || 0; v = +(localStorage.getItem('koop-dorf-besuch') || 0) || 0; } catch (e) {}
-    mode = 'dorf'; dorfT0 = performance.now(); dorfInfo = { before: n, add: 0, visit: v + 1, final: false, heroes: [] };
+    mode = 'dorf'; dorfT0 = performance.now(); dorfInfo = { before: n, add: 0, visit: v + 1, final: false, heroes: [], menu: true };
     el(`<div class="topbtns" style="top:auto;bottom:3%;left:3%;right:auto"><button class="btn small" id="b-back">⬅</button></div>`);
     on('#b-back', () => titleScreen());
     Sound.music('dorf');
