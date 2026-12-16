@@ -53,6 +53,16 @@ const Sound = (() => {
     cage:  () => { tone(600, 0.06, 'square', 0.2); noise(0.1, 0.15, 4000); },
     free:  () => { [523, 784, 659, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.25, 0, i * 0.1)); },
     win:   () => { [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'square', 0.18, 0, i * 0.13)); },
+    torch: () => { noise(0.35, 0.25, 700); tone(180, 0.3, 'sawtooth', 0.08, 200); },
+    egg:   () => { tone(700, 0.08, 'sine', 0.25, 300); tone(1050, 0.1, 'sine', 0.2, 0, 0.07); },
+    deliver: () => { [659, 784, 988].forEach((f, i) => tone(f, 0.18, 'triangle', 0.25, 0, i * 0.08)); },
+    kick:  () => { tone(120, 0.12, 'sine', 0.45, -60); noise(0.05, 0.2, 2500); },
+    goal:  () => { noise(1.0, 0.18, 2500); [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.25, 'square', 0.15, 0, i * 0.1)); },
+    simon0: () => tone(523, 0.4, 'triangle', 0.35),
+    simon1: () => tone(659, 0.4, 'triangle', 0.35),
+    simon2: () => tone(784, 0.4, 'triangle', 0.35),
+    simon3: () => tone(1047, 0.4, 'triangle', 0.35),
+    buzz:  () => { tone(140, 0.35, 'sawtooth', 0.25); tone(147, 0.35, 'sawtooth', 0.2); },
     portal:() => { for (let i = 0; i < 8; i++) tone(300 + i * 120, 0.15, 'sine', 0.2, 200, i * 0.05); },
   };
   function play(name) { init(); if (SFX[name]) SFX[name](); }
