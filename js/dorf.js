@@ -274,20 +274,33 @@ const Dorf = (() => {
     if (info.add > 0) { const l = landed(st, info), ph = (st - T0 - FLY) - (l - 1) * gap(info.add); if (l > 0 && ph < 0.25 && l <= info.add) { c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffe066'; c.strokeStyle = '#000'; c.lineWidth = 5; const yy = 100 - ph * 60; c.strokeText('+1', W / 2 + 90, yy); c.fillText('+1', W / 2 + 90, yy); } }
     // Der Opa und die lustige Szene (bei jedem Besuch eine andere)
     const gs = st < 4.5 ? st : Math.max(4.5, st - arrEnd(info) + 4.5);
-    const gag = info.final ? 4 : info.visit % 4;
+    const gag = info.final ? 4 : [0, 1, 2, 3, 5, 6][info.visit % 6];
     let mood = 'idle', ox = 620, oy = 296;
     if (gs < 2) mood = 'idle';
     else if (gs < 4.5) mood = 'cheer';
     else if (gag === 0) mood = gs < 7.5 ? 'hammer' : 'cheer';             // Opa baut etwas
     else if (gag === 1) {                                                      // Babys schubsen Opa die Rutsche runter
       const q = U.clamp((gs - 5) / 1.4, 0, 1);
-      ox = 560 - q * 70; oy = 300 + Math.sin(q * Math.PI) * -30;
+      ox = 620 - q * 70; oy = 296 + Math.sin(q * Math.PI) * -30;
       mood = gs > 6.4 && gs < 9 ? 'dizzy' : 'cheer';
       if (gs > 5 && gs < 6.4) for (let k = 0; k < 3; k++) pet(c, ox + 50 + k * 18, oy + 4, k + 1, t, true);
     } else if (gag === 2) mood = gs > 7 && gs < 10 ? 'wet' : 'cheer';       // Wasserbombe!
     else if (gag === 3) {                                                      // Fußball an den Kopf
       if (gs > 5 && gs < 6.2) { const q = (gs - 5) / 1.2; Art.ball(c, { x: 460 + q * 168, y: 420 - q * 194 - Math.sin(q * Math.PI) * 60, vx: 100, vy: 0 }, t); }
       mood = gs > 6.2 && gs < 9 ? 'bonk' : 'cheer';
+    } else if (gag === 5) {                                                    // Opa hüpft auf dem Trampolin – viel zu hoch!
+      if (gs > 5 && gs < 8) { const q = (gs - 5) / 3, h = Math.abs(Math.sin(q * Math.PI * 3)) * (60 + q * 160); oy = 296 - h; mood = 'cheer'; c.fillStyle = '#333'; c.beginPath(); c.ellipse(620, 300, 50, 14, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#4a7fd9'; c.lineWidth = 5; c.stroke(); }
+      else mood = gs >= 8 && gs < 10.5 ? 'dizzy' : 'cheer';
+    } else if (gag === 6) {                                                    // Die Babys bringen Opa eine riesige Torte
+      mood = gs > 6.5 ? 'cheer' : 'idle';
+      if (gs > 4.6) {
+        const q = U.clamp((gs - 4.6) / 1.8, 0, 1), tx = 300 + q * 230, ty = 330;
+        for (let k = 0; k < 4; k++) pet(c, tx - 30 + k * 20, ty + 26, k + 2, t, q < 1);
+        Art.rrect(c, tx - 34, ty - 22, 68, 30, 8, '#fff0f5', '#c77', 2.5); Art.rrect(c, tx - 26, ty - 44, 52, 24, 8, '#ffd1e0', '#c77', 2.5);
+        for (let k = 0; k < 5; k++) Art.circle(c, tx - 28 + k * 14, ty - 22, 4, ['#ff3d6e', '#ffe066', '#4de3ff', '#7ad36b', '#c59bff'][k]);
+        for (let k = 0; k < 3; k++) { Art.rrect(c, tx - 14 + k * 12, ty - 58, 4, 14, 1, '#4de3ff'); Art.circle(c, tx - 12 + k * 12, ty - 62 + Math.sin(t * 20 + k) * 1.5, 3.5, '#ffb02e'); }
+        if (gs > 6.5) for (let k = 0; k < 6; k++) Art.heartShape(c, 600 + Math.sin(t * 2 + k) * 60, 220 - ((t * 40 + k * 30) % 120), 7, '#ff3d6e');
+      }
     } else mood = 'cheer';
     if (gag === 2 && gs > 6 && gs < 7.2) { const q = (gs - 6) / 1.2; C(c, 840 - q * 212, 330 - q * 104 - Math.sin(q * Math.PI) * 80, 12, '#5ab8ff', '#1a6ab8', 2); }
     // Schatzkiste vom Opa: Kristalle als Dankeschön
