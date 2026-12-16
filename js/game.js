@@ -21,6 +21,7 @@ const ENEMY_DEF = {
   putzbot:    { hp: 2,  speed: 70,  r: 16, gems: 0.7 },                   // Putz-Bot: wischt angemalte Felder weg
   krake:      { hp: 75, speed: 60,  r: 54, gems: 0, boss: true },
   renner:     { hp: 99, speed: 150, r: 18, gems: 0, inv: true, flying: true }, // & Renn-Robo (Wolken-Rennen)
+  steingolem: { hp: 90, speed: 50,  r: 50, gems: 0, boss: true },        // Boss: Stein-Golem (Tempel)
   blitzwolke: { hp: 80, speed: 55,  r: 60, gems: 0, boss: true, flying: true }, // Boss: Blitz-Wolke         // Boss: Robo-Krake
 };
 // Ziele der Level (Auftrag): wird am Anfang als Bild-Karte gezeigt und oben angezeigt
@@ -73,7 +74,7 @@ const Game = (() => {
     // neue Level-Ziele und Rätsel
     G.nest = null; G.delivered = 0; G.eggTotal = 0; G.ball = null; G.goalTiles = []; G.score = 0; G.torches = []; G.guard = null;
     G.hatches = []; G.wave = null; G.simonTiles = []; G.simon = null; G.goalDone = false; G.goalDoneT = 0; G.levelGems = 0; G.cageTotal = 0; G.lavaTiles = [];
-    G.paint = new Map(); G.herd = []; G.paintN = 0; G.strikes = []; G.racerHome = null;
+    G.paint = new Map(); G.herd = []; G.paintN = 0; G.strikes = []; G.racerHome = null; G.rollers = [];
     G.dorf = null; G.kids = [0, 0]; G.kidBush = new Set(); G.lvT0 = G.time; G.babyHits = [];
     G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8;
     try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
@@ -101,6 +102,7 @@ const Game = (() => {
       else if (ch === 'q') { G.paint.set(key(x, y), 0); G.paintN++; floor = 'q'; }
       else if (ch === 'Y') { const it = addItem('lost', cx, cy); it.hx = cx; it.hy = cy; it.kind = G.eggTotal % 2 ? 'trici' : 'baby'; G.eggTotal++; }
       else if (ch === '{' || ch === '}' || ch === '@') floor = ch;
+      else if (ch === '(' || ch === ')' || ch === '!') { G.rollers.push({ x, y, d: ch, ph: (x * 0.7 + y * 0.3) % 3.4 }); floor = ch; }
       else if (ch === '&') { G.racerHome = { x: cx, y: cy }; if (G.role !== 'client') addEnemy('renner', cx, cy); }
       else if (ch === 'W') G.guard = { x: cx, y: cy, hp: 0, maxHp: 0, faint: 0 };
       else if (ch === 'h') { G.hatches.push({ x, y, open: 0 }); floor = 'h'; }
@@ -124,7 +126,7 @@ const Game = (() => {
       else if (SPAWN_CH[ch]) { if (G.role !== 'client') addEnemy(SPAWN_CH[ch], cx, cy); if (ch === 'd') G.starsTotal++; }
       else if (ch === 'M') { if (G.role !== 'client') addEnemy(L.boss, cx, cy); }
       else floor = ch;
-      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>', 'S', 'a', 'b', 'w', 'L', 'Z', 'g', 'j', 'h', 'c', 'm', 'q', '{', '}', '@'].includes(floor)) floor = '.';
+      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>', 'S', 'a', 'b', 'w', 'L', 'Z', 'g', 'j', 'h', 'c', 'm', 'q', '{', '}', '@', '(', ')', '!'].includes(floor)) floor = '.';
       if (floor === '~') G.lavaTiles.push({ x, y });
       if (ch === 'B') floor = 'B';
       G.grid[y][x] = floor;
@@ -152,7 +154,7 @@ const Game = (() => {
     if (!start) return;
     let seed = (lv + 1) * 9301 + 49297; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const sx = Math.floor(start.x / TILE), sy = Math.floor(start.y / TILE);
-    const pass = (x, y) => { if (x < 0 || y < 0 || x >= G.W || y >= G.H) return false; const ch = G.grid[y][x]; return !'#R~jmSL'.includes(ch); };
+    const pass = (x, y) => { if (x < 0 || y < 0 || x >= G.W || y >= G.H) return false; const ch = G.grid[y][x]; return !'#R~jmSL()!'.includes(ch); };
     const seen = new Map([[key(sx, sy), 0]]), q = [[sx, sy]];
     while (q.length) {
       const [x, y] = q.shift(), d = seen.get(key(x, y));
@@ -209,7 +211,7 @@ const Game = (() => {
     if (ch === 'G') return !G.gatesOpen;
     if (ch === 'D') return !G.doorOpen;
     if (ch === 'K') return G.cages.has(key(tx, ty));
-    if (ch === 'S' || ch === 'L' || ch === 'j' || ch === 'm') return true;
+    if (ch === 'S' || ch === 'L' || ch === 'j' || ch === 'm' || ch === '(' || ch === ')' || ch === '!') return true;
     if (ch === 'a') return G.redUp;
     if (ch === 'b') return !G.redUp;
     if (ch === 'w') return !G.bridgeOn && !flying;
@@ -538,6 +540,8 @@ const Game = (() => {
       if (e.wave && tp) td = Math.min(td, 250); // Wellen-Roboter wissen immer, wo es hingeht
       if (e.type === 'renner') { updateRacer(e, dt); continue; }
       if (e.type === 'blitzwolke') { updateBlitz(e, dt, tp); continue; }
+      if (e.type === 'steingolem') updateStone(e, dt, tp);
+      else
       if (e.type === 'putzbot') updateCleaner(e, dt, d);
       else if (e.type === 'schrottbot' || e.type === 'krabbe') {
         if (e.t <= 0) {
@@ -679,6 +683,35 @@ const Game = (() => {
       for (const [x, y] of targets) emit({ strike: [Math.round(x), Math.round(y)] });
       e.state = 'walk'; e.t = e.rage ? 2.2 : 3;
       if (e.rage && G.enemies.filter(o => o.type === 'drohne' && !o.dead).length < 3 && Math.random() < 0.5) addEnemy('drohne', e.x + U.rand(-60, 60), e.y);
+    }
+  }
+  // Tempel: Steinköpfe rollen regelmäßig Steinkugeln durch die Gänge (Mund leuchtet vorher)
+  const ROLL_P = 3.4;
+  function rollerPhase(r) { return (G.time + r.ph) % ROLL_P; }
+  function updateRollers(dt) {
+    for (const r of G.rollers) {
+      const ph = rollerPhase(r);
+      if (ph < r.last) {
+        const dx = r.d === '(' ? 1 : r.d === ')' ? -1 : 0, dy = r.d === '!' ? 1 : 0;
+        enemyShot(r.x * TILE + 24 + dx * 30, r.y * TILE + 12 + dy * 34, dx * 210, dy * 210, 'stein'); G.shots[G.shots.length - 1].t = 9;
+        if (G.players.some(p => p.here && U.dist(p.x, p.y, r.x * TILE, r.y * TILE) < 500)) emit({ s: 'bounce' });
+      }
+      r.last = ph;
+    }
+  }
+  function updateStone(e, dt, tp) {
+    if (!e.rage && e.hp <= e.maxHp / 2) { e.rage = true; emit({ s: 'boss', shake: 0.5, fx: 'dust', x: e.x, y: e.y - 60, n: 40 }); }
+    if (!e.met) { e.met = true; e.state = 'walk'; e.t = 2.5; emit({ s: 'boss', shake: 0.5 }); }
+    if (e.state === 'walk') {
+      if (tp) { const [nx, ny] = U.norm(tp.x - e.x, tp.y - e.y); move(e, nx * (e.rage ? 70 : 48) * dt, ny * (e.rage ? 70 : 48) * dt, 30); e.fx = Math.sign(nx) || e.fx; }
+      if (e.t <= 0) { e.state = 'charge'; e.t = 0.9; emit({ s: 'click' }); }
+    } else if (e.state === 'charge' && e.t <= 0) {
+      // Stampfen: Steinkugeln rollen in alle Richtungen
+      const n = e.rage ? 8 : 4, off = e.rage ? 0 : (Math.random() < 0.5 ? 0 : Math.PI / 4);
+      for (let i = 0; i < n; i++) { const a = off + i * Math.PI * 2 / n; enemyShot(e.x + Math.cos(a) * 50, e.y - 14 + Math.sin(a) * 30, Math.cos(a) * 190, Math.sin(a) * 190, 'stein'); G.shots[G.shots.length - 1].t = 6; }
+      emit({ s: 'boss', fx: 'dust', x: e.x, y: e.y, n: 30, shake: 0.5 });
+      e.state = 'walk'; e.t = e.rage ? 2 : 2.8;
+      if (e.rage && G.enemies.filter(o => o.type === 'schrottbot' && !o.dead).length < 3 && Math.random() < 0.5) { const s2 = addEnemy('schrottbot', e.x + U.rand(-120, 120), e.y + U.rand(40, 90)); if (boxHits(s2.x, s2.y - 10, 13, 9)) s2.dead = true; }
     }
   }
   function updateStrikes(dt) {
@@ -1075,6 +1108,7 @@ const Game = (() => {
     updateHerd(dt);
     updateBabyHelp(dt);
     updateStrikes(dt);
+    updateRollers(dt);
     const ps = G.players.filter(p => p.here);
     for (const p of G.players) if (p.ride > 0 || p.rideHome) { p.ride -= dt; if (p.ride <= 0 || p.down || !p.here) dismount(p); }
     // Gegenstände einsammeln
@@ -1385,6 +1419,7 @@ const Game = (() => {
     for (const p of G.players) if (p.here && p.carry) list.push([p.y + 0.5, () => Art.carried(c, p, t)]);
     for (const e of G.enemies) if (vis(e.x, e.y)) list.push([e.y, () => Art.enemy(c, e, t)]);
     for (const p of G.players) if (p.here) list.push([p.y, () => { if (p.jz > 2) Art.shadow(c, p.x, p.y, 14); Art.hero(c, p.x, p.y - (p.jz || 0), p, t); }]);
+    for (const r of G.rollers) if (vis(r.x * TILE, r.y * TILE)) { const gl = (G.time + r.ph) % 3.4 > 2.6; list.push([r.y * TILE + 46, () => Art.stoneHead(c, r.x * TILE, r.y * TILE, r.d, gl, t)]); }
     if (G.level.theme === 'wolken') for (let y = Math.max(0, Math.floor(camY / TILE) - 1); y <= Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1); y++) for (let x = Math.max(0, Math.floor(camX / TILE) - 1); x <= Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1); x++) if (G.grid[y][x] === '@') { const h = G.padHit, sq = h && h.x === x && h.y === y ? Math.max(0, 1 - (G.time - h.t) * 4) : 0; list.push([y * TILE + 30, () => Art.jumpPad(c, x * TILE, y * TILE, t, sq)]); }
     // gerettete Dino-Babys laufen hinterher (nur Bild, jeder PC rechnet das selbst)
     G.trails = G.trails || [[], []];
@@ -1414,6 +1449,7 @@ const Game = (() => {
       else if (s.kind === 'zapfen') { c.fillStyle = '#bfe6ff'; c.beginPath(); c.moveTo(s.x - 8, s.y - 20); c.lineTo(s.x + 8, s.y - 20); c.lineTo(s.x, s.y + 14); c.closePath(); c.fill(); c.strokeStyle = '#6aa8e0'; c.lineWidth = 2; c.stroke(); }
       else if (s.kind === 'tinte') { Art.circle(c, s.x, s.y, 12, 'rgba(90,40,140,0.9)', '#201030', 2); Art.circle(c, s.x - 3, s.y - 3, 4, 'rgba(255,255,255,0.5)'); }
       else if (s.kind === 'plasma') { Art.circle(c, s.x, s.y, 11, 'rgba(110,255,140,0.85)', '#063', 2); Art.circle(c, s.x, s.y, 5, '#efe'); }
+      else if (s.kind === 'stein') Art.boulder(c, s.x, s.y + 16, t, s.vx || s.vy);
       else if (s.kind === 'efeuer') { Art.circle(c, s.x, s.y, 13, 'rgba(255,60,20,0.85)', '#600', 2); Art.circle(c, s.x, s.y, 6, '#ffd23f'); }
       else { Art.circle(c, s.x, s.y, 10, 'rgba(255,140,26,0.8)'); Art.circle(c, s.x, s.y, 5, '#ffe066'); }
     }
@@ -1545,7 +1581,7 @@ const Game = (() => {
     if (boss) {
       const w = 400; Art.rrect(c, midX - w / 2 - 4, 56, w + 8, 24, 10, 'rgba(0,0,0,0.6)');
       Art.rrect(c, midX - w / 2, 60, w * boss.hp / boss.maxHp, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
-      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän', krake: '🐙 Robo-Krake', blitzwolke: '⛈ Blitz-Wolke' }[boss.type], midX, 73);
+      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän', krake: '🐙 Robo-Krake', blitzwolke: '⛈ Blitz-Wolke', steingolem: '🗿 Stein-Golem' }[boss.type], midX, 73);
     }
     // schlafendes Baby in der Nähe: Angriffs-Knopf zeigen (aufwecken!)
     for (const it of G.items) if (it.type === 'kidz' && U.dist(me.x, me.y, it.x, it.y) < 150) { const bob = Math.abs(Math.sin(t * 5)) * 5; Art.rrect(c, it.x + ox - 46, it.y + oy - 86 - bob, 92, 34, 12, 'rgba(0,0,0,0.55)'); c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(G.role === 'local' ? '⚔' : 'Leer', it.x + ox - 16, it.y + oy - 63 - bob); Art.padB(c, it.x + ox + 26, it.y + oy - 69 - bob, 11); }

@@ -349,6 +349,33 @@ const Art = (() => {
       // Speed-Streifen
       c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 2; for (let k = 0; k < 3; k++) { const yy = y - 28 + k * 10, o = ((t * 200 + k * 37) % 30); c.beginPath(); c.moveTo(e.x - fx * (20 + o), yy); c.lineTo(e.x - fx * (34 + o), yy); c.stroke(); }
     },
+    // Boss: Stein-Golem – uralter Tempelwächter aus Steinblöcken mit leuchtenden Runen
+    steingolem(c, e, t) {
+      const r = e.rage, hurt = e.hurt > 0, step = e.state === 'walk' ? Math.sin(t * 5) : 0, stomp = e.state === 'charge' ? Math.sin(t * 30) * 3 : 0;
+      shadow(c, e.x, e.y, 56);
+      const st = hurt ? '#e8dcc0' : '#8f8063', dk = '#5a4e38', rune = r ? '#ff5a3a' : '#7dff6a';
+      const blk = (x, y, w, h) => { rrect(c, e.x + x, e.y + y + stomp, w, h, 8, st, dk, 3); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(e.x + x + 6, e.y + y + 4 + stomp, w - 12, 5); };
+      // Beine
+      blk(-40, -40 + step * 4, 30, 40); blk(10, -40 - step * 4, 30, 40);
+      // Körper
+      blk(-48, -112, 96, 76);
+      // Moos
+      for (const [mx, my, mr] of [[-40, -110, 9], [-30, -112, 7], [36, -60, 8], [-44, -50, 6]]) circle(c, e.x + mx, e.y + my + stomp, mr, '#4f8a3a');
+      // Rune auf der Brust
+      c.shadowColor = rune; c.shadowBlur = 12; c.strokeStyle = rune; c.lineWidth = 4;
+      c.beginPath(); c.arc(e.x, e.y - 76 + stomp, 14, 0, Math.PI * 2); c.moveTo(e.x, e.y - 90 + stomp); c.lineTo(e.x, e.y - 62 + stomp); c.moveTo(e.x - 14, e.y - 76 + stomp); c.lineTo(e.x + 14, e.y - 76 + stomp); c.stroke();
+      c.shadowBlur = 0;
+      // Arme
+      const sw = e.state === 'charge' ? -30 : Math.sin(t * 2.5) * 6;
+      blk(-76, -106 + sw, 28, 62); blk(48, -106 + sw, 28, 62);
+      // Kopf
+      blk(-30, -150, 60, 42);
+      c.shadowColor = rune; c.shadowBlur = 14; const ex = (e.fx || 1) * 4;
+      rrect(c, e.x - 20 + ex, e.y - 136 + stomp, 14, 8, 3, rune); rrect(c, e.x + 6 + ex, e.y - 136 + stomp, 14, 8, 3, rune);
+      c.shadowBlur = 0;
+      c.strokeStyle = dk; c.lineWidth = 4; c.beginPath(); c.moveTo(e.x - 22 + ex, e.y - 144 + stomp); c.lineTo(e.x - 6 + ex, e.y - 138 + stomp); c.moveTo(e.x + 22 + ex, e.y - 144 + stomp); c.lineTo(e.x + 6 + ex, e.y - 138 + stomp); c.stroke();
+      rrect(c, e.x - 12, e.y - 122 + stomp, 24, 5, 2, dk);
+    },
     // Boss: Blitz-Wolke – eine Gewitterwolke mit Roboter-Gesicht
     blitzwolke(c, e, t) {
       const fy = e.y - 80 + Math.sin(t * 1.8) * 8, r = e.rage, hurt = e.hurt > 0;
@@ -704,6 +731,7 @@ const Art = (() => {
     eis:  { floor: ['#e8f4ff', '#deeefc'], path: '#c9def2', wall: 'ice', rock: '#9cb8d6', water: '#1f5fa8' },
     lava: { floor: ['#5b4636', '#54402f'], path: '#7a5a3a', wall: 'volcano', rock: '#4a3a35', water: '#ff6a1a', lava: true },
     weltall: { floor: ['#3b3f5c', '#363a55'], path: '#5a5f86', wall: 'space', rock: '#6b5a8a', water: '#05060f', space: true },
+    tempel: { floor: ['#d9c38f', '#d1ba84'], path: '#c4a86e', wall: 'temple', rock: '#8a7a5a', water: '#2f7a5c' },
     wolken: { floor: ['#f7f9ff', '#eef2fd'], path: '#dde5f8', wall: 'cloud', rock: '#b8c4dc', water: '#8fd0ff', sky: true },
     meer: { floor: ['#e9d9a6', '#e3d29b'], path: '#d2bb82', wall: 'coral', rock: '#7c8fa8', water: '#0b3d72', deep: true },
   };
@@ -743,6 +771,7 @@ const Art = (() => {
           c.fillStyle = '#2d6a2a'; c.fillRect(px, py, TILE, TILE);
           circle(c, px + 24, py + 22, 24, '#2f8a34'); circle(c, px + 14 + rnd() * 6, py + 16, 12, '#3fa344'); circle(c, px + 30, py + 12 + rnd() * 6, 9, '#4fb854');
         } else if (th.wall === 'ice') { rrect(c, px, py, TILE, TILE, 6, '#7fb0dc'); rrect(c, px + 3, py + 3, TILE - 6, TILE - 10, 6, '#b8dcff'); poly(c, [[px + 8, py + 8], [px + 20, py + 8], [px + 10, py + 22]], 'rgba(255,255,255,0.7)'); }
+        else if (th.wall === 'temple') { rrect(c, px, py, TILE, TILE, 2, '#8a7550'); const o = (y % 2) * 12; c.fillStyle = '#a89068'; for (let k = 0; k < 2; k++) { c.fillRect(px + 2, py + 2 + k * 23, TILE - 4, 21); } c.strokeStyle = '#6a5838'; c.lineWidth = 2; for (let k = 0; k < 2; k++) { c.beginPath(); c.moveTo(px + 16 + o, py + 2 + k * 23); c.lineTo(px + 16 + o, py + 23 + k * 23); c.stroke(); } if (rnd() < 0.35) { for (let k = 0; k < 3; k++) circle(c, px + 6 + rnd() * 36, py + 4 + rnd() * 14, 4 + rnd() * 4, rnd() < 0.5 ? '#4f8a3a' : '#5ea044'); } if (rnd() < 0.12) { circle(c, px + 24, py + 26, 8, null, '#6a5838', 2); circle(c, px + 24, py + 26, 2.5, '#6a5838'); } }
         else if (th.wall === 'cloud') { rrect(c, px, py, TILE, TILE, 10, '#c9d4f0'); for (let i = 0; i < 4; i++) circle(c, px + 10 + rnd() * 28, py + 10 + rnd() * 24, 11 + rnd() * 6, i % 2 ? '#ffffff' : '#eef3ff'); circle(c, px + 14, py + 14, 5, 'rgba(255,255,255,0.9)'); }
         else if (th.wall === 'coral') { rrect(c, px, py, TILE, TILE, 8, '#4a6a8a'); const cols = ['#ff7a9a', '#ffb02e', '#b06bff', '#ff5a5a']; for (let i = 0; i < 3; i++) { const cx = px + 8 + rnd() * 32, cy = py + 10 + rnd() * 28; c.fillStyle = cols[Math.floor(rnd() * 4)]; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(cx + (k - 1.5) * 4, cy - k % 2 * 4, 4, 9, (k - 1.5) * 0.4, 0, Math.PI * 2); c.fill(); } } }
         else if (th.wall === 'space') { rrect(c, px, py, TILE, TILE, 4, '#2a2340'); rrect(c, px + 4, py + 4, TILE - 8, TILE - 8, 6, '#4a3f72'); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(px + 8, py + 8, TILE - 16, 6); circle(c, px + 24, py + 30, 4, rnd() < 0.5 ? '#5ff' : '#f5c'); }
@@ -1303,7 +1332,7 @@ const Art = (() => {
     },
   });
   // ---- Stimmung: Wetter-Teilchen je Welt, Wasser-Glitzern, Vignette ----
-  const AMB = { wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['leaf', 14] };
+  const AMB = { tempel: ['leaf', 14], wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['leaf', 14] };
   let amb = [], ambKind = '', vig = null;
   function ambience(c, world, dt, t, camX, camY) {
     const def = AMB[world]; if (!def) return;
@@ -1339,6 +1368,28 @@ const Art = (() => {
     c.drawImage(vig, 0, 0);
   }
   // bewegtes Glitzern auf Wasser / Blasen auf Lava (nur sichtbare Felder)
+  // rollende Steinkugel (Tempel)
+  function boulder(c, x, y, t, v) {
+    shadow(c, x, y + 14, 18);
+    const g = c.createRadialGradient(x - 6, y - 8, 3, x, y, 20); g.addColorStop(0, '#c9b896'); g.addColorStop(0.6, '#8a7a5a'); g.addColorStop(1, '#4a3f2a');
+    circle(c, x, y - 4, 18, g, '#2a2418', 2.5);
+    const a = t * (v > 0 ? 9 : -9); c.strokeStyle = 'rgba(40,30,15,0.6)'; c.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { const b = a + k * 2.1; c.beginPath(); c.moveTo(x + Math.cos(b) * 6, y - 4 + Math.sin(b) * 6); c.lineTo(x + Math.cos(b) * 15, y - 4 + Math.sin(b) * 15); c.stroke(); }
+    c.fillStyle = 'rgba(200,180,140,0.5)'; for (let k = 0; k < 3; k++) circle(c, x - Math.sign(v || 1) * (22 + k * 8), y + 10 - k * 3, 4 - k, 'rgba(200,180,140,0.5)');
+  }
+  // Steinkopf an der Wand, rollt Kugeln (Mund glüht kurz vorher)
+  function stoneHead(c, x, y, d, glow, t) {
+    rrect(c, x + 2, y + 2, TILE - 4, TILE - 4, 6, '#9a8660', '#5a4a30', 2.5);
+    const f = d === '(' ? 1 : d === ')' ? -1 : 0;
+    // Augen + Mund in Rollrichtung
+    const cx = x + 24 + f * 6, cy = y + 22 + (d === '!' ? 6 : 0);
+    rrect(c, cx - 14, cy - 12, 10, 6, 2, '#3a2f1e'); rrect(c, cx + 4, cy - 12, 10, 6, 2, '#3a2f1e');
+    if (glow) { circle(c, cx - 9, cy - 9, 2.5, '#7dff6a'); circle(c, cx + 9, cy - 9, 2.5, '#7dff6a'); }
+    const mo = glow ? 9 + Math.sin(t * 30) * 2 : 6;
+    c.fillStyle = glow ? '#3a1a0a' : '#3a2f1e'; c.beginPath(); c.ellipse(cx, cy + 6, 11, mo / 2 + 2, 0, 0, Math.PI * 2); c.fill();
+    if (glow) { c.fillStyle = 'rgba(255,140,40,0.6)'; c.beginPath(); c.ellipse(cx, cy + 6, 7, mo / 2, 0, 0, Math.PI * 2); c.fill(); }
+    if (glow) for (let k = 0; k < 3; k++) circle(c, cx + f * 20 + U.rand(-4, 4), cy + 10 + U.rand(-4, 4), 2, 'rgba(180,160,120,0.7)');
+  }
   // Sprung-Pilz: wirft die Helden über die Wolken-Lücke
   function jumpPad(c, x, y, t, sq) {
     const cx = x + 24, cy = y + 34, k = sq > 0 ? 1 - sq * 0.4 : 1 + Math.sin(t * 4 + x) * 0.04;
@@ -1373,5 +1424,5 @@ const Art = (() => {
     c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; const o = Math.sin(t * 2 + x * 0.05 + y * 0.03) * 6;
     c.beginPath(); c.moveTo(x + 6 + o, y + 30); c.quadraticCurveTo(x + 14 + o, y + 25, x + 22 + o, y + 30); c.stroke();
   }
-  return { jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

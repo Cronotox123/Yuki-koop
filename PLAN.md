@@ -95,3 +95,5 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Schönere Drohne, Kanone, Bomben-Bot, Ufo. Dorf-Musik.
 - Neue Welt 7 "Wolken-Insel" (nach dem Korallen-Riff): Sprung-Pilze '@' werfen über Himmel-Lücken '~', Ziel 'race' (Renn-Robo '&', raceSpeed),
   Regenbogen malen, Schwebe-Inseln, Boss Blitz-Wolke (Blitz-Einschläge mit gelbem Warnkreis). 35 Level, Spielstand-Umrechnung koop-lv-v=4.
+- Neue Welt 8 "Dschungel-Tempel" (nach den Wolken): Steinköpfe '(' ')' '!' rollen Kugeln (Schuss-Art 'stein'), Tempel-Rennen, dunkler Tempel,
+  Boss Stein-Golem (stampft, Kugeln in alle Richtungen). Jetzt 40 Level. Dorf: Babys wachsen (koop-dorf-wellen), antippen, 2 neue Opa-Szenen.

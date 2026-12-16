@@ -343,8 +343,8 @@ const Dorf = (() => {
       for (let i = 0; i < 5; i++) { const ph = (t * 0.5 + i / 5) % 1, fx = 100 + ((i * 263) % 760), fy = 120 - ph * 40; for (let k = 0; k < 10; k++) { const a = k * 0.628; C(c, fx + Math.cos(a) * ph * 60, fy + Math.sin(a) * ph * 60, 4 * (1 - ph) + 1, `hsl(${i * 70},90%,65%)`); } }
     }
     if (info.final && st > 4) {
-      ['megabot', 'lavarex', 'frostbot', 'krake', 'blitzwolke', 'kaiser', 'ufoboss'].forEach((type, i) => {
-        const x = 70 + i * 135, y = 530 + Math.abs(Math.sin(t * 5 + i)) * -10;
+      ['megabot', 'lavarex', 'frostbot', 'krake', 'blitzwolke', 'steingolem', 'kaiser', 'ufoboss'].forEach((type, i) => {
+        const x = 60 + i * 120, y = 530 + Math.abs(Math.sin(t * 5 + i)) * -10;
         c.save(); c.translate(x, y); c.scale(0.42, 0.42); try { Art.enemy(c, { type, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: i, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore();
         Art.heartShape(c, x, y - 80, 9, '#ff3d6e', '#fff');
       });
