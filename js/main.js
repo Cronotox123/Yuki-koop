@@ -207,6 +207,9 @@
     if (startLevel < 0 || startLevel > maxLv) { startLevel = LEVELS[maxLv].bonus ? 0 : maxLv; if (startLevel) while (startLevel > 0 && LEVELS[startLevel - 1].world === LEVELS[maxLv].world) startLevel--; }
     let rec = {}; try { rec = JSON.parse(localStorage.getItem('koop-kids') || '{}'); } catch (e) {}
     const kidTag = L => rec[L.id] ? `<span class="kidtag${rec[L.id] >= 10 ? ' full' : ''}">🦕${rec[L.id] >= 10 ? '✔' : rec[L.id]}</span>` : '';
+    const worlds = () => { const out = []; LEVELS.forEach((L, i) => { const last = out[out.length - 1]; if (last && LEVELS[last[0]].world === L.world) last.push(i); else out.push([i]); }); return out; };
+    const wIcon = L => ({ lava: '🌋', eis: '❄️', meer: '🐠', wolken: '☁️', tempel: '🗿', pirat: '🏴‍☠️', burg: '🏰', bonus: '🎁', weltall: '🚀' }[L.world] || '🌴');
+    const gIcon = L => L.boss ? '👑' : ({ race: '🏁', treasure: '💰', paint: '🎨', herd: '👣', targets: '🎯', eggs: '🥚', parts: '⚙️', rescue: '🦕', ball: '⚽', lights: '🔥', thieves: '🏃', waves: '🛡️', escape: '🤖', gems: '💎' }[L.goal] || '⭐');
     const icon = L => L.boss ? '👑' : ({ race: '🏁', treasure: '💰', paint: '🎨', herd: '👣', targets: '🎯', eggs: '🥚', parts: '⚙️', rescue: '🦕', ball: '⚽', lights: '🔥', thieves: '🏃', waves: '🛡️', escape: '🤖', gems: '💎' }[L.goal] || '') + ({ lava: '🌋', eis: '❄️', meer: '🐠', wolken: '☁️', tempel: '🗿', pirat: '🏴‍☠️', burg: '🏰', bonus: '🎁', weltall: '🚀' }[L.world] || '🌴');
     const link = location.origin + location.pathname + '?raum=' + roomCode + (params.get('peerhost') ? '&peerhost=' + params.get('peerhost') : '');
     el(`<div class="screen"><h2>Dein Raum-Code:</h2>
@@ -214,7 +217,7 @@
       <p class="hint">Sag deinem Freund diesen Code. Oder schick ihm den Link:</p>
       <div class="link" id="link">${link}</div>
       <button class="btn small" id="b-copy">📋 Link kopieren</button>
-      ${maxLv > 0 ? `<div class="row" id="lvls">${LEVELS.map((L, i) => i > maxLv ? `<button class="btn small locked" disabled>🔒 ${i + 1}</button>` : `<button class="btn small ${i === startLevel ? 'orange' : ''}" data-lv="${i}">${icon(L)} ${i + 1}${kidTag(L)}</button>`).join('')}</div>` : ''}
+      ${maxLv > 0 ? `<div id="lvls">${worlds().map(w => `<div class="wbox${w.some(i => i <= maxLv) ? '' : ' locked'}"><span class="wico">${wIcon(LEVELS[w[0]])}</span>${w.map(i => i > maxLv ? `<button class="btn small locked" disabled>🔒</button>` : `<button class="btn small ${i === startLevel ? 'orange' : ''}" data-lv="${i}">${gIcon(LEVELS[i])}<sub>${i + 1}</sub>${kidTag(LEVELS[i])}</button>`).join('')}</div>`).join('')}</div>` : ''}
       <div class="status" id="st"><span class="spin">⏳</span> Verbinde mit dem Internet...</div>
       <div class="row">
         <button class="btn small" id="b-solo">Schon mal allein losgehen</button>
