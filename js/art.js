@@ -758,6 +758,21 @@ const Art = (() => {
       if (isWall(x, y - 1)) { const g = c.createLinearGradient(0, py, 0, py + 16); g.addColorStop(0, 'rgba(0,0,0,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, TILE, 16); }
       if (isWall(x - 1, y)) { const g = c.createLinearGradient(px, 0, px + 10, 0); g.addColorStop(0, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, 10, TILE); }
     }
+    // Wolken-Welt: flauschige Ränder, wo die Wolke zum Himmel hin aufhört (und ein Schatten darunter)
+    if (th.sky) {
+      const sky = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y][x] === '~';
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (!sky(x, y)) continue; const px = x * TILE, py = y * TILE;
+        if (y > 0 && !sky(x, y - 1) && grid[y - 1][x] !== '#') { c.fillStyle = 'rgba(60,100,160,0.25)'; c.fillRect(px, py, TILE, 14); }
+      }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const ch = grid[y][x]; if (ch === '~' || ch === '#') continue; const px = x * TILE, py = y * TILE;
+        for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (sky(x + dx, y + dy)) for (let k = 0; k < 3; k++) {
+          const ex = dx ? px + (dx > 0 ? TILE : 0) : px + 8 + k * 16, ey = dy ? py + (dy > 0 ? TILE : 0) : py + 8 + k * 16;
+          circle(c, ex, ey + (dy > 0 ? 2 : 0), 9 + (k % 2) * 2, '#ffffff');
+        }
+      }
+    }
     return cv;
   }
   // Dynamische Kacheln: Busch, Tor, Schalter, Käfig, Fahne, Portal
