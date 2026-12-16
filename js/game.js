@@ -75,7 +75,7 @@ const Game = (() => {
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
     G.switches = []; G.redUp = true; G.levers = []; G.bridgeOn = false; G.iceblocks = new Map(); G.teles = []; G.cracks = new Map(); G.crackCd = {}; G.digs = new Map();
-    G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.plateHintSaid = false;
+    G.portal = null; G.stars = 0; G.starsTotal = 0; G.gatesOpen = false; G.bossDead = false; G.friendBoss = null; G.plateHintSaid = false;
     G.particles = []; G.texts = [];
     // neue Level-Ziele und Rätsel
     G.nest = null; G.delivered = 0; G.eggTotal = 0; G.ball = null; G.goalTiles = []; G.score = 0; G.torches = []; G.guard = null;
@@ -499,7 +499,7 @@ const Game = (() => {
     e.dead = true;
     if (d.boss) {
       emit({ s: 'win', fx: 'star', x: e.x, y: e.y, n: 60, shake: 0.6, banner: '🏆 Gewonnen! 🏆', alb: 'boss', ab: e.type });
-      G.bossDead = true;
+      G.bossDead = true; G.friendBoss = [e.type, Math.round(e.x), Math.round(e.y), +G.time.toFixed(1)];
       for (let i = 0; i < 12; i++) addItem('coin', e.x + U.rand(-80, 80), e.y + U.rand(-50, 50));
       G.enemies.forEach(o => { if (!o.dead) { o.dead = true; emit({ fx: 'pop', x: o.x, y: o.y, n: 10 }); } });
       G.portal = { x: Math.floor(e.homeX / TILE), y: Math.floor(e.homeY / TILE), open: true };
@@ -1487,6 +1487,10 @@ const Game = (() => {
     if (G.simon) list.push([G.simon.y * TILE + 46, () => Art.simonCrystal(c, G.simon.x * TILE, G.simon.y * TILE, G.simon.cur, G.simon.ok, t)]);
     if (G.ball) list.push([G.ball.y + 14, () => Art.ball(c, G.ball, t)]);
     if (G.guard) list.push([G.guard.y, () => Art.mama(c, G.guard, t)]);
+    // besiegter Boss wird lieb: schrumpft, hüpft fröhlich und verteilt Herzchen
+    if (G.friendBoss) { const [bt, bx, by, bt0] = G.friendBoss, k = U.clamp((G.time - bt0) / 1.2, 0, 1), sc = 1 - k * 0.5, hop = k >= 1 ? Math.abs(Math.sin(G.time * 4)) * 14 : 0;
+      list.push([by, () => { c.save(); c.translate(bx, by - hop); if (k < 1) c.rotate(Math.sin(k * 25) * 0.15 * (1 - k)); c.scale(sc, sc); try { Art.enemy(c, { type: bt, x: 0, y: 0, z: 0, fx: Math.sin(G.time * 0.8) > 0 ? 1 : -1, dirx: 1, diry: 0, id: 3, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40, met: true }, t); } catch (e) {} c.restore();
+        if (k >= 1) for (let i = 0; i < 3; i++) { const ph = (G.time * 0.7 + i / 3) % 1; c.globalAlpha = 1 - ph; Art.heartShape(c, bx + Math.sin(ph * 6 + i) * 30, by - 110 - ph * 60, 10, '#ff3d6e', '#fff'); } c.globalAlpha = 1; }]); }
     if (G.nest && G.goal === 'fossil') list.push([G.nest.y * TILE + 60, () => Art.museum(c, G.nest.x * TILE, G.nest.y * TILE, G.delivered, G.eggTotal, G.goalDone, t)]);
     for (const [k, hp] of G.digs || []) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 30, () => Art.dig(c, x * TILE, y * TILE, hp, t)]); }
     if (G.nest && G.goal === 'treasure') list.push([G.nest.y * TILE + 60, () => Art.ship(c, G.nest.x * TILE, G.nest.y * TILE, G.delivered, G.eggTotal, G.goalDone, t)]);
@@ -1761,7 +1765,7 @@ const Game = (() => {
       d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2), G.doorOpen ? 1 : 0, G.holds.map(h => h.on ? 1 : 0), G.babies || 0, G.redUp ? 1 : 0, G.bridgeOn ? 1 : 0, [...G.iceblocks.values()].map(b => [b.x, b.y])],
       x: [G.delivered, G.ball ? [r1(G.ball.x), r1(G.ball.y), G.ball.gone > 0 ? 1 : 0] : 0, G.score, G.torches.map(q => q.lit ? 1 : 0), G.guard ? [G.guard.hp, G.guard.maxHp, G.guard.hp <= 0 ? 1 : 0] : 0,
           G.wave ? [G.wave.done, G.wave.total, G.wave.pause > 0 ? 1 : 0] : 0, G.simon ? [G.simon.seq, G.simon.prog, +G.simon.showT.toFixed(2), G.simon.ok ? 1 : 0, +G.simon.failT.toFixed(2)] : 0, G.goalDone ? 1 : 0, G.levelGems, G.hatches.map(h => h.open > G.time ? 1 : 0),
-          G.paintN ? [...G.paint.values()].join('') : 0, G.herd.map(h => [r1(h.x), r1(h.y), h.kind === 'trici' ? 1 : 0, h.mv ? 1 : 0]), G.kids, [...(G.kidBush || [])], [...(G.digs || new Map()).entries()]],
+          G.paintN ? [...G.paint.values()].join('') : 0, G.herd.map(h => [r1(h.x), r1(h.y), h.kind === 'trici' ? 1 : 0, h.mv ? 1 : 0]), G.kids, [...(G.kidBush || [])], [...(G.digs || new Map()).entries()], G.friendBoss || 0],
       ev,
     };
   }
@@ -1803,7 +1807,7 @@ const Game = (() => {
       if (x[7] && !G.goalDone) { G.goalDone = true; G.goalDoneT = 0; }
       if (x[10] && G.paintN) { let i = 0; for (const k of G.paint.keys()) G.paint.set(k, +x[10][i++] || 0); }
       G.herd = (x[11] || []).map((a, i) => { const o = G.herd[i] || {}; return Object.assign(o, { tx: a[0], ty: a[1], x: o.x == null ? a[0] : o.x, y: o.y == null ? a[1] : o.y, kind: a[2] ? 'trici' : 'baby', mv: !!a[3] }); });
-      if (x[12]) G.kids = x[12]; if (x[13]) G.kidBush = new Set(x[13]); if (x[14]) G.digs = new Map(x[14]);
+      if (x[12]) G.kids = x[12]; if (x[13]) G.kidBush = new Set(x[13]); if (x[14]) G.digs = new Map(x[14]); G.friendBoss = x[15] || null;
       G.levelGems = x[8] || 0; (x[9] || []).forEach((v, i) => { if (G.hatches[i]) G.hatches[i].open = v ? G.time + 0.2 : 0; });
     }
     for (const ev of s.ev) handleEvent(ev);
