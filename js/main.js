@@ -202,13 +202,14 @@
         else if (s === 'server') st().innerHTML = '⚠ Keine Verbindung zum Internet-Dienst. Versuche es gleich nochmal.';
         else if (s === 'connected') st().innerHTML = '✔ Verbunden!';
       },
-      open: () => { Net.send({ t: 'welcome', hero: myHero }); },
+      open: () => { Net.send({ t: 'welcome', hero: myHero, v: GAME_VERSION }); },
       msg: hostMsg,
       close: () => { const G = Game.G; if (G && mode === 'play') { G.players[1].here = false; G.banner = { title: 'Verbindung weg', sub: 'Warte auf deinen Freund...', t: 3.2 }; } },
     });
   }
   function hostMsg(m) {
     if (m.t === 'hello') {
+      if (!checkVersion(m.v, 'host')) return;
       lastAtk = m.a | 0; lastSp = m.s | 0;
       hero2 = Object.prototype.hasOwnProperty.call(HEROES, m.hero) ? m.hero : 'robo';
       if (mode !== 'play') startGame('host');
@@ -268,9 +269,11 @@
         else if (s === 'relay') st().innerHTML = '<span class="spin">⏳</span> Verbinde über einen Umweg...';
         else if (s === 'connected') st().innerHTML = '✔ Verbunden!';
       },
-      open: () => Net.send({ t: 'hello', hero: myHero, hat: myHat, a: atkSeq, s: spSeq }),
+      open: () => Net.send({ t: 'hello', hero: myHero, hat: myHat, a: atkSeq, s: spSeq, v: GAME_VERSION }),
       msg: m => {
+        if (m.t === 'reload') { reloadFresh(); return; }
         if (m.t === 'welcome') {
+          if (!checkVersion(m.v, 'client')) return;
           if (mode !== 'play') {
             Game.create('client', [m.hero, myHero], 1);
             Game.G.gems = -1; Game.G.players[1].hat = myHat;
@@ -280,6 +283,31 @@
         } else if (m.t === 's' && mode === 'play') { Game.G.hostPaused = !!m.pz; Game.applySnapshot(m); }
       },
     });
+  }
+  // Beide PCs müssen dieselbe Spiel-Version haben (sonst sind die Level verschieden)
+  function reloadFresh() {
+    try { const q = new URLSearchParams(location.search); q.set('neu', Date.now()); location.replace(location.pathname + '?' + q.toString()); } catch (e) { location.reload(); }
+  }
+  function checkVersion(v, me) {
+    v = v | 0; if (v === GAME_VERSION) return true;
+    if (v > GAME_VERSION) {
+      // ich bin die alte Version: einmal frisch laden
+      let tried = false; try { tried = sessionStorage.getItem('koop-neu') === String(v); sessionStorage.setItem('koop-neu', String(v)); } catch (e) {}
+      if (!tried) { reloadFresh(); return false; }
+      versionWarn('Dieser PC hat noch die alte Spiel-Version. Bitte hier Strg+F5 drücken.');
+      return false;
+    }
+    // der Freund hat die alte Version
+    if (me === 'host') Net.send({ t: 'reload' });
+    versionWarn(me === 'host' ? 'Dein Freund hat noch die alte Spiel-Version. Bitte bei ihm Strg+F5 drücken, dann neu beitreten.' : 'Der Gastgeber hat noch die alte Spiel-Version. Bitte dort Strg+F5 drücken.');
+    return false;
+  }
+  function versionWarn(txt) {
+    const old = document.getElementById('verwarn'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'verwarn'; d.className = 'screen see-through';
+    d.innerHTML = `<h2>🔄 ⚠</h2><p class="hint" style="font-size:22px">${txt}</p><div class="row"><button class="btn green" id="vw-r">🔄 Hier neu laden</button><button class="btn small" id="vw-x">✖</button></div>`;
+    ui.appendChild(d);
+    d.querySelector('#vw-r').onclick = reloadFresh; d.querySelector('#vw-x').onclick = () => d.remove();
   }
   function netStatusInGame(s) {
     const G = Game.G; if (!G) return;
