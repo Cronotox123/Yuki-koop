@@ -1039,11 +1039,14 @@ const Art = (() => {
     for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x + 6 + i * 9, y + 6); c.lineTo(x + 6 + i * 9 + (3 - hp) * (i % 2 ? 2 : -2), y + TILE - 4); c.stroke(); }
   }
   // gerettetes Dino-Baby, das hinter den Helden herhüpft
+  // welches Baby an Platz i läuft: grün, blau (Trici), rosa, und jedes 10. ist golden
+  function babyKind(i) { return i % 10 === 9 ? 'gold' : i % 3 === 1 ? 'trici' : i % 5 === 2 ? 'pink' : 'baby'; }
   function pet(c, x, y, animal, t, moving) {
     const hop = moving ? Math.abs(Math.sin(t * 12)) * 6 : Math.abs(Math.sin(t * 3)) * 2;
     shadow(c, x, y, 9);
-    const sk = animal === 'trici' ? 'trici' : 'dino';
-    if (Spr.has(sk)) { Spr.draw(c, sk, moving ? 5 + Math.floor(t * 16) % 8 : Math.floor(t * 6) % 5, x, y - hop, 34, 1); if (animal === 'trici') poly(c, [[x + 2, y - 30 - hop], [x + 6, y - 40 - hop], [x + 9, y - 30 - hop]], '#fff', '#555', 1); return; }
+    let sk = animal === 'trici' ? 'trici' : animal === 'pink' ? 'babypink' : animal === 'gold' ? 'babygold' : 'dino';
+    if (!Spr.has(sk) && Spr.has('dino')) sk = 'dino';
+    if (Spr.has(sk)) { Spr.draw(c, sk, moving ? 5 + Math.floor(t * 16) % 8 : Math.floor(t * 6) % 5, x, y - hop, 34, 1); if (animal === 'gold' && Math.floor(t * 4) % 3 === 0) star(c, x + 10, y - 32 - hop, 5, 2, '#fff', '#ffd23f'); if (animal === 'trici') poly(c, [[x + 2, y - 30 - hop], [x + 6, y - 40 - hop], [x + 9, y - 30 - hop]], '#fff', '#555', 1); return; }
     const col = animal === 'trici' ? '#6fa8ff' : '#7ad36b';
     circle(c, x - 4, y - 3, 3, col); circle(c, x + 4, y - 3, 3, col);
     circle(c, x, y - 12 - hop, 10, col);
@@ -1694,5 +1697,5 @@ const Art = (() => {
     c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; const o = Math.sin(t * 2 + x * 0.05 + y * 0.03) * 6;
     c.beginPath(); c.moveTo(x + 6 + o, y + 30); c.quadraticCurveTo(x + 14 + o, y + 25, x + 22 + o, y + 30); c.stroke();
   }
-  return { bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

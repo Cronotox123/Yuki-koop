@@ -11,7 +11,7 @@ const Dorf = (() => {
   ];
   const C = (c, x, y, r, f, s, lw) => Art.circle(c, x, y, r, f, s, lw);
   const P = (c, pts, f, s, lw) => Art.poly(c, pts, f, s, lw);
-  function kind(i) { return i % 3 === 1 ? 'trici' : 'baby'; }
+  function kind(i) { return Art.babyKind(i); }
   // Die Babys wachsen: wer schon länger im Dorf wohnt, ist ein bisschen größer
   let waves = null;
   function loadWaves() { try { waves = JSON.parse(localStorage.getItem('koop-dorf-wellen') || '[]'); } catch (e) { waves = []; } }
