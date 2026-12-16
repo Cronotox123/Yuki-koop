@@ -257,6 +257,8 @@ const Game = (() => {
       const [before, add, visit, fin] = ev.dorf;
       G.dorf = { st: 0, before, add, visit, final: !!fin, landed: 0, heroes: G.players.filter(p => p.here).map(p => ({ hero: p.hero, hat: p.hat })) };
       if (G.role === 'client') try { if (dorfCount() < before + add) localStorage.setItem('koop-dorf', String(before + add)); } catch (e) {}
+      // Dankeschön vom Dorf-Opa: 3 Kristalle pro Baby (für neue Hüte)
+      if (add > 0) Bank.add(add * 3);
       Sound.music('dorf'); G.banner = null;
     }
   }

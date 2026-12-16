@@ -290,6 +290,22 @@ const Dorf = (() => {
       mood = gs > 6.2 && gs < 9 ? 'bonk' : 'cheer';
     } else mood = 'cheer';
     if (gag === 2 && gs > 6 && gs < 7.2) { const q = (gs - 6) / 1.2; C(c, 840 - q * 212, 330 - q * 104 - Math.sin(q * Math.PI) * 80, 12, '#5ab8ff', '#1a6ab8', 2); }
+    // Schatzkiste vom Opa: Kristalle als Dankeschön
+    if (info.add > 0) {
+      const t1 = arrEnd(info) + 0.3, q = st - t1, kx = ox + 70, ky = oy + 6;
+      if (q > -3) {
+        Art.shadow(c, kx, ky, 22);
+        Art.rrect(c, kx - 20, ky - 24, 40, 24, 4, '#b07a40', '#5a3a1a', 2.5);
+        const lid = q > 0 ? Math.min(1, q * 3) : 0;
+        c.save(); c.translate(kx - 20, ky - 24); c.rotate(-lid * 1.2); Art.rrect(c, 0, -10, 40, 12, 5, '#c98a4a', '#5a3a1a', 2.5); Art.rrect(c, 16, -6, 8, 8, 2, '#ffd23f', '#8a6420', 1.5); c.restore();
+        Art.rrect(c, kx - 20, ky - 16, 40, 4, 1, '#ffd23f');
+        if (q > 0 && q < 3.5) {
+          for (let k = 0; k < 14; k++) { const a = -Math.PI / 2 + (k - 7) * 0.16, v = 120 + (k % 4) * 30, tt = (q * 1.4 + k * 0.07) % 1.2; const x = kx + Math.cos(a) * v * tt, y = ky - 26 + Math.sin(a) * v * tt + 200 * tt * tt; c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x + 5, y); c.lineTo(x, y + 7); c.lineTo(x - 5, y); c.fill(); }
+          c.font = 'bold 32px sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#000'; const ty = ky - 110 - Math.min(1, q) * 20;
+          c.strokeText('💎 +' + info.add * 3, kx, ty); c.fillStyle = '#4de3ff'; c.fillText('💎 +' + info.add * 3, kx, ty);
+        }
+      }
+    }
     opa(c, ox, oy, t, mood);
     if (gag === 4 || (mood === 'cheer' && st > 9)) {
       for (let i = 0; i < 5; i++) { const ph = (t * 0.5 + i / 5) % 1, fx = 100 + ((i * 263) % 760), fy = 120 - ph * 40; for (let k = 0; k < 10; k++) { const a = k * 0.628; C(c, fx + Math.cos(a) * ph * 60, fy + Math.sin(a) * ph * 60, 4 * (1 - ph) + 1, `hsl(${i * 70},90%,65%)`); } }
