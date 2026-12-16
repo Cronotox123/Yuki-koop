@@ -54,6 +54,8 @@ const Game = (() => {
     G = { role, myIdx, lv: -1, time: 0, nextId: 1, players: [newPlayer(0, heroes[0]), newPlayer(1, heroes[1])],
           gems: 0, team: 0, events: [], outEvents: [], particles: [], texts: [], banner: null, shake: 0,
           bothDownT: 0, teamSaid: false, plateHintT: 0, plateHintSaid: false, partnerHere: role !== 'host', won: false };
+    // Baby-Dinos, die gerade hinterherlaufen, bleiben auch nach dem Neuladen
+    try { if (role !== 'client') G.babies = +(localStorage.getItem('koop-folger') || 0) || 0; } catch (e) {}
     return G;
   }
 
@@ -70,6 +72,7 @@ const Game = (() => {
     G.nest = null; G.delivered = 0; G.eggTotal = 0; G.ball = null; G.goalTiles = []; G.score = 0; G.torches = []; G.guard = null;
     G.hatches = []; G.wave = null; G.simonTiles = []; G.simon = null; G.goalDone = false; G.goalDoneT = 0; G.levelGems = 0; G.cageTotal = 0; G.lavaTiles = [];
     G.paint = new Map(); G.herd = []; G.paintN = 0;
+    G.dorf = null; G.kids = [0, 0]; G.kidBush = new Set();
     G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8;
     try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
     // Zielhelfer für den Laser: in Leicht immer an, in Normal an (abschaltbar mit 🎯)
@@ -134,9 +137,50 @@ const Game = (() => {
     if (L.waves) G.wave = { i: 0, done: 0, total: L.waves.length, queue: [], spawnT: 0, pause: 5, hatch: 0 };
     if (G.goal === 'escape' && G.portal) G.portal.open = true;
     G.players.forEach((p, i) => { const s = spawns[i] || spawns[0]; p.x = p.tx = s.x; p.y = p.ty = s.y; p.down = false; p.hp = MAX_HP; p.inv = 1; p.downT = 0; p.tp++; p.vx = p.vy = 0; });
+    if (G.role !== 'client') { placeKids(lv, spawns[0]); try { localStorage.setItem('koop-folger', String(G.babies || 0)); } catch (e) {} }
     G.bg = Art.prerender(L, G.grid, G.W, G.H);
     Sound.music(L.music);
     showBanner(L.name, L.boss ? L.intro : '');
+  }
+  // Auf jeder Karte verstecken sich mindestens 10 Baby-Dinos (in Ecken, Sackgassen und Büschen)
+  const KIDS = 10;
+  function placeKids(lv, start) {
+    if (!start) return;
+    let seed = (lv + 1) * 9301 + 49297; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const sx = Math.floor(start.x / TILE), sy = Math.floor(start.y / TILE);
+    const pass = (x, y) => { if (x < 0 || y < 0 || x >= G.W || y >= G.H) return false; const ch = G.grid[y][x]; return !'#R~jmSL'.includes(ch); };
+    const seen = new Map([[key(sx, sy), 0]]), q = [[sx, sy]];
+    while (q.length) {
+      const [x, y] = q.shift(), d = seen.get(key(x, y));
+      const nb = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]];
+      const ti = G.teles.findIndex(t => t.x === x && t.y === y); if (ti >= 0 && G.teles[ti ^ 1]) nb.push([G.teles[ti ^ 1].x, G.teles[ti ^ 1].y]);
+      for (const [nx, ny] of nb) if (pass(nx, ny) && !seen.has(key(nx, ny))) { seen.set(key(nx, ny), d + 1); q.push([nx, ny]); }
+    }
+    const busy = new Set();
+    for (const it of G.items) busy.add(key(Math.floor(it.x / TILE), Math.floor((it.y - 10) / TILE)));
+    for (const o of [...G.plates, ...G.holds, ...G.flags, ...G.vents, ...G.teles, ...G.torches, ...G.simonTiles, ...G.hatches, ...G.goalTiles]) busy.add(key(o.x, o.y));
+    if (G.portal) busy.add(key(G.portal.x, G.portal.y)); if (G.nest) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) busy.add(key(G.nest.x + dx, G.nest.y + dy));
+    for (const e of G.enemies) busy.add(key(Math.floor(e.x / TILE), Math.floor((e.y - 10) / TILE)));
+    const wall = (x, y) => x < 0 || y < 0 || x >= G.W || y >= G.H || '#RB'.includes(G.grid[y][x]);
+    const cand = [], bushes = [];
+    for (const [k, d] of seen) {
+      const x = k % 1000, y = Math.floor(k / 1000), ch = G.grid[y][x];
+      if (d < 5 || busy.has(k)) continue;
+      if (ch === 'B') { bushes.push([x, y, rnd()]); continue; }
+      if (ch !== '.' && ch !== ',') continue;
+      if (G.rocks.has(k) || G.iceblocks.has(k)) continue;
+      let w = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && wall(x + dx, y + dy)) w++;
+      cand.push([x, y, w + rnd() * 3 + Math.min(4, d / 12)]);
+    }
+    cand.sort((a, b) => b[2] - a[2]);
+    const got = [];
+    const far = (x, y, m) => got.every(g => Math.max(Math.abs(g[0] - x), Math.abs(g[1] - y)) >= m);
+    // ein paar verstecken sich in Büschen (Busch kaputt hauen!)
+    bushes.sort((a, b) => a[2] - b[2]);
+    for (const [x, y] of bushes) { if (got.length >= 3) break; if (far(x, y, 4)) { got.push([x, y]); G.kidBush.add(key(x, y)); } }
+    for (const m of [5, 4, 3, 2, 1]) for (const [x, y] of cand) { if (got.length >= KIDS) break; if (far(x, y, m)) got.push([x, y]); }
+    G.kids = [0, got.length];
+    for (const [x, y] of got) if (!G.kidBush.has(key(x, y))) addItem('kid', x * TILE + 24, y * TILE + 40);
   }
   function addItem(type, x, y) { const it = { id: G.nextId++, type, x, y }; G.items.push(it); return it; }
   function addEnemy(type, x, y) {
@@ -207,7 +251,13 @@ const Game = (() => {
     if (ev.banner && mine) showBanner(ev.banner, ev.sub);
     if (ev.shake) G.shake = Math.max(G.shake, ev.shake);
     if (ev.kb != null && G.role === 'client' && ev.kb === G.myIdx) { const p = G.players[G.myIdx]; p.vx = ev.vx; p.vy = ev.vy; p.inv = 1.2; }
-    if (ev.win) { G.won = true; }
+    if (ev.win) { G.won = true; G.dorf = null; }
+    if (ev.dorf) {
+      const [before, add, visit, fin] = ev.dorf;
+      G.dorf = { st: 0, before, add, visit, final: !!fin, landed: 0, heroes: G.players.filter(p => p.here).map(p => ({ hero: p.hero, hat: p.hat })) };
+      if (G.role === 'client') try { if (dorfCount() < before + add) localStorage.setItem('koop-dorf', String(before + add)); } catch (e) {}
+      Sound.music('wald'); G.banner = null;
+    }
   }
   function burst(x, y, kind, n) {
     const cols = { pop: ['#c59bff', '#9b5de5', '#fff'], hit: ['#fff', '#ffe066'], leaf: ['#2e9b3c', '#47c057', '#8fd694'], star: ['#ffe066', '#fff', '#ffd23f'],
@@ -234,7 +284,7 @@ const Game = (() => {
   function controlPlayer(p, inp, dt) {
     // eigene Bewegung (läuft auf dem PC, dem der Held gehört)
     p.cd -= dt; p.inv -= dt; if (p.atkT > 0) p.atkT = Math.max(0, p.atkT - dt * 5);
-    if (p.down) { p.moving = false; p.vx = p.vy = 0; return; }
+    if (p.down || G.dorf) { p.moving = false; p.vx = p.vy = 0; return; }
     const h = HEROES[p.hero];
     const sp = h.speed * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1) * (p.ride > 0 ? (p.rideKind === 'fly' ? 1.3 : 1.45) : 1);
     p.moving = !!(inp.x || inp.y);
@@ -267,6 +317,7 @@ const Game = (() => {
   }
 
   function attack(p) {
+    if (G.dorf) { if (G.dorf.st > Math.min(4, Dorf.arrEnd(G.dorf))) G.dorf.skip = true; return; }
     if (p.down) return;
     const h = HEROES[p.hero];
     p.atkT = 1;
@@ -332,6 +383,7 @@ const Game = (() => {
       G.bushes.delete(k);
       const cx = tx * TILE + 24, cy = ty * TILE + 40;
       emit({ s: 'bush', fx: 'leaf', x: cx, y: cy, n: 14 });
+      if (G.kidBush && G.kidBush.has(k)) { G.kidBush.delete(k); addItem('kid', cx, cy); emit({ s: 'pop', fx: 'heart', x: cx, y: cy, n: 10 }); return true; }
       const r = Math.random();
       if (r < 0.35) addItem('coin', cx, cy); else if (r < 0.45) addItem('heart', cx, cy);
       return true;
@@ -906,6 +958,7 @@ const Game = (() => {
 
   function updateWorld(dt) {
     G.time += dt;
+    if (G.dorf) { G.dorf.st += dt; if (G.dorf.st > Dorf.arrEnd(G.dorf) + 9 || G.dorf.skip) endDorf(); return; }
     for (const c of G.cages.values()) if (c.hitCd) c.hitCd = Math.max(0, c.hitCd - dt);
     updateWaves(dt);
     updateEnemies(dt);
@@ -921,6 +974,11 @@ const Game = (() => {
       for (const p of ps) {
         if (p.down || it.dead || U.dist(p.x, p.y, it.x, it.y) > 34) continue;
         if (it.type === 'coin') { G.gems++; G.levelGems++; Bank.add(1); it.dead = true; emit({ s: 'coin', fx: 'gem', x: it.x, y: it.y, n: 6 }); }
+        else if (it.type === 'kid') {
+          it.dead = true; G.babies = (G.babies || 0) + 1; G.kids[0]++;
+          const all = G.kids[0] >= G.kids[1];
+          emit({ s: all ? 'star' : 'free', fx: 'heart', x: it.x, y: it.y, n: all ? 30 : 14, txt: '🦕 ' + G.kids[0] + '/' + G.kids[1], col: '#7ad36b', banner: all ? '🦕 ' + G.kids[0] + ' / ' + G.kids[1] + ' 🎉' : null });
+        }
         else if (it.type === 'lost') { if (!(it.wait > G.time)) { it.dead = true; G.herd.push({ x: it.x, y: it.y, hx: it.hx, hy: it.hy, kind: it.kind, owner: p.idx }); emit({ s: 'free', fx: 'heart', x: it.x, y: it.y, n: 10 }); } }
         else if (it.type === 'egg' || it.type === 'part') { if (!p.carry && !(it.wait > G.time)) { p.carry = it.type; p.carryHome = { x: it.hx || it.x, y: it.hy || it.y }; it.dead = true; emit({ s: 'egg', fx: 'star', x: it.x, y: it.y, n: 10 }); } }
         else if (it.type === 'ride' || it.type === 'fly') { if (!(p.ride > 0) && !((p.rideCd || 0) > G.time)) { p.rideKind = it.type; p.ride = it.type === 'fly' ? 20 : 25; p.rideHome = { x: it.x, y: it.y }; it.dead = true; emit({ s: 'team', fx: 'team', x: it.x, y: it.y, n: 16 }); } }
@@ -1096,8 +1154,26 @@ const Game = (() => {
       }
     } else emit({ s: 'click', bub: 'team', bp: o.idx, bt: 1.5 });
   }
+  function dorfCount() { try { return +(localStorage.getItem('koop-dorf') || 0) || 0; } catch (e) { return 0; } }
   function nextLevel() {
-    if (G.won) return;
+    if (G.won || G.dorf) return;
+    const n = G.lv + 1;
+    // nach jedem Boss: alle Baby-Dinos ins Dino-Dorf bringen
+    if (LEVELS[G.lv].boss && G.role !== 'client') {
+      let visit = 0; try { visit = +(localStorage.getItem('koop-dorf-besuch') || 0) || 0; localStorage.setItem('koop-dorf-besuch', String(visit + 1)); } catch (e) {}
+      const before = dorfCount(), add = G.babies || 0, fin = !!(LEVELS[G.lv].final || n >= LEVELS.length);
+      try { localStorage.setItem('koop-dorf', String(before + add)); localStorage.setItem('koop-folger', '0'); } catch (e) {}
+      G.babies = 0;
+      emit({ dorf: [before, add, visit, fin ? 1 : 0], s: 'portal' });
+      return;
+    }
+    finishLevel();
+  }
+  function endDorf() {
+    if (!G.dorf || G.role === 'client') return;
+    G.dorf = null; finishLevel();
+  }
+  function finishLevel() {
     const n = G.lv + 1;
     if (n >= LEVELS.length || LEVELS[G.lv].final || LEVELS[G.lv].bonus) {
       // nach dem Endboss werden Bonus-Park und Weltraum-Welt freigeschaltet
@@ -1114,6 +1190,12 @@ const Game = (() => {
   // ---------- Darstellung ----------
   let camX = 0, camY = 0;
   function render(c, dt) {
+    if (G.dorf) {
+      const d = G.dorf, l = Dorf.landed(d.st, d);
+      if (l > d.landed) { d.landed = l; Sound.play(l >= d.add ? 'star' : 'hop'); }
+      Dorf.draw(c, d.st, d);
+      return;
+    }
     const me = G.players[G.myIdx] || G.players[0];
     let fx, fy;
     if (G.role === 'local') { const a = G.players[0], b = G.players[1]; fx = (a.x + b.x) / 2; fy = (a.y + b.y) / 2; }
@@ -1196,17 +1278,21 @@ const Game = (() => {
     for (const p of G.players) if (p.here) list.push([p.y, () => Art.hero(c, p.x, p.y, p, t)]);
     // gerettete Dino-Babys laufen hinterher (nur Bild, jeder PC rechnet das selbst)
     G.trails = G.trails || [[], []];
-    const nPets = G.babies || 0, trailMax = 12 + Math.ceil(nPets / 2) * 5;
+    // viele Babys: in Dreier-Reihen hinter dem Helden (je Held die Hälfte)
+    const nPets = Math.min(G.babies || 0, 120), trailMax = 14 + Math.ceil(nPets / 6) * 5;
     G.players.forEach((p, i) => {
       const tr = G.trails[i], last = tr[0];
       if (!last || U.dist(last[0], last[1], p.x, p.y) > 300) tr.length = 0;
       if (!tr.length || U.dist(tr[0][0], tr[0][1], p.x, p.y) > 6) { tr.unshift([p.x, p.y]); if (tr.length > trailMax) tr.length = trailMax; }
       if (!p.here || p.down) return;
       for (let k = i; k < nPets; k += 2) {
-        const idx = Math.min(tr.length - 1, 6 + Math.floor(k / 2) * 5), q = tr[idx];
+        const m = Math.floor(k / 2), row = Math.floor(m / 3), col = m % 3;
+        const idx = Math.min(tr.length - 1, 6 + row * 5), q = tr[idx];
         if (!q || idx < 4) continue;
+        const q2 = tr[Math.max(0, idx - 3)], dx = q2[0] - q[0], dy = q2[1] - q[1], dl = Math.hypot(dx, dy) || 1;
+        const side = (col === 0 ? 0 : col === 1 ? -1 : 1) * 17, x = q[0] - dy / dl * side, y = q[1] + dx / dl * side * 0.6;
         const moving = p.moving;
-        list.push([q[1], () => Art.pet(c, q[0], q[1], k % 2 ? 'trici' : 'baby', t + k, moving)]);
+        list.push([y, () => Art.pet(c, x, y, k % 3 === 1 ? 'trici' : 'baby', t + k * 0.37, moving)]);
       }
     });
     list.sort((a, b) => a[0] - b[0]);
@@ -1316,6 +1402,8 @@ const Game = (() => {
     } else if (G.goal === 'escape') { panel(midX - 30, 8, 60, 40); Art.goalIcon(c, 'escape', midX, 28, 1, true, t); }
     // Auftrags-Karte am Anfang (nur Bilder)
     if (G.cardT > 0) { G.cardT -= dt; Art.mission(c, G.goal, midX - 40, 300, Math.min(1, G.cardT * 1.5, (4.8 - G.cardT) * 3), t, { need, hero: me.hero }); }
+    // versteckte Baby-Dinos auf dieser Karte
+    if (G.kids && G.kids[1]) { const all = G.kids[0] >= G.kids[1]; panel(8, 92, 118, 36); Art.pet(c, 30, 124, 'baby', t, false); c.fillStyle = all ? '#ffe066' : '#fff'; c.font = 'bold 20px sans-serif'; c.textAlign = 'left'; c.fillText(G.kids[0] + '/' + G.kids[1], 50, 118); if (G.babies) { panel(130, 92, 76, 36); Art.heartShape(c, 148, 110, 8, '#ff3d6e', '#fff'); c.fillStyle = '#fff'; c.fillText(G.babies, 162, 118); } }
     panel(8, 54, 100, 32);
     c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(26, 60); c.lineTo(36, 70); c.lineTo(26, 80); c.lineTo(16, 70); c.fill();
     c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'left'; c.fillText(G.gems, 44, 78);
@@ -1394,7 +1482,7 @@ const Game = (() => {
       d: [G.gatesOpen ? 1 : 0, G.plates.map(p => p.on ? 1 : 0), G.flags.map(f => f.on ? 1 : 0), G.portal ? [G.portal.x, G.portal.y, G.portal.open ? 1 : 0] : 0, G.stars, G.starsTotal, G.gems, +G.team.toFixed(2), G.doorOpen ? 1 : 0, G.holds.map(h => h.on ? 1 : 0), G.babies || 0, G.redUp ? 1 : 0, G.bridgeOn ? 1 : 0, [...G.iceblocks.values()].map(b => [b.x, b.y])],
       x: [G.delivered, G.ball ? [r1(G.ball.x), r1(G.ball.y), G.ball.gone > 0 ? 1 : 0] : 0, G.score, G.torches.map(q => q.lit ? 1 : 0), G.guard ? [G.guard.hp, G.guard.maxHp, G.guard.hp <= 0 ? 1 : 0] : 0,
           G.wave ? [G.wave.done, G.wave.total, G.wave.pause > 0 ? 1 : 0] : 0, G.simon ? [G.simon.seq, G.simon.prog, +G.simon.showT.toFixed(2), G.simon.ok ? 1 : 0, +G.simon.failT.toFixed(2)] : 0, G.goalDone ? 1 : 0, G.levelGems, G.hatches.map(h => h.open > G.time ? 1 : 0),
-          G.paintN ? [...G.paint.values()].join('') : 0, G.herd.map(h => [r1(h.x), r1(h.y), h.kind === 'trici' ? 1 : 0, h.mv ? 1 : 0])],
+          G.paintN ? [...G.paint.values()].join('') : 0, G.herd.map(h => [r1(h.x), r1(h.y), h.kind === 'trici' ? 1 : 0, h.mv ? 1 : 0]), G.kids],
       ev,
     };
   }
@@ -1436,6 +1524,7 @@ const Game = (() => {
       if (x[7] && !G.goalDone) { G.goalDone = true; G.goalDoneT = 0; }
       if (x[10] && G.paintN) { let i = 0; for (const k of G.paint.keys()) G.paint.set(k, +x[10][i++] || 0); }
       G.herd = (x[11] || []).map((a, i) => { const o = G.herd[i] || {}; return Object.assign(o, { tx: a[0], ty: a[1], x: o.x == null ? a[0] : o.x, y: o.y == null ? a[1] : o.y, kind: a[2] ? 'trici' : 'baby', mv: !!a[3] }); });
+      if (x[12]) G.kids = x[12];
       G.levelGems = x[8] || 0; (x[9] || []).forEach((v, i) => { if (G.hatches[i]) G.hatches[i].open = v ? G.time + 0.2 : 0; });
     }
     for (const ev of s.ev) handleEvent(ev);
@@ -1451,6 +1540,7 @@ const Game = (() => {
     if (Math.hypot(o.tx - o.x, o.ty - o.y) > 200) { o.x = o.tx; o.y = o.ty; }
     if (G.role === 'client' || G.role === 'host') { o.x = U.lerp(o.x, o.tx, k); o.y = U.lerp(o.y, o.ty, k); if (o.atkT > 0) o.atkT = Math.max(0, o.atkT - dt * 5); }
     G.time += dt;
+    if (G.dorf) G.dorf.st += dt;
     if (G.goalDone) G.goalDoneT += dt;
   }
   function isFree(x, y) { return !boxHits(x, y - 10, 13, 9); }

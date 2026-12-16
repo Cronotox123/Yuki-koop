@@ -29,20 +29,21 @@
         <button class="btn orange" id="b-join">🤝 Mitspielen</button>
       </div>
       <div class="row"><button class="btn small" id="b-local">👥 Zu zweit an einem PC</button>
-      <button class="btn small" id="b-story">📖</button><button class="btn small" id="b-album">📒</button><button class="btn small" id="b-reset" title="Von vorn anfangen">🔄</button></div>
+      <button class="btn small" id="b-story">📖</button><button class="btn small" id="b-album">📒</button><button class="btn small" id="b-dorf">🏡</button><button class="btn small" id="b-reset" title="Von vorn anfangen">🔄</button></div>
     </div>`);
     // Zurücksetzen: zweimal tippen (zweiter Tipp innerhalb von 4 s bestätigt)
     let resetArm = 0;
     on('#b-reset', () => {
       const b = ui.querySelector('#b-reset'); Sound.init();
       if (Date.now() - resetArm > 4000) { resetArm = Date.now(); b.textContent = '🔄 ✔ ?'; b.classList.add('orange'); Sound.play('click'); setTimeout(() => { if (document.body.contains(b) && Date.now() - resetArm >= 3900) { b.textContent = '🔄'; b.classList.remove('orange'); } }, 4000); return; }
-      try { for (const k of ['koop-max', 'koop-schatz', 'koop-hut', 'koop-album', 'koop-story']) localStorage.removeItem(k); } catch (e) {}
+      try { for (const k of ['koop-max', 'koop-schatz', 'koop-hut', 'koop-album', 'koop-story', 'koop-dorf', 'koop-dorf-besuch', 'koop-folger']) localStorage.removeItem(k); } catch (e) {}
       myHat = 'none'; hat2 = 'none'; Sound.play('portal'); titleScreen();
     });
     on('#b-host', () => withStory(() => heroSelect('host')));
     on('#b-join', () => withStory(() => heroSelect('client')));
     on('#b-story', () => story(() => titleScreen()));
     on('#b-album', () => albumScreen());
+    on('#b-dorf', () => dorfScreen());
     on('#b-local', () => heroSelect('local'));
     Sound.music(null);
   }
@@ -85,6 +86,15 @@
     c.globalAlpha = 1;
     // Fortschritts-Punkte
     for (let i = 0; i < 3; i++) Art.circle(c, W / 2 - 30 + i * 30, H - 24, 8, Math.floor(t / 4) === i ? '#ffe066' : 'rgba(255,255,255,0.5)', '#333', 2);
+  }
+  // Das Dino-Dorf zum Anschauen (aus dem Menü)
+  let dorfT0 = 0, dorfInfo = null;
+  function dorfScreen() {
+    let n = 0, v = 0; try { n = +(localStorage.getItem('koop-dorf') || 0) || 0; v = +(localStorage.getItem('koop-dorf-besuch') || 0) || 0; } catch (e) {}
+    mode = 'dorf'; dorfT0 = performance.now(); dorfInfo = { before: n, add: 0, visit: v + 1, final: false, heroes: [] };
+    el(`<div class="topbtns" style="top:auto;bottom:3%;left:3%;right:auto"><button class="btn small" id="b-back">⬅</button></div>`);
+    on('#b-back', () => titleScreen());
+    Sound.music('wald');
   }
   // Sammel-Album: was auf diesem PC schon geschafft wurde (nur Bilder und Zahlen)
   function albumScreen() {
@@ -382,6 +392,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.setTransform(sc, 0, 0, sc, (cv.width - VIEW_W * sc) / 2, (cv.height - VIEW_H * sc) / 2);
     if (mode === 'menu' && draw) drawMenuBg(now / 1000);
+    if (mode === 'dorf' && draw) { Dorf.draw(ctx, 4.6 + (now - dorfT0) / 1000, dorfInfo); }
     if (mode === 'story' && draw) { const st = (now - storyT0) / 1000; drawStory(Math.max(0, st)); if (st > 12.5 || (st > 1 && Input.anyPressed())) storyDone && storyDone(); }
     if (mode === 'play' && Game.G && Game.G.lv >= 0) {
       const G = Game.G;
@@ -525,7 +536,8 @@
     c.textAlign = 'center'; c.font = 'bold 64px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000';
     c.strokeText('IHR SEID HELDEN!', VIEW_W / 2, 200); c.fillStyle = '#ffe066'; c.fillText('IHR SEID HELDEN!', VIEW_W / 2, 200);
     c.font = 'bold 30px sans-serif'; c.lineWidth = 5; const line = (txt, y) => { c.strokeText(txt, VIEW_W / 2, y); c.fillStyle = '#fff'; c.fillText(txt, VIEW_W / 2, y); };
-    line('💎 ' + Math.max(0, G.gems) + '      🦕 ' + (G.babies || 0), 255);
+    let dorfN = 0; try { dorfN = +(localStorage.getItem('koop-dorf') || 0) || 0; } catch (e) {}
+    line('💎 ' + Math.max(0, G.gems) + '      🏡 🦕 ' + (dorfN + (G.babies || 0)), 255);
     // Alle Helden tanzen, die Dino-Babys hüpfen mit
     HERO_KEYS.forEach((h, i) => { const x = 220 + i * 170, jump = Math.abs(Math.sin(t * 5 + i)) * 22; Art.hero(c, x, 430 - jump, { hero: h, hat: (G.players.find(p => p.hero === h) || {}).hat, fx: i % 2 ? -1 : 1, moving: true, atkT: (t * 2 + i * 0.3) % 1, inv: 0 }, t + i); });
     // Abspann: die besiegten Bosse sind jetzt lieb und laufen mit Herzchen vorbei
@@ -541,7 +553,7 @@
         Art.heartShape(c, x, y - 70 + Math.sin(t * 5 + i) * 5, 10, '#ff3d6e', '#fff');
       });
     }
-    for (let i = 0; i < Math.min(45, G.babies || 0); i++) { const row = Math.floor(i / 15), x = 130 + (i % 15) * 50 + row * 25, y = 500 - row * 22 - Math.abs(Math.sin(t * 6 + i * 0.7)) * 16; Art.circle(c, x, y - 8, 10, i % 2 ? '#6fa8ff' : '#7ad36b'); Art.circle(c, x - 3, y - 10, 1.8, '#111'); Art.circle(c, x + 3, y - 10, 1.8, '#111'); }
+    for (let i = 0; i < Math.min(45, dorfN + (G.babies || 0)); i++) { const row = Math.floor(i / 15), x = 130 + (i % 15) * 50 + row * 25, y = 500 - row * 22 - Math.abs(Math.sin(t * 6 + i * 0.7)) * 16; Art.circle(c, x, y - 8, 10, i % 2 ? '#6fa8ff' : '#7ad36b'); Art.circle(c, x - 3, y - 10, 1.8, '#111'); Art.circle(c, x + 3, y - 10, 1.8, '#111'); }
   }
 
   requestAnimationFrame(frame);

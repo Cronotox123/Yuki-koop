@@ -541,6 +541,13 @@ const Art = (() => {
       c.save(); c.shadowColor = '#fff'; c.shadowBlur = 14;
       if (it.type === 'egg') egg(c, it.x, it.y - 18 + b * 0.5, 1.3, t); else gear(c, it.x, it.y - 18 + b * 0.5, 1.3, t);
       c.restore();
+    } else if (it.type === 'kid') {
+      // verstecktes Baby: duckt sich, guckt hervor und winkt (mit Glitzern, damit man es findet)
+      const peek = Math.max(0, Math.sin(t * 1.6 + it.id)), kind = it.id % 3 === 1 ? 'trici' : 'baby';
+      c.save(); c.beginPath(); c.rect(it.x - 30, it.y - 60, 60, 60); c.clip();
+      pet(c, it.x, it.y + 12 - peek * 12, kind, t + it.id, false); c.restore();
+      if (Math.floor(t * 2 + it.id) % 4 === 0) { circle(c, it.x + 18, it.y - 44, 11, '#fff', '#333', 1.5); c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e05050'; c.fillText('?', it.x + 18, it.y - 39); }
+      const a = t * 3 + it.id; star(c, it.x + Math.cos(a) * 20, it.y - 18 + Math.sin(a) * 10, 5, 2, '#ffe066', '#fff');
     } else if (it.type === 'heart') {
       shadow(c, it.x, it.y, 9); heartShape(c, it.x, it.y - 18 + b, 11, '#ff3d6e');
     } else if (it.type === 'star') {
@@ -1189,5 +1196,5 @@ const Art = (() => {
     c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; const o = Math.sin(t * 2 + x * 0.05 + y * 0.03) * 6;
     c.beginPath(); c.moveTo(x + 6 + o, y + 30); c.quadraticCurveTo(x + 14 + o, y + 25, x + 22 + o, y + 30); c.stroke();
   }
-  return { paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

@@ -81,3 +81,10 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Was Yuki gefällt ausbauen: mehr Reit-Tiere (Flug-Dino), neue Welt (Unterwasser), mehr Hüte
 - Zeitrennen
 - Evtl. Touch-Steuerung für Tablet; Gamepad im Titelmenü (dort noch keine Tasten-Navigation)
+
+## Update 16.12. abends: Dino-Dorf (Version 5)
+- Auf jeder Karte 10 versteckte Baby-Dinos (Ecken, Sackgassen, bis zu 3 in Büschen), automatisch platziert (js/game.js placeKids), Zähler oben links.
+- Gefundene Babys laufen in Dreier-Reihen hinterher und bleiben bis zum nächsten Boss (auch nach Neuladen, koop-folger).
+- Nach jedem Boss: Dino-Dorf-Szene (js/dorf.js). Helden kommen durchs Blumentor, die Babys hüpfen einzeln im Glitzerbogen ins Dorf.
+  Ab 1/10/22/35/50/70/95 Dinos: Schaukel, Rutsche, Wasserrutsche, Fußball, Trampolin, Karussell, Riesenrad. Dorf-Opa mit wechselndem Spaß (baut, purzelt, wird nass, Ball an den Kopf, Party).
+- Dorf auch im Menü (🏡). Speicher: koop-dorf, koop-dorf-besuch.
