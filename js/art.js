@@ -272,8 +272,15 @@ const Art = (() => {
     c.globalAlpha = 0.8; c.translate(0, 18); c.scale(0.55, 0.55);
     drawBody(c, Object.assign({}, p, { down: false, moving: false, atkT: 0, inv: 0, fx: 1 }), t, 0);
     c.restore(); c.globalAlpha = 1;
+    // Countdown: weißer Ring läuft ab, Zahl darüber
+    const left = Math.max(0, (typeof DOWN_T !== 'undefined' ? DOWN_T : 10) - (p.downT || 0));
+    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, r + 8, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + (left / 10) * Math.PI * 2); c.stroke();
     if (p.rv > 0) { c.strokeStyle = '#7f7'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + p.rv * Math.PI * 2); c.stroke(); }
-    heartShape(c, x, y - r - 18 + Math.sin(t * 6) * 3, 12, Math.floor(t * 4) % 2 ? '#ff3d6e' : '#fff', '#333');
+    const hy = y - r - 22 + Math.sin(t * 6) * 3;
+    heartShape(c, x - 16, hy, 11, Math.floor(t * 4) % 2 ? '#ff3d6e' : '#fff', '#333');
+    c.font = 'bold 24px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = '#222'; c.fillStyle = '#fff';
+    const n = String(Math.ceil(left)); c.strokeText(n, x + 14, hy); c.fillText(n, x + 14, hy); c.textBaseline = 'alphabetic';
   }
 
   // ---- Gegner: die bösen Roboter ----

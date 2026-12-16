@@ -16,6 +16,7 @@ const ENEMY_DEF = {
 };
 const SPAWN_CH = { e: 'schrottbot', f: 'drohne', r: 'panzerbot', z: 'kanone', y: 'bombenbot', k: 'schildbot', u: 'ufo' };
 const MAX_HP = 5;
+const DOWN_T = 10; // Sekunden in der Blase, bis man von allein zurückkommt
 
 // Sammel-Album (pro PC): befreite Dino-Babys und besiegte Bosse
 const Album = {
@@ -100,7 +101,7 @@ const Game = (() => {
       if (G.grid[y][x] === '.' && o !== '.' && (L.map[y][x - 1] === 'i' || L.map[y][x + 1] === 'i')) G.grid[y][x] = 'i';
     }
     G.spawns = spawns; G.checkpoint = spawns.slice();
-    G.players.forEach((p, i) => { const s = spawns[i] || spawns[0]; p.x = p.tx = s.x; p.y = p.ty = s.y; p.down = false; p.hp = MAX_HP; p.inv = 1; p.tp++; p.vx = p.vy = 0; });
+    G.players.forEach((p, i) => { const s = spawns[i] || spawns[0]; p.x = p.tx = s.x; p.y = p.ty = s.y; p.down = false; p.hp = MAX_HP; p.inv = 1; p.downT = 0; p.tp++; p.vx = p.vy = 0; });
     G.bg = Art.prerender(L, G.grid, G.W, G.H);
     Sound.music(L.music);
     showBanner(L.name, L.intro);
@@ -359,7 +360,7 @@ const Game = (() => {
     p.vx = nx * 380; p.vy = ny * 380;
     emit({ s: 'hurt', fx: 'heart', x: p.x, y: p.y, n: 6, kb: p.idx, vx: p.vx, vy: p.vy, shake: 0.15 });
     if (p.hp <= 0) {
-      p.down = true; p.rv = 0;
+      p.down = true; p.rv = 0; p.downT = 0;
       const other = G.players[1 - p.idx];
       emit({ s: 'down', to: p.idx });
       if (other.here && !other.down) emit({ bub: 'help', bp: other.idx, bt: 4 });
@@ -669,21 +670,23 @@ const Game = (() => {
       emit({ s: 'heart', fx: 'star', x: f.x * TILE + 24, y: f.y * TILE + 30, n: 12, txt: '✔', col: '#7f7' });
       for (const q of ps) if (!q.down) q.hp = MAX_HP;
     }
-    // Retten
+    // Retten: Partner lässt die Blase platzen, sonst nach DOWN_T Sekunden von allein zurück
     for (const p of ps) {
       if (!p.down) continue;
+      p.downT = (p.downT || 0) + dt;
       const o = G.players[1 - p.idx];
       if (o.here && !o.down && U.dist(o.x, o.y, p.x, p.y) < 64) {
         p.rv += dt / 1.3;
-        if (p.rv >= 1) { p.down = false; p.hp = 3; p.inv = 2; p.rv = 0; emit({ s: 'revive', fx: 'star', x: p.x, y: p.y, n: 25, txt: '♥', col: '#7f7' }); }
+        if (p.rv >= 1) { p.down = false; p.hp = 3; p.inv = 2; p.rv = 0; p.downT = 0; emit({ s: 'revive', fx: 'star', x: p.x, y: p.y, n: 25, txt: '♥', col: '#7f7' }); }
       } else p.rv = Math.max(0, p.rv - dt * 0.5);
+      if (p.down && p.downT >= DOWN_T && !ps.every(q => q.down)) { p.down = false; p.hp = 3; p.inv = 2; p.rv = 0; p.downT = 0; emit({ s: 'revive', fx: 'star', x: p.x, y: p.y, n: 18 }); }
     }
-    // Alle umgefallen -> zurück zur Fahne
+    // Alle umgefallen -> nach Ablauf der Blase zurück zur Fahne
     if (ps.length && ps.every(p => p.down)) {
       G.bothDownT += dt;
-      if (G.bothDownT > 2.2) {
+      if (G.bothDownT > 2.2 && ps.some(p => p.downT >= DOWN_T)) {
         G.bothDownT = 0;
-        G.players.forEach((p, i) => { const s = G.checkpoint[i] || G.checkpoint[0]; p.x = p.tx = s.x; p.y = p.ty = s.y; p.hp = MAX_HP; p.down = false; p.rv = 0; p.inv = 2; p.tp++; p.vx = p.vy = 0; });
+        G.players.forEach((p, i) => { const s = G.checkpoint[i] || G.checkpoint[0]; p.x = p.tx = s.x; p.y = p.ty = s.y; p.hp = MAX_HP; p.down = false; p.rv = 0; p.downT = 0; p.inv = 2; p.tp++; p.vx = p.vy = 0; });
         emit({ s: 'revive', banner: '↺ 🚩' });
       }
     } else G.bothDownT = 0;
@@ -946,7 +949,7 @@ const Game = (() => {
     const ev = G.outEvents; G.outEvents = [];
     return {
       t: 's', lv: G.lv, tm: +G.time.toFixed(2),
-      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat, +Math.max(0, p.ride || 0).toFixed(1), p.rideKind === 'fly' ? 1 : 0]),
+      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat, +Math.max(0, p.ride || 0).toFixed(1), p.rideKind === 'fly' ? 1 : 0, p.down ? +(p.downT || 0).toFixed(1) : 0]),
       e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp, +(e.dirx || 0).toFixed(2), +(e.diry || 0).toFixed(2)]),
       s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
       i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
@@ -961,7 +964,7 @@ const Game = (() => {
     s.p.forEach((a, i) => {
       const p = G.players[i];
       const mine = i === G.myIdx;
-      p.hero = a[12]; p.here = !!a[13]; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8]; p.ride = a[15] || 0; p.rideKind = a[16] ? 'fly' : 'ride';
+      p.hero = a[12]; p.here = !!a[13]; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8]; p.ride = a[15] || 0; p.rideKind = a[16] ? 'fly' : 'ride'; p.downT = a[17] || 0;
       if (!mine) { p.tx = a[0]; p.ty = a[1]; p.fx = a[2]; p.ax = a[3]; p.ay = a[4]; p.moving = !!a[5]; p.inv = a[9]; if (a[10] > p.atkT) p.atkT = a[10]; }
       if (mine && p.down) { p.x = a[0]; p.y = a[1]; }
       if (p.tp !== a[11]) { p.tp = a[11]; p.x = p.tx = a[0]; p.y = p.ty = a[1]; p.vx = p.vy = 0; }
