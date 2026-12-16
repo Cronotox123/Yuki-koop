@@ -842,16 +842,118 @@ LEVELS.push(
     ],
   },
 );
-LEVELS.sort((a, b) => LEVEL_ORDER2.indexOf(a.id) - LEVEL_ORDER2.indexOf(b.id));
+// Welt 7: Wolken-Insel (Sprung-Pilze @ werfen über die Lücken ~)
+const WOLKEN_LEVELS = [
+  {
+    id: 'wolke1', world: 'wolken', theme: 'wolken', name: 'Wolken-Hüpfer', music: 'wolken',
+    map: [
+      '##################################',
+      '#.......~~~~~~.........~~~~~~....#',
+      '#..1....~~~~~~....*....~~~~~~..f.#',
+      '#..2...@~~~~~~@.......@~~~~~~@...#',
+      '#.......~~~~~~....e....~~~~~~....#',
+      '#...H...~~~~~~.........~~~~~~..o.#',
+      '#~~~@~~~~~~~~~~~~~@~~~~~~~~~~~@~~#',
+      '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+      '#~~~@~~~~~~~~~~~~~@~~~~~~~~~~~@~~#',
+      '#.......~~~~~~.........~~~~~~....#',
+      '#..*....~~~~~~...o.o...~~~~~~..*.#',
+      '#......@~~~~~~@.......@~~~~~~@...#',
+      '#...e...~~~~~~....X....~~~~~~.f..#',
+      '##################################',
+    ],
+  },
+  {
+    id: 'wolke2', world: 'wolken', theme: 'wolken', name: 'Wolken-Rennen', music: 'wolken', goal: 'race', raceSpeed: 105,
+    map: [
+      '####################################',
+      '#.......~~~~~~~~~~~~~~~~~~~~~~~~~..#',
+      '#.1.2...~~~~~~~~~~~~~~~~~~~~~~~~~..#',
+      '#..&....~~~~~~~~~~~~~~~~~~~~~~~~~X.#',
+      '#.......~~~~~~~~~~~~~~~~~~~~~~~~~..#',
+      '#~~~@~~~~~~~~~~~~~~~~~~~~~~~~~~~~@~#',
+      '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+      '#~~~@~~~~~~~~~~~~~~~~~~~~~~~~~~~~@~#',
+      '#.......@~~~@......@~~~@.......o...#',
+      '#..o....~~~~~..o...~~~~~.......@...#',
+      '#.......~~~~~......~~~~~.......~...#',
+      '#..>>>>>~~~~~>>>>>>~~~~~>>>>>>.@...#',
+      '#..........U.......................#',
+      '####################################',
+    ],
+  },
+  {
+    id: 'wolke3', world: 'wolken', theme: 'wolken', name: 'Schwebe-Inseln', music: 'wolken', goal: 'rescue',
+    map: [
+      '##################################',
+      '#.....~~~~~~.....~~~~~~.....~~~~~#',
+      '#..K..@~~~~@..e..@~~~~@..K..~~~~~#',
+      '#.....~~~~~~.....~~~~~~.....~~~~~#',
+      '#~~@~~~~~~~~~~@~~~~~~~~~~~@~~~~~~#',
+      '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+      '#~~@~~~~~~~~~~@~~~~~~~~~~~@~~~~~~#',
+      '#.....~~~~~~........H.......~~~~~#',
+      '#..1..~~~~~~.....F..........@~~~@#',
+      '#..2..@~~~~@...f.......e....~~~~.#',
+      '#.....~~~~~~................~~~~K#',
+      '#~~@~~~~~~~~~~~~~~~~~~~~~~~~~~@~~#',
+      '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
+      '#~~@~~~~~~~~~~~~~~~~~~~~~~~~~~@~~#',
+      '#..K..o.o.o.......X.....u.....H..#',
+      '##################################',
+    ],
+  },
+  {
+    id: 'wolke4', world: 'wolken', theme: 'wolken', name: 'Regenbogen malen', music: 'wolken', goal: 'paint',
+    map: [
+      '##################################',
+      '#qqqqqq~~~~qqqqqqqqqqqq~~~~qqqqqq#',
+      '#qqqqqq@~~@qqqqqqqqqqqq@~~@qqqqqq#',
+      '#qqqqqq~~~~qqqqq..qqqqq~~~~qqqqqq#',
+      '#~~@~~~~~~~~~~~~..~~~~~~~~~~~~@~~#',
+      '#~~~~~~~~~~~~~~~..~~~~~~~~~~~~~~~#',
+      '#~~@~~~~~~~~~~~~..~~~~~~~~~~~~@~~#',
+      '#......~~~~.....12.....~~~~......#',
+      '#..e...@~~@............@~~@...p..#',
+      '#......~~~~......X.....~~~~......#',
+      '##################################',
+    ],
+  },
+  {
+    id: 'wolke5', world: 'wolken', theme: 'wolken', name: 'Die Blitz-Wolke', music: 'boss', boss: 'blitzwolke',
+    intro: '⛈ ⚔',
+    map: [
+      '##############################',
+      '#~~~~.....................~~~#',
+      '#~~....H..............H....~~#',
+      '#............................#',
+      '#.......~~~~......~~~~.......#',
+      '#.......~~~~..M...~~~~.......#',
+      '#.......~~~~......~~~~.......#',
+      '#............................#',
+      '#..o......................o..#',
+      '#...........1..2.............#',
+      '#~~........................~~#',
+      '#~~~......................~~~#',
+      '##############################',
+    ],
+  },
+];
+LEVELS.push(...WOLKEN_LEVELS);
+const LEVEL_ORDER3 = ['wald1', 'wald1b', 'herde', 'fussball', 'wald2', 'lava1', 'hoehle', 'vulkanflucht', 'lava1b', 'lava2',
+  'eis1', 'iglu', 'schneemalen', 'eis1b', 'eis2', 'riff1', 'tiefsee', 'riff3', 'riff2',
+  'wolke1', 'wolke2', 'wolke3', 'wolke4', 'wolke5',
+  'flucht', 'burg1', 'schiessstand', 'burg1b', 'burg2', 'bonus', 'all1', 'mondfussball', 'all1b', 'ufodiebe', 'all2'];
+LEVELS.sort((a, b) => LEVEL_ORDER3.indexOf(a.id) - LEVEL_ORDER3.indexOf(b.id));
 
 // Alter Spielstand (Level-Nummer) wird auf die aktuelle Reihenfolge umgerechnet
 (function () {
   const OLD1 = ['wald1', 'wald1b', 'wald2', 'lava1', 'lava1b', 'lava2', 'eis1', 'eis1b', 'eis2', 'burg1', 'burg1b', 'burg2', 'bonus', 'all1', 'all1b', 'all2'];
   try {
     if (typeof localStorage === 'undefined') return;
-    const v = localStorage.getItem('koop-lv-v'); if (v === '3') return;
-    const src = v === '2' ? LEVEL_ORDER : OLD1, m = localStorage.getItem('koop-max');
+    const v = localStorage.getItem('koop-lv-v'); if (v === '4') return;
+    const src = v === '3' ? LEVEL_ORDER2 : v === '2' ? LEVEL_ORDER : OLD1, m = localStorage.getItem('koop-max');
     if (m != null) { const i = LEVELS.findIndex(L => L.id === src[+m]); if (i >= 0) localStorage.setItem('koop-max', String(i)); }
-    localStorage.setItem('koop-lv-v', '3');
+    localStorage.setItem('koop-lv-v', '4');
   } catch (e) {}
 })();

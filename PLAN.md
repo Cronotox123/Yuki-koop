@@ -88,3 +88,10 @@ Story: Die bösen Roboter des Robo-Kaisers haben Dino-Babys eingesperrt und die 
 - Nach jedem Boss: Dino-Dorf-Szene (js/dorf.js). Helden kommen durchs Blumentor, die Babys hüpfen einzeln im Glitzerbogen ins Dorf.
   Ab 1/10/22/35/50/70/95 Dinos: Schaukel, Rutsche, Wasserrutsche, Fußball, Trampolin, Karussell, Riesenrad. Dorf-Opa mit wechselndem Spaß (baut, purzelt, wird nass, Ball an den Kopf, Party).
 - Dorf auch im Menü (🏡). Speicher: koop-dorf, koop-dorf-besuch.
+
+## Update 16.12. nachts (Version 6, noch nicht live)
+- Versteckte Babys: Herz-Hinweise nach dem Auftrag (oder nach 2 Min), schlafende Babys (mit Hieb wecken), Rekord pro Level in der Level-Auswahl (koop-kids).
+- Babys helfen im Kampf (springen nahe Roboter an), Dorf-Opa schenkt 3 Kristalle pro Baby, 4 neue Hüte, Album mit Dorf.
+- Schönere Drohne, Kanone, Bomben-Bot, Ufo. Dorf-Musik.
+- Neue Welt 7 "Wolken-Insel" (nach dem Korallen-Riff): Sprung-Pilze '@' werfen über Himmel-Lücken '~', Ziel 'race' (Renn-Robo '&', raceSpeed),
+  Regenbogen malen, Schwebe-Inseln, Boss Blitz-Wolke (Blitz-Einschläge mit gelbem Warnkreis). 35 Level, Spielstand-Umrechnung koop-lv-v=4.
