@@ -623,6 +623,13 @@ const Art = (() => {
       for (const [lx, d] of [[-34, 1], [-14, -1], [14, 1], [34, -1]]) rrect(c, lx - 8, -30, 16, 30 + leg * d * 0.5, 5, '#5f6b7a', '#2a2f38', 2);
       rrect(c, -50, -92, 100, 66, 26, e.rage ? '#8a5a7a' : '#7d8ea3', '#111', 4); gloss(c, -20, -80, 18, 6);
       for (let i = 0; i < 4; i++) rrect(c, -40 + i * 22, -84, 14, 8, 3, '#a8b8cc');
+      // Eis-Zacken auf dem Rücken und Nieten-Fell
+      for (let i = 0; i < 6; i++) { const ix = -42 + i * 16, h = 14 + (i % 2) * 8; c.fillStyle = 'rgba(200,236,255,0.95)'; c.beginPath(); c.moveTo(ix - 6, -90); c.lineTo(ix, -90 - h); c.lineTo(ix + 6, -90); c.closePath(); c.fill(); c.strokeStyle = '#6aa8e0'; c.lineWidth = 1.5; c.stroke(); }
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) circle(c, -36 + i * 16, -56 + j * 14, 2.2, '#4a5868');
+      c.strokeStyle = 'rgba(90,70,60,0.55)'; c.lineWidth = 3; for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(-46 + i * 14, -30); c.lineTo(-44 + i * 14, -22 + (i % 2) * 4); c.stroke(); }
+      // Ohr-Platte
+      c.fillStyle = '#6d7d92'; c.beginPath(); c.ellipse(26, -78, 16, 24, -0.2, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 3; c.stroke();
+      circle(c, 26, -78, 5, '#4de3ff', '#111', 1.5);
       // Kopf + Rüssel
       c.save(); c.translate(44, -78);
       circle(c, 0, 0, 28, '#8fa0b6', '#111', 4); gloss(c, -8, -12, 8, 4);
@@ -632,6 +639,7 @@ const Art = (() => {
       c.restore();
       if (e.state === 'aim') { c.fillStyle = '#ff0'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText('!', 0, -110); }
       c.restore();
+      if (ch) for (let i = 0; i < 6; i++) { const ph = (t * 3 + i / 6) % 1; circle(c, e.x - fx * (50 + ph * 60), e.y - 10 - ph * 20 + Math.sin(i) * 10, 4 + ph * 6, `rgba(220,240,255,${0.8 - ph * 0.8})`); }
       if (st) for (let i = 0; i < 4; i++) { const a = t * 4 + i * 1.57; star(c, e.x + fx * 44 + Math.cos(a) * 30, e.y - 118 + Math.sin(a) * 8, 9, 4, '#ffe066', '#a67c00'); }
     },
     // Boss 2: Robo-Rex (Roboter-Dino aus Metall)
