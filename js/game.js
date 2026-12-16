@@ -1425,7 +1425,7 @@ const Game = (() => {
     // Sortierte Objekte (nach y)
     const list = [];
     for (const [k, hp] of G.cracks) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.crack(c, x * TILE, y * TILE, hp, t)]); }
-    for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.bush(c, x * TILE, y * TILE)]); }
+    for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.bush(c, x * TILE, y * TILE, LEVELS[G.lv].world)]); }
     for (const d of G.doors) list.push([d.y * TILE + (G.doorOpen ? 0 : 46), () => Art.door(c, d.x * TILE, d.y * TILE, G.doorOpen, t)]);
     for (const g of G.gates) list.push([g.y * TILE + (G.gatesOpen ? 0 : 46), () => Art.gate(c, g.x * TILE, g.y * TILE, G.gatesOpen, t)]);
     for (const cg of G.cages.values()) list.push([cg.y * TILE + 46, () => Art.cage(c, cg.x * TILE, cg.y * TILE, cg.hp, t, cg.animal)]);

@@ -916,7 +916,31 @@ const Art = (() => {
     c.stroke();
     const tw = (Math.sin(t * 3 + x) + 1) / 2; if (tw > 0.6) star(c, x + 36, y + 12, 4 * tw, 1.6 * tw, '#ffe066');
   }
-  function bush(c, x, y) {
+  function bush(c, x, y, world) {
+    const cx = x + 24, by = y + 44;
+    if (world === 'pirat') { // Fass
+      shadow(c, cx, by, 16); rrect(c, cx - 15, by - 38, 30, 38, 8, '#9a6834', '#4a2a10', 2);
+      c.fillStyle = '#5a3412'; c.fillRect(cx - 15, by - 30, 30, 4); c.fillRect(cx - 15, by - 10, 30, 4);
+      c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 1.5; for (const dx of [-7, 0, 7]) { c.beginPath(); c.moveTo(cx + dx, by - 37); c.lineTo(cx + dx, by - 1); c.stroke(); }
+      c.fillStyle = '#c99a5a'; c.beginPath(); c.ellipse(cx, by - 38, 14, 4, 0, 0, Math.PI * 2); c.fill(); return;
+    }
+    if (world === 'tempel') { // Tonkrug
+      shadow(c, cx, by, 15); c.fillStyle = '#c0703a'; c.beginPath(); c.moveTo(cx - 8, by - 40); c.lineTo(cx + 8, by - 40); c.quadraticCurveTo(cx + 22, by - 26, cx + 12, by); c.lineTo(cx - 12, by); c.quadraticCurveTo(cx - 22, by - 26, cx - 8, by - 40); c.fill(); c.strokeStyle = '#6a3410'; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = '#f0d090'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx - 14, by - 22); c.lineTo(cx + 14, by - 22); c.stroke(); rrect(c, cx - 10, by - 44, 20, 6, 2, '#a85a2a', '#6a3410', 1.5); return;
+    }
+    if (world === 'wolken') { // Wolken-Bausch
+      for (const [dx, dy, r] of [[-12, -14, 13], [10, -14, 13], [0, -24, 15], [-2, -8, 14]]) circle(c, cx + dx, by + dy, r, '#fff', '#c9d4f0', 2);
+      for (const [dx, dy, r] of [[-12, -14, 11], [10, -14, 11], [0, -24, 13], [-2, -8, 12]]) circle(c, cx + dx, by + dy, r, '#fff'); return;
+    }
+    if (world === 'eis') { // Schneehaufen
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(cx, by - 12, 22, 16, 0, Math.PI, 0); c.lineTo(cx + 22, by); c.lineTo(cx - 22, by); c.fill(); c.strokeStyle = '#a8c8e8'; c.lineWidth = 2; c.stroke(); circle(c, cx - 6, by - 20, 4, 'rgba(200,225,255,0.9)'); return;
+    }
+    if (world === 'meer') { // Seetang
+      for (let i = 0; i < 5; i++) { c.strokeStyle = i % 2 ? '#2e9b6c' : '#3fb07d'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 12 + i * 6, by); c.quadraticCurveTo(cx - 20 + i * 8, by - 20, cx - 10 + i * 5, by - 40); c.stroke(); } c.lineCap = 'butt'; return;
+    }
+    if (world === 'weltall') { // Weltraum-Kiste
+      shadow(c, cx, by, 16); rrect(c, cx - 17, by - 32, 34, 32, 4, '#7a86a8', '#2a3048', 2); c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx - 14, by - 29); c.lineTo(cx + 14, by - 3); c.moveTo(cx + 14, by - 29); c.lineTo(cx - 14, by - 3); c.stroke(); return;
+    }
     // Urzeit-Farn
     for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; c.save(); c.translate(x + 24, y + 42); c.rotate(a + Math.PI / 2);
       c.fillStyle = i % 2 ? '#2e9b3c' : '#3fb04d'; c.beginPath(); c.ellipse(0, -18, 7, 20, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#1d6e26'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -34); c.stroke(); c.restore(); }
