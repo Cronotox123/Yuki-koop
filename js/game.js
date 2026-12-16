@@ -710,9 +710,24 @@ const Game = (() => {
     if (e.state === 'walk') {
       if (tp) { const [nx, ny] = U.norm(tp.x - e.x + Math.sin(G.time * 0.9) * 120, tp.y - e.y); move(e, nx * (e.rage ? 80 : 55) * dt, ny * (e.rage ? 80 : 55) * dt, 30); if (Math.abs(nx) > 0.2) e.fx = Math.sign(nx); }
       if (e.t <= 0) { e.state = 'charge'; e.t = 0.8; emit({ s: 'click' }); }
+    } else if (e.state === 'jump') {
+      // Säbel-Sprung: hoch in die Luft, landet beim Helden, Wellen-Stoß
+      e.jt += dt; const k = Math.min(1, e.jt / e.jd);
+      e.x = U.lerp(e.sx, e.ex, k); e.y = U.lerp(e.sy, e.ey, k); e.z = Math.sin(k * Math.PI) * 150;
+      if (k >= 1) {
+        e.z = 0; e.state = 'walk'; e.t = e.rage ? 1.6 : 2.4;
+        emit({ s: 'boss', fx: 'dust', x: e.x, y: e.y, n: 24, shake: 0.4 });
+        for (const p of G.players) if (U.dist(p.x, p.y, e.x, e.y) < 100) hurtPlayer(p, e.x, e.y);
+        if (e.rage && G.enemies.filter(o => o.type === 'papagei' && !o.dead).length < 3) { const s2 = addEnemy('papagei', e.x + U.rand(-80, 80), e.y - 40); if (boxHits(s2.x, s2.y - 10, 13, 9)) s2.dead = true; }
+      }
     } else if (e.state === 'charge' && e.t <= 0) {
       e.n = (e.n || 0) + 1;
-      if (e.n % 2 && tp) {
+      if (e.n % 3 === 0 && tp) {
+        e.state = 'jump'; e.jt = 0; e.jd = e.rage ? 0.9 : 1.15; e.sx = e.x; e.sy = e.y;
+        e.ex = U.clamp(tp.x + U.rand(-30, 30), 3 * TILE, (G.W - 3) * TILE); e.ey = U.clamp(tp.y + U.rand(-20, 20), 3 * TILE, (G.H - 2) * TILE);
+        e.fx = Math.sign(e.ex - e.x) || 1; emit({ s: 'bounce' }); return;
+      }
+      if (e.n % 3 === 1 && tp) {
         const [nx, ny] = U.norm(tp.x - e.x, tp.y - (e.y - 40));
         for (const a of e.rage ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.25, 0, 0.25]) { const ca = Math.cos(a), sa = Math.sin(a); enemyShot(e.x + e.fx * 40, e.y - 40, (nx * ca - ny * sa) * 210, (nx * sa + ny * ca) * 210, 'kugel'); }
         emit({ s: 'boss', fx: 'dust', x: e.x + e.fx * 50, y: e.y - 40, n: 16, shake: 0.3 });

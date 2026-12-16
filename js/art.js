@@ -379,8 +379,8 @@ const Art = (() => {
     kapitaen(c, e, t) {
       const fx = e.fx || 1, r = e.rage, hurt = e.hurt > 0, step = e.state === 'walk' ? Math.sin(t * 5) : 0, ch = e.state === 'charge';
       const shake = ch ? Math.sin(t * 40) * 2 : 0;
-      shadow(c, e.x, e.y, 54);
-      c.save(); c.translate(e.x + shake, e.y); c.scale(fx, 1);
+      const hz = e.z || 0; shadow(c, e.x, e.y, 54 * (1 - Math.min(0.5, hz / 300)));
+      c.save(); c.translate(e.x + shake, e.y - hz); c.scale(fx, 1);
       const body = hurt ? '#ffffff' : '#3d4a66', dk = '#141a28';
       // Holzbein + Bein
       rrect(c, -30, -46 + step * 4, 22, 46, 6, body, dk, 3);
