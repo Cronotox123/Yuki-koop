@@ -7,7 +7,7 @@ const Dorf = (() => {
   const SPOTS = [
     { id: 'schaukel', need: 1 }, { id: 'rutsche', need: 10 }, { id: 'wasser', need: 22 }, { id: 'fussball', need: 35 },
     { id: 'trampolin', need: 50 }, { id: 'karussell', need: 70 }, { id: 'riesenrad', need: 95 },
-    { id: 'achterbahn', need: 130 }, { id: 'ballon', need: 180 }, { id: 'feuerwerk', need: 250 },
+    { id: 'achterbahn', need: 130 }, { id: 'ballon', need: 180 }, { id: 'feuerwerk', need: 250 }, { id: 'zug', need: 350 },
   ];
   const C = (c, x, y, r, f, s, lw) => Art.circle(c, x, y, r, f, s, lw);
   const P = (c, pts, f, s, lw) => Art.poly(c, pts, f, s, lw);
@@ -266,6 +266,15 @@ const Dorf = (() => {
     tree(c, 20, 262, 0.9, t); tree(c, 940, 262, 0.9, t);
     if (!plan(shown).includes('riesenrad')) tree(c, 690, 250, 1.1, t);
     for (let k = 0; k < huts; k++) hut(c, hx[k], 255, 0.8, ['#c98a4a', '#b87840', '#d89a5a'][k % 3]);
+    // Dino-Zug (ab 350 Dinos): fährt vor den Hütten im Kreis durchs Dorf
+    if (shown >= 350) {
+      c.fillStyle = '#8a6a4a'; c.fillRect(0, 268, W, 4); c.fillStyle = '#6a4a2a'; for (let x = 0; x < W; x += 18) c.fillRect(x, 266, 8, 8);
+      const zx = ((t * 70) % (W + 420)) - 220;
+      for (let k = 0; k < 4; k++) { const wx = zx - 70 - k * 58; Art.rrect(c, wx - 24, 242, 48, 22, 5, ['#ff5a5a', '#3a7bff', '#3fd34a', '#ffd23f'][k], '#333', 2); C(c, wx - 14, 266, 6, '#333'); C(c, wx + 14, 266, 6, '#333'); for (let j = 0; j < 2; j++) { c.save(); c.beginPath(); c.rect(wx - 24, 200, 48, 46); c.clip(); pet(c, wx - 10 + j * 20, 250 - Math.abs(Math.sin(t * 6 + k + j)) * 3, 300 + k * 2 + j, t, false, 0.6); c.restore(); } }
+      Art.rrect(c, zx - 30, 222, 60, 42, 6, '#2a6a3a', '#111', 2); Art.rrect(c, zx + 2, 212, 26, 22, 4, '#3a8a4a', '#111', 2); Art.rrect(c, zx - 26, 204, 12, 22, 3, '#333'); C(c, zx - 16, 266, 9, '#333', '#111', 2); C(c, zx + 14, 266, 9, '#333', '#111', 2);
+      Art.rrect(c, zx + 6, 216, 14, 10, 3, '#bfe9ff');
+      for (let k = 0; k < 4; k++) { const ph = (t * 1.2 + k / 4) % 1; c.globalAlpha = 1 - ph; C(c, zx - 20 - ph * 40, 198 - ph * 40, 6 + ph * 10, '#eee'); } c.globalAlpha = 1;
+    }
     const spots = plan(shown), newly = SPOTS.filter(s => info.before < s.need && shown >= s.need).map(s => s.id);
     let n = 0; const take = id => { const k = slots(id), arr = []; for (let i = 0; i < k && n < total; i++) arr.push(n++); return arr; };
     const order = ['feuerwerk', 'ballon', 'achterbahn', 'riesenrad', 'schaukel', 'rutsche', 'trampolin', 'karussell', 'wasser', 'fussball'];
