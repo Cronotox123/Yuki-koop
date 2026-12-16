@@ -327,13 +327,31 @@ const Art = (() => {
     },
     // Propeller-Drohne mit rotem Auge
     drohne(c, e, t) {
-      const fy = e.y - 32 + Math.sin(t * 5 + e.id) * 6;
-      shadow(c, e.x, e.y, 10);
-      c.strokeStyle = '#444'; c.lineWidth = 3;
-      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(e.x + s * 8, fy - 4); c.lineTo(e.x + s * 18, fy - 12); c.stroke();
-        const w = Math.abs(Math.sin(t * 40 + s)) * 14; c.fillStyle = 'rgba(200,200,200,0.7)'; c.beginPath(); c.ellipse(e.x + s * 18, fy - 13, w, 3, 0, 0, Math.PI * 2); c.fill(); }
-      circle(c, e.x, fy, 14, '#7d8aa0', '#111', 3); gloss(c, e.x - 5, fy - 6, 5, 3);
-      angry(c, e.x + (e.fx || 1) * 2, fy + 1, 5, 3.4);
+      const fy = e.y - 34 + Math.sin(t * 5 + e.id) * 6, fx = e.fx || 1, tilt = Math.sin(t * 2 + e.id) * 0.12;
+      shadow(c, e.x, e.y, 12);
+      c.save(); c.translate(e.x, fy); c.rotate(tilt);
+      // Arme + Rotoren
+      for (const s of [-1, 1]) {
+        rrect(c, s > 0 ? 8 : -26, -10, 18, 5, 2, '#5b6478', '#1a1d26', 1.5);
+        circle(c, s * 22, -13, 4, '#2a2e38');
+        const w = 8 + Math.abs(Math.sin(t * 45 + s)) * 9;
+        c.fillStyle = 'rgba(220,230,240,0.55)'; c.beginPath(); c.ellipse(s * 22, -15, w, 3, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 1; c.beginPath(); c.ellipse(s * 22, -15, w, 3, 0, 0, Math.PI * 2); c.stroke();
+      }
+      // Körper mit Verlauf
+      const g = c.createRadialGradient(-5, -6, 2, 0, 0, 17); g.addColorStop(0, '#c9d3e6'); g.addColorStop(0.6, '#7d8aa0'); g.addColorStop(1, '#465066');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#141820'; c.lineWidth = 2.5; c.stroke();
+      // Visier
+      rrect(c, -11 + fx * 2, -6, 22, 11, 5, '#14161c');
+      const blink = Math.floor(t * 3 + e.id) % 7 === 0;
+      circle(c, -4 + fx * 4, 0, blink ? 1 : 3.5, '#ff3b3b'); circle(c, 4 + fx * 4, 0, blink ? 1 : 3.5, '#ff3b3b');
+      circle(c, -4 + fx * 4, -1, 1.2, '#ffd0d0'); circle(c, 4 + fx * 4, -1, 1.2, '#ffd0d0');
+      c.strokeStyle = '#ff3b3b'; c.lineWidth = 2; c.beginPath(); c.moveTo(-9 + fx * 4, -8); c.lineTo(-2 + fx * 4, -5); c.moveTo(9 + fx * 4, -8); c.lineTo(2 + fx * 4, -5); c.stroke();
+      // Antenne mit Blinklicht + Lande-Füße
+      c.strokeStyle = '#141820'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -15); c.lineTo(0, -22); c.stroke();
+      circle(c, 0, -23, 3, Math.floor(t * 4) % 2 ? '#ffe066' : '#ff8c1a');
+      c.beginPath(); c.moveTo(-7, 13); c.lineTo(-10, 19); c.moveTo(7, 13); c.lineTo(10, 19); c.stroke();
+      c.restore();
     },
     // Panzer-Roboter mit Ketten, rammt
     panzerbot(c, e, t) {
@@ -353,33 +371,72 @@ const Art = (() => {
     },
     // Kanonen-Turm, schießt rote Energiekugeln
     kanone(c, e, t) {
-      shadow(c, e.x, e.y, 18);
-      rrect(c, e.x - 20, e.y - 15, 40, 15, 5, '#5a5f6b', '#111', 3);
-      c.save(); c.translate(e.x, e.y - 28); c.rotate(e.fx < 0 ? Math.PI : 0); rrect(c, 4, -6, 24, 12, 4, '#3a3d45', '#111', 3); rrect(c, 24, -7, 6, 14, 2, '#e8661f', '#111', 2); c.restore();
-      circle(c, e.x, e.y - 28, 16, '#d9a63a', '#111', 3); gloss(c, e.x - 6, e.y - 35, 6, 3.5);
-      const glow = e.state === 'spit';
-      if (glow) { circle(c, e.x - 5, e.y - 27, 4, '#ff0'); circle(c, e.x + 5, e.y - 27, 4, '#ff0'); } else angry(c, e.x, e.y - 27, 5, 3.4);
+      shadow(c, e.x, e.y, 20);
+      const fx = e.fx < 0 ? -1 : 1, glow = e.state === 'spit';
+      // Sockel aus Stein mit Nieten
+      const gb = c.createLinearGradient(0, e.y - 18, 0, e.y); gb.addColorStop(0, '#7a808e'); gb.addColorStop(1, '#3e434e');
+      c.fillStyle = gb; c.beginPath(); c.moveTo(e.x - 22, e.y); c.lineTo(e.x - 16, e.y - 17); c.lineTo(e.x + 16, e.y - 17); c.lineTo(e.x + 22, e.y); c.closePath(); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 2.5; c.stroke();
+      for (let i = 0; i < 4; i++) circle(c, e.x - 13 + i * 9, e.y - 8, 1.8, '#c9ced8');
+      // Rohr (wackelt beim Schuss zurück)
+      const kick = glow ? Math.sin(t * 30) * 2 : 0;
+      c.save(); c.translate(e.x, e.y - 30); c.scale(fx, 1);
+      const gr = c.createLinearGradient(0, -8, 0, 8); gr.addColorStop(0, '#6a6f7c'); gr.addColorStop(0.5, '#2c2f37'); gr.addColorStop(1, '#17191e');
+      rrect(c, 6 - kick, -7, 26, 14, 4, gr, '#0b0c10', 2.5);
+      rrect(c, 28 - kick, -9, 7, 18, 2, '#e8661f', '#0b0c10', 2);
+      if (glow) { circle(c, 36, 0, 6 + Math.sin(t * 40) * 2, 'rgba(255,80,40,0.8)'); circle(c, 36, 0, 3, '#ffe066'); }
+      c.restore();
+      // Kuppel-Kopf
+      const g = c.createRadialGradient(e.x - 6, e.y - 38, 2, e.x, e.y - 30, 18); g.addColorStop(0, '#ffe39a'); g.addColorStop(0.55, '#d9a63a'); g.addColorStop(1, '#8a5f12');
+      c.fillStyle = g; c.beginPath(); c.arc(e.x, e.y - 30, 16, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 2.5; c.stroke();
+      rrect(c, e.x - 11 + fx * 2, e.y - 34, 22, 9, 4, '#1a1a1a');
+      if (glow) { circle(c, e.x - 4 + fx * 2, e.y - 29.5, 3.5, '#ff0'); circle(c, e.x + 4 + fx * 2, e.y - 29.5, 3.5, '#ff0'); }
+      else { circle(c, e.x - 4 + fx * 2, e.y - 29.5, 3, '#ff3b3b'); circle(c, e.x + 4 + fx * 2, e.y - 29.5, 3, '#ff3b3b'); }
+      c.strokeStyle = '#111'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(e.x - 10 + fx * 2, e.y - 39); c.lineTo(e.x - 2 + fx * 2, e.y - 36); c.moveTo(e.x + 10 + fx * 2, e.y - 39); c.lineTo(e.x + 2 + fx * 2, e.y - 36); c.stroke();
     },
     // Bomben-Bot: rollt heran, blinkt und macht BUMM
     bombenbot(c, e, t) {
-      shadow(c, e.x, e.y, 14);
-      const arm = e.state === 'arm', fl = arm && Math.floor(t * 12) % 2;
-      circle(c, e.x, e.y - 16, 16, fl ? '#ff3d3d' : '#33363d', '#000', 3);
-      gloss(c, e.x - 6, e.y - 23, 5, 3); angry(c, e.x + (e.fx || 1) * 3, e.y - 15, 5, 3.4);
-      rrect(c, e.x - 4, e.y - 36, 8, 7, 2, '#777');
-      c.strokeStyle = '#a67c00'; c.lineWidth = 2; c.beginPath(); c.moveTo(e.x, e.y - 36); c.quadraticCurveTo(e.x + 6, e.y - 44, e.x + 2, e.y - 48); c.stroke();
-      circle(c, e.x + 2, e.y - 49, 3 + Math.sin(t * 20) * 1.5, '#ffd23f');
+      shadow(c, e.x, e.y, 15);
+      const arm = e.state === 'arm', fl = arm && Math.floor(t * 12) % 2, fx = e.fx || 1, roll = t * 8 + e.id;
+      const sq = arm ? 1 + Math.sin(t * 30) * 0.06 : 1;
+      // kleine Füße
+      for (const s of [-1, 1]) { const st = Math.sin(roll + (s > 0 ? Math.PI : 0)) * 3; c.fillStyle = '#1b1d22'; c.beginPath(); c.ellipse(e.x + s * 8 + st, e.y - 2, 6, 3.5, 0, 0, Math.PI * 2); c.fill(); }
+      c.save(); c.translate(e.x, e.y - 18); c.scale(sq, 1 / sq);
+      const g = c.createRadialGradient(-6, -7, 2, 0, 0, 19); g.addColorStop(0, fl ? '#ffb0b0' : '#7a8090'); g.addColorStop(0.5, fl ? '#ff3d3d' : '#33363d'); g.addColorStop(1, fl ? '#8a0000' : '#101114');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 17, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#000'; c.lineWidth = 2.5; c.stroke();
+      // Band mit Nieten
+      c.strokeStyle = fl ? '#ffd23f' : '#5a5f6b'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 17, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
+      circle(c, -7, -8, 4, 'rgba(255,255,255,0.45)');
+      // Gesicht
+      rrect(c, -10 + fx * 3, -4, 20, 9, 4, '#0b0b0d');
+      circle(c, -4 + fx * 3, 0.5, 2.8, arm ? '#ffe066' : '#ff3b3b'); circle(c, 4 + fx * 3, 0.5, 2.8, arm ? '#ffe066' : '#ff3b3b');
+      c.restore();
+      // Zünder + Funken
+      rrect(c, e.x - 4, e.y - 40, 8, 6, 2, '#8a8f9a', '#222', 1.5);
+      c.strokeStyle = '#a67c00'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(e.x, e.y - 40); c.quadraticCurveTo(e.x + 7, e.y - 48, e.x + 2, e.y - 52); c.stroke();
+      for (let k = 0; k < 4; k++) { const a = t * 14 + k * 1.6, r = 4 + (k % 2) * 3; circle(c, e.x + 2 + Math.cos(a) * r, e.y - 53 + Math.sin(a) * r, 1.6, k % 2 ? '#fff6b0' : '#ff8c1a'); }
+      circle(c, e.x + 2, e.y - 53, 3 + Math.sin(t * 20) * 1.2, '#ffd23f');
+      if (arm) { c.fillStyle = '#ff0'; c.strokeStyle = '#000'; c.lineWidth = 3; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.strokeText('!', e.x, e.y - 60); c.fillText('!', e.x, e.y - 60); }
     },
     // Schild-Bot: von vorne geschützt – einer lenkt ab, der andere haut von hinten!
     // fliegende Untertasse, schießt grüne Plasma-Kugeln
     ufo(c, e, t) {
-      const fy = e.y - 34 + Math.sin(t * 4 + e.id) * 6;
-      shadow(c, e.x, e.y, 14);
-      c.fillStyle = 'rgba(150,255,190,0.18)'; c.beginPath(); c.moveTo(e.x - 8, fy + 6); c.lineTo(e.x + 8, fy + 6); c.lineTo(e.x + 14, e.y - 2); c.lineTo(e.x - 14, e.y - 2); c.fill();
-      c.fillStyle = 'rgba(160,230,255,0.8)'; c.beginPath(); c.ellipse(e.x, fy - 6, 10, 9, 0, Math.PI, 0); c.fill();
-      circle(c, e.x, fy - 8, 4, '#7d5');  circle(c, e.x - 1.5, fy - 9, 1, '#111'); circle(c, e.x + 1.5, fy - 9, 1, '#111');
-      c.fillStyle = '#b8c2d6'; c.beginPath(); c.ellipse(e.x, fy, 22, 8, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 3; c.stroke(); gloss(c, e.x - 9, fy - 3, 6, 2);
-      for (let i = 0; i < 4; i++) circle(c, e.x - 12 + i * 8, fy + 1, 2, Math.floor(t * 6 + i) % 2 ? '#ff5' : '#f55');
+      const fy = e.y - 36 + Math.sin(t * 4 + e.id) * 6, tilt = Math.sin(t * 2.2 + e.id) * 0.1;
+      shadow(c, e.x, e.y, 15);
+      // Traktorstrahl
+      const bg = c.createLinearGradient(0, fy, 0, e.y); bg.addColorStop(0, 'rgba(150,255,190,0.35)'); bg.addColorStop(1, 'rgba(150,255,190,0)');
+      c.fillStyle = bg; c.beginPath(); c.moveTo(e.x - 8, fy + 6); c.lineTo(e.x + 8, fy + 6); c.lineTo(e.x + 16, e.y); c.lineTo(e.x - 16, e.y); c.fill();
+      c.save(); c.translate(e.x, fy); c.rotate(tilt);
+      // Glaskuppel mit Alien
+      const gg = c.createRadialGradient(-3, -12, 1, 0, -6, 13); gg.addColorStop(0, 'rgba(255,255,255,0.95)'); gg.addColorStop(1, 'rgba(120,200,255,0.55)');
+      circle(c, 0, -9, 5.5, '#6cd65a', '#2a7a20', 1.5); circle(c, -2, -10, 1.6, '#111'); circle(c, 2, -10, 1.6, '#111');
+      c.strokeStyle = '#2a7a20'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-2, -14); c.lineTo(-4, -18); c.moveTo(2, -14); c.lineTo(4, -18); c.stroke(); circle(c, -4, -18.5, 1.4, '#ff6fa8'); circle(c, 4, -18.5, 1.4, '#ff6fa8');
+      c.fillStyle = gg; c.beginPath(); c.ellipse(0, -5, 12, 12, 0, Math.PI, 0); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 1.5; c.stroke();
+      // Untertasse
+      const g = c.createLinearGradient(0, -6, 0, 8); g.addColorStop(0, '#eef2fa'); g.addColorStop(0.5, '#a9b4c9'); g.addColorStop(1, '#5c6780');
+      c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 24, 8.5, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#151a26'; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = '#3a4258'; c.beginPath(); c.ellipse(0, 5, 12, 3.5, 0, 0, Math.PI * 2); c.fill();
+      for (let i = 0; i < 5; i++) { const on = Math.floor(t * 8 + i) % 3 === 0; circle(c, -16 + i * 8, 1, 2.2, on ? '#fff36a' : ['#ff5a5a', '#5ad1ff', '#7aff7a'][i % 3]); }
+      c.restore();
     },
     // Boss 5: Ufo-Kapitän – riesige Untertasse
     ufoboss(c, e, t) {

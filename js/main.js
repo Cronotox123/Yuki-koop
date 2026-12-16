@@ -106,7 +106,7 @@
     mode = 'dorf'; dorfT0 = performance.now(); dorfInfo = { before: n, add: 0, visit: v + 1, final: false, heroes: [] };
     el(`<div class="topbtns" style="top:auto;bottom:3%;left:3%;right:auto"><button class="btn small" id="b-back">⬅</button></div>`);
     on('#b-back', () => titleScreen());
-    Sound.music('wald');
+    Sound.music('dorf');
   }
   // Sammel-Album: was auf diesem PC schon geschafft wurde (nur Bilder und Zahlen)
   function albumScreen() {

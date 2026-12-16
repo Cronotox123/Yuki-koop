@@ -257,7 +257,7 @@ const Game = (() => {
       const [before, add, visit, fin] = ev.dorf;
       G.dorf = { st: 0, before, add, visit, final: !!fin, landed: 0, heroes: G.players.filter(p => p.here).map(p => ({ hero: p.hero, hat: p.hat })) };
       if (G.role === 'client') try { if (dorfCount() < before + add) localStorage.setItem('koop-dorf', String(before + add)); } catch (e) {}
-      Sound.music('wald'); G.banner = null;
+      Sound.music('dorf'); G.banner = null;
     }
   }
   function burst(x, y, kind, n) {
