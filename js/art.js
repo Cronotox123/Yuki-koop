@@ -13,6 +13,7 @@ const HATS = [
   { id: 'tropen', cost: 80 }, { id: 'stego', cost: 120 }, { id: 'propeller', cost: 170 }, { id: 'astro', cost: 230 },
   { id: 'zahnrad', cost: 300 }, { id: 'vulkan', cost: 380 }, { id: 'dinohut', cost: 480 },
   { id: 'pirat', cost: 560 }, { id: 'krone', cost: 650 }, { id: 'opahut', cost: 760 }, { id: 'babydino', cost: 900 },
+  { id: 'cowboy', cost: 1050 }, { id: 'regenbogen', cost: 1250 },
 ];
 const HEAD_TOP = { mecha: [0, -66], robo: [0, -64], rex: [8, -58], dino: [6, -54] };
 
@@ -274,6 +275,14 @@ const Art = (() => {
       c.fillStyle = '#e8c86a'; c.strokeStyle = '#8a6a20'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 22, 5.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
       rrect(c, -10, -13, 20, 13, 5, '#e8c86a', '#8a6a20', 2); rrect(c, -10, -6, 20, 4, 1, '#e05050');
       c.strokeStyle = '#c9a84a'; c.lineWidth = 1; for (let i = -8; i <= 8; i += 4) { c.beginPath(); c.moveTo(i, -12); c.lineTo(i, -2); c.stroke(); }
+    } else if (id === 'cowboy') { // Cowboyhut mit Sheriff-Stern
+      c.fillStyle = '#b07a40'; c.beginPath(); c.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
+      c.beginPath(); c.moveTo(-12, 0); c.lineTo(-10, -16); c.quadraticCurveTo(0, -12, 10, -16); c.lineTo(12, 0); c.closePath(); c.fillStyle = '#c98a4a'; c.fill(); c.stroke();
+      c.fillStyle = '#6b3a1a'; c.fillRect(-11, -5, 22, 4); star(c, 0, -10, 4.5, 2, '#ffd23f', '#7a5a00');
+    } else if (id === 'regenbogen') { // Regenbogen-Bogen mit Wölkchen, glitzert
+      ['#ff3d3d', '#ffb02e', '#ffe066', '#3fd34a', '#3a7bff', '#9b5de5'].forEach((col, k) => { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(0, 2, 20 - k * 3, Math.PI, 0); c.stroke(); });
+      circle(c, -19, 2, 6, '#fff', '#ccd', 1.5); circle(c, 19, 2, 6, '#fff', '#ccd', 1.5);
+      if (Math.floor(t * 3) % 2) star(c, 0, -22, 4, 1.8, '#fff');
     } else if (id === 'babydino') { // ein Baby-Dino sitzt auf dem Kopf und winkt
       const hop = Math.abs(Math.sin(t * 4)) * 2;
       c.save(); c.scale(0.7, 0.7); pet(c, 0, 4 - hop, 'baby', t, false); c.restore();
