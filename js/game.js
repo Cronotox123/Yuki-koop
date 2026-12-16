@@ -133,7 +133,7 @@ const Game = (() => {
       else if (SPAWN_CH[ch]) { if (G.role !== 'client') addEnemy(SPAWN_CH[ch], cx, cy); if (ch === 'd') G.starsTotal++; }
       else if (ch === 'M') { if (G.role !== 'client') addEnemy(L.boss, cx, cy); }
       else floor = ch;
-      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>', 'S', 'a', 'b', 'w', 'L', 'Z', 'g', 'j', 'h', 'c', 'm', 'q', '{', '}', '@', '(', ')', '!'].includes(floor)) floor = '.';
+      if (!['#', 'R', '~', ',', '^', 'G', 'K', 'B', 'v', 'i', 'D', '<', '>', 'S', 'a', 'b', 'w', 'L', 'Z', 'g', 'j', 'h', 'c', 'm', 'q', '{', '}', '@', '(', ')', '!', ';'].includes(floor)) floor = '.';
       if (floor === '~') G.lavaTiles.push({ x, y });
       if (ch === 'B') floor = 'B';
       G.grid[y][x] = floor;
@@ -315,10 +315,11 @@ const Game = (() => {
     // Wolken-Rennen: beim Countdown stillstehen
     if (G.goal === 'race' && !G.goalDone && G.enemies.some(e => e.type === 'renner' && e.state === 'wait')) { p.moving = false; return; }
     const h = HEROES[p.hero];
-    const sp = h.speed * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1) * (p.ride > 0 ? (p.rideKind === 'fly' ? 1.3 : 1.45) : 1);
+    let sp = h.speed * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1) * (p.ride > 0 ? (p.rideKind === 'fly' ? 1.3 : 1.45) : 1);
     p.moving = !!(inp.x || inp.y);
     if (p.moving) { p.ax = inp.x; p.ay = inp.y; if (inp.x) p.fx = inp.x > 0 ? 1 : -1; const n = U.norm(p.ax, p.ay); p.ax = n[0]; p.ay = n[1]; }
     const row = G.grid[Math.floor((p.y - 6) / TILE)], tile = row && row[Math.floor(p.x / TILE)];
+    if (tile === ';' && !(p.ride > 0 && p.rideKind === 'fly') && !(p.jz > 0)) { sp *= 0.45; if (p.moving && Math.random() < dt * 8) G.particles.push({ x: p.x + U.rand(-10, 10), y: p.y, vx: U.rand(-20, 20), vy: -30, t: 0.5, col: '#d8b070', r: 3 }); } // Treibsand: langsam
     if (tile === 'i') {
       // Eis: man rutscht! (schwer lenkbar, aber nicht zu schwer)
       p.ix = U.lerp(p.ix || 0, inp.x * sp * 1.15, Math.min(1, dt * 1.8)); p.iy = U.lerp(p.iy || 0, inp.y * sp * 1.15, Math.min(1, dt * 1.8));
