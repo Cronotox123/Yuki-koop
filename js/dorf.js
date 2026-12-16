@@ -250,6 +250,33 @@ const Dorf = (() => {
       c.restore();
       if (isNew && st > tg) { if (st < tg + 1.5) sparkle(c, x, y - 40, t); neu(c, x + 50, y - 90, t); }
     }
+    // Besiegte Bosse sind jetzt lieb und helfen im Dorf mit
+    let bosses = {}; try { bosses = (typeof Album !== 'undefined' ? Album.get().boss : {}) || {}; } catch (e) {}
+    const friend = (type, x, y, sc, fx, extra) => {
+      if (!bosses[type]) return;
+      if (extra) extra();
+      c.save(); c.translate(x, y + Math.abs(Math.sin(t * 2 + x)) * -4); c.scale(sc * (fx || 1), sc);
+      try { Art.enemy(c, { type, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: 7, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {}
+      c.restore();
+      if (Math.floor(t * 0.8 + x) % 3 === 0) Art.heartShape(c, x + 20, y - 150 * sc - 10, 8, '#ff3d6e', '#fff');
+    };
+    // Blitz-Wolke gießt die Blumen (mit Regenbogen)
+    friend('blitzwolke', 160, 230, 0.35, 1, () => { for (let k = 0; k < 5; k++) { Art.circle(c, 130 + k * 15, 262, 5, ['#ff6fa8', '#ffe066', '#c59bff', '#ff8c1a', '#fff'][k]); } c.globalAlpha = 0.5; ['#ff3d3d', '#ffb02e', '#ffe066', '#7ad36b', '#4de3ff', '#9b5de5'].forEach((col, k) => { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(160, 262, 46 - k * 3, Math.PI, 0); c.stroke(); }); c.globalAlpha = 1; });
+    // Ufo-Kapitän fliegt Babys im Traktorstrahl spazieren
+    friend('ufoboss', 560 + Math.sin(t * 0.4) * 160, 200, 0.3, 1, () => { const ux = 560 + Math.sin(t * 0.4) * 160; c.fillStyle = 'rgba(150,255,190,0.25)'; c.beginPath(); c.moveTo(ux - 10, 186); c.lineTo(ux + 10, 186); c.lineTo(ux + 26, 250); c.lineTo(ux - 26, 250); c.fill(); pet(c, ux, 238 + Math.sin(t * 3) * 6, 5, t, false, 0.7); });
+    // Lava-Rex grillt Würstchen
+    friend('lavarex', 60, 515, 0.32, 1, () => { Art.rrect(c, 70, 490, 46, 10, 3, '#444'); for (let k = 0; k < 3; k++) Art.rrect(c, 74 + k * 14, 484, 10, 5, 2, '#c0582a'); for (let k = 0; k < 3; k++) { const ph = (t * 0.7 + k / 3) % 1; c.globalAlpha = 1 - ph; Art.circle(c, 92 + Math.sin(ph * 6) * 4, 478 - ph * 40, 4 + ph * 6, '#ccc'); } c.globalAlpha = 1; });
+    // Mammut-Bot verkauft Eis
+    friend('frostbot', 905, 520, 0.28, -1, () => { Art.rrect(c, 856, 470, 40, 34, 5, '#fff', '#6aa8e0', 2); for (let k = 0; k < 3; k++) { Art.circle(c, 864 + k * 12, 466, 6, ['#ff9ac0', '#fff6b0', '#9bd5ff'][k]); } });
+    // Robo-Krake spritzt im Becken
+    friend('krake', 860, 418, 0.24, 1, () => { for (let k = 0; k < 6; k++) { const ph = (t * 1.2 + k / 6) % 1; Art.circle(c, 860 + (k - 2.5) * 14 * ph * 3, 380 - Math.sin(ph * Math.PI) * 60, 3, '#bfe9ff'); } });
+    // Stein-Golem trägt Babys auf den Schultern
+    friend('steingolem', 760, 330, 0.3, -1, () => {});
+    if (bosses.steingolem) { pet(c, 745, 280 + Math.sin(t * 3) * 2, 2, t, false, 0.7); pet(c, 776, 282 + Math.sin(t * 3 + 1) * 2, 4, t, false, 0.7); }
+    // Robo-König hält Wache am Tor
+    friend('megabot', 40, 330, 0.3, 1);
+    // Robo-Kaiser schiebt die Schaukel an
+    friend('kaiser', 205, 380, 0.26, -1);
     // alle anderen Dinos spielen auf der Wiese
     const free = [];
     for (let i = n; i < Math.min(total, n + 70); i++) {
