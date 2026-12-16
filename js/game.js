@@ -72,7 +72,7 @@ const Game = (() => {
     G.nest = null; G.delivered = 0; G.eggTotal = 0; G.ball = null; G.goalTiles = []; G.score = 0; G.torches = []; G.guard = null;
     G.hatches = []; G.wave = null; G.simonTiles = []; G.simon = null; G.goalDone = false; G.goalDoneT = 0; G.levelGems = 0; G.cageTotal = 0; G.lavaTiles = [];
     G.paint = new Map(); G.herd = []; G.paintN = 0;
-    G.dorf = null; G.kids = [0, 0]; G.kidBush = new Set(); G.lvT0 = G.time;
+    G.dorf = null; G.kids = [0, 0]; G.kidBush = new Set(); G.lvT0 = G.time; G.babyHits = [];
     G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8;
     try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
     // Zielhelfer für den Laser: in Leicht immer an, in Normal an (abschaltbar mit 🎯)
@@ -246,6 +246,7 @@ const Game = (() => {
     if (ev.alb) Album.add(ev.alb, ev.ab);
     if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
     if (ev.sl) (G.slashes = G.slashes || []).push({ x: ev.sl[0], y: ev.sl[1], a: ev.sl[2], bite: ev.sl[3], px: ev.sl[4], py: ev.sl[5], t: 0, by: ev.by });
+    if (ev.bh) (G.babyHops = G.babyHops || []).push({ a: ev.bh, t: 0 });
     if (ev.ring) (G.rings = G.rings || []).push({ x: ev.x, y: ev.y - 20, t: 0 });
     if (ev.txt) G.texts.push({ x: ev.x, y: ev.y, txt: ev.txt, t: 1.2, col: ev.col || '#fff' });
     if (ev.banner && mine) showBanner(ev.banner, ev.sub);
@@ -402,6 +403,23 @@ const Game = (() => {
       return true;
     }
     return false;
+  }
+  // Die Baby-Dinos helfen mit: ab und zu springt eins einen nahen Roboter an (je mehr Babys, desto öfter)
+  function updateBabyHelp(dt) {
+    if (G.babyHits && G.babyHits.length) G.babyHits = G.babyHits.filter(h => { if (G.time < h.at) return true; if (G.enemies.includes(h.e) && !h.e.dead) { h.e.hurt = 0; damageEnemy(h.e, 1, h.p.x, h.p.y, h.p); } return false; });
+    const n = G.babies || 0; if (!n) return;
+    G.players.forEach((p, i) => {
+      const mine = Math.floor(n / 2) + (i === 0 ? n % 2 : 0);
+      if (!mine || !p.here || p.down) return;
+      p.babyT = (p.babyT == null ? 2 : p.babyT) - dt;
+      if (p.babyT > 0) return;
+      let best = null, bd = 230;
+      for (const e of G.enemies) { if (e.dead || e.hp <= 0 || ENEMY_DEF[e.type].inv || (e.z || 0) > 30) continue; const d = U.dist(p.x, p.y, e.x, e.y); if (d < bd) { bd = d; best = e; } }
+      if (!best) { p.babyT = 0.4; return; }
+      p.babyT = Math.max(1.1, 4.5 - mine * 0.12);
+      emit({ bh: [Math.round(p.x - p.fx * 30), Math.round(p.y), Math.round(best.x), Math.round(best.y), mine % 3 === 1 ? 1 : 0], s: 'hop' });
+      (G.babyHits = G.babyHits || []).push({ e: best, p, at: G.time + 0.28 });
+    });
   }
   function damageEnemy(e, dmg, fromX, fromY, p) {
     if (e.hurt > 0.05 || e.hp <= 0) return;
@@ -967,6 +985,7 @@ const Game = (() => {
     updateSimon(dt);
     updatePaint();
     updateHerd(dt);
+    updateBabyHelp(dt);
     const ps = G.players.filter(p => p.here);
     for (const p of G.players) if (p.ride > 0 || p.rideHome) { p.ride -= dt; if (p.ride <= 0 || p.down || !p.here) dismount(p); }
     // Gegenstände einsammeln
@@ -1313,6 +1332,13 @@ const Game = (() => {
     // Hieb-Bögen und Treffer-Blitze
     G.slashes = (G.slashes || []).filter(q => (q.t += dt) < 0.26);
     for (const q of G.slashes) { const hero = G.players[q.by] ? G.players[q.by].hero : 'mecha'; Art.slash(c, q, hero); }
+    G.babyHops = (G.babyHops || []).filter(q => (q.t += dt) < 0.7);
+    for (const q of G.babyHops) {
+      const [x0, y0, x1, y1, tr] = q.a, k = q.t < 0.3 ? q.t / 0.3 : 1 - (q.t - 0.3) / 0.4;
+      const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 50;
+      Art.pet(c, x, y, tr ? 'trici' : 'baby', t * 2, false);
+      if (q.t > 0.25 && q.t < 0.4) { Art.star(c, x1, y1 - 30, 14, 6, '#ffe066', '#fff'); }
+    }
     G.rings = (G.rings || []).filter(q => (q.t += dt) < 0.3);
     for (const q of G.rings) Art.hitRing(c, q);
     for (const tx of G.texts) {
