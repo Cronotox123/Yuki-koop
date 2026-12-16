@@ -79,7 +79,7 @@ const Game = (() => {
     G.hatches = []; G.wave = null; G.simonTiles = []; G.simon = null; G.goalDone = false; G.goalDoneT = 0; G.levelGems = 0; G.cageTotal = 0; G.lavaTiles = [];
     G.paint = new Map(); G.herd = []; G.paintN = 0; G.strikes = []; G.racerHome = null; G.rollers = [];
     G.dorf = null; G.kids = [0, 0]; G.kidBush = new Set(); G.lvT0 = G.time; G.babyHits = [];
-    G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8;
+    G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8; G.bossCard = L.boss ? 3.4 : 0;
     try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
     // Zielhelfer für den Laser: in Leicht immer an, in Normal an (abschaltbar mit 🎯)
     try { G.aim = G.easy || localStorage.getItem('koop-aim') !== '0'; } catch (e) { G.aim = true; }
@@ -1644,8 +1644,8 @@ const Game = (() => {
       }
     }
     // Tasten-Hilfe in Bildern (die ersten 30 Sekunden)
-    G.helpT = (G.helpT == null ? 10 : G.helpT) - dt;
-    if (G.helpT > 0) {
+    if (!(G.bossCard > 0)) G.helpT = (G.helpT == null ? 10 : G.helpT) - dt;
+    if (G.helpT > 0 && !(G.bossCard > 0)) {
       c.globalAlpha = Math.min(1, G.helpT);
       const key = (x, y, w, txt) => { Art.rrect(c, x, y, w, 30, 6, '#eee', '#333', 2); c.fillStyle = '#222'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText(txt, x + w / 2, y + 21); };
       const hx = VIEW_W - 256, hy = VIEW_H - 232;
@@ -1673,6 +1673,22 @@ const Game = (() => {
       c.strokeText(b.title, midX, 170); c.fillStyle = '#ffe066'; c.fillText(b.title, midX, 170);
       if (b.sub) { c.font = 'bold 30px sans-serif'; c.lineWidth = 6; c.strokeText(b.sub, midX, 215); c.fillStyle = '#fff'; c.fillText(b.sub, midX, 215); }
       c.globalAlpha = 1; if (b.t <= 0) G.banner = null;
+    }
+    // Boss-Karte: Helden gegen Boss (nur Bilder)
+    if (G.bossCard > 0) {
+      G.bossCard -= dt; const k = 3.4 - G.bossCard, a = Math.min(1, G.bossCard * 2, k * 3), slide = Math.max(0, 1 - k * 2.5);
+      c.save(); c.globalAlpha = a;
+      c.fillStyle = 'rgba(10,8,30,0.82)'; c.beginPath(); c.moveTo(0, 262); c.lineTo(VIEW_W, 232); c.lineTo(VIEW_W, 500); c.lineTo(0, 530); c.fill();
+      c.strokeStyle = '#ffd23f'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 262); c.lineTo(VIEW_W, 232); c.moveTo(0, 530); c.lineTo(VIEW_W, 500); c.stroke();
+      G.players.filter(p => p.here).forEach((p, i) => { c.save(); c.translate(150 + i * 110 - slide * 500, 470); c.scale(1.4, 1.4); Art.hero(c, 0, 0, { hero: p.hero, hat: p.hat, fx: 1, moving: true, atkT: (t * 1.5 + i * 0.5) % 1, inv: 0 }, t + i); c.restore(); });
+      const bt = LEVELS[G.lv].boss, sc = { megabot: 1.1, lavarex: 0.85, frostbot: 0.85, krake: 0.75, blitzwolke: 0.7, steingolem: 0.7, kapitaen: 0.75, kaiser: 0.8, ufoboss: 0.95 }[bt] || 0.8;
+      c.save(); c.translate(760 + slide * 500, 490); c.scale(sc * 0.85, sc * 0.85); try { Art.enemy(c, { type: bt, x: 0, y: 0, z: 0, fx: -1, dirx: -1, diry: 0, id: 1, hp: 1, maxHp: 1, state: Math.floor(t * 2) % 2 ? 'charge' : 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore();
+      const vs = 1 + Math.max(0, 0.6 - k) * 2 + Math.sin(t * 10) * 0.04;
+      c.save(); c.translate(VIEW_W / 2 - 20, 380); c.scale(vs, vs); c.rotate(-0.08);
+      c.font = 'bold 90px sans-serif'; c.textAlign = 'center'; c.lineWidth = 10; c.strokeStyle = '#7a1010'; c.strokeText('VS', 0, 30); c.fillStyle = '#ffd23f'; c.fillText('VS', 0, 30);
+      c.restore();
+      for (let i = 0; i < 6; i++) { const a2 = t * 2 + i; Art.star(c, VIEW_W / 2 - 20 + Math.cos(a2) * 110, 370 + Math.sin(a2) * 60, 8, 3, '#fff'); }
+      c.restore();
     }
   }
 

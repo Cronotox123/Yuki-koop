@@ -273,8 +273,8 @@ const Dorf = (() => {
     // Stein-Golem trägt Babys auf den Schultern
     friend('steingolem', 760, 330, 0.3, -1, () => {});
     if (bosses.steingolem) { pet(c, 745, 280 + Math.sin(t * 3) * 2, 2, t, false, 0.7); pet(c, 776, 282 + Math.sin(t * 3 + 1) * 2, 4, t, false, 0.7); }
-    // Robo-Kapitän fährt die Babys im Boot über den Teich
-    friend('kapitaen', 640 + Math.sin(t * 0.5) * 50, 470, 0.22, Math.cos(t * 0.5) > 0 ? 1 : -1, () => { const bx = 640 + Math.sin(t * 0.5) * 50; Art.rrect(c, bx - 36, 466, 72, 16, 8, '#8b5a2b', '#3a220a', 2); pet(c, bx - 22, 470 + Math.sin(t * 3) * 2, 1, t, false, 0.6); pet(c, bx + 24, 470 + Math.sin(t * 3 + 1) * 2, 3, t, false, 0.6); });
+    // Robo-Kapitän verteilt Gold-Taler aus seiner Schatztruhe
+    friend('kapitaen', 395, 300, 0.24, 1, () => { Art.chest(c, 430, 292, 1, t, true); for (let k = 0; k < 4; k++) { const ph = (t * 0.8 + k / 4) % 1; Art.circle(c, 430 + (k - 1.5) * 30 * ph, 280 - Math.sin(ph * Math.PI) * 40, 4, '#ffd23f', '#a07800', 1); } });
     // Robo-König hält Wache am Tor
     friend('megabot', 40, 330, 0.3, 1);
     // Robo-Kaiser schiebt die Schaukel an
