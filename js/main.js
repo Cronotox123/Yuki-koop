@@ -111,19 +111,23 @@
   // Sammel-Album: was auf diesem PC schon geschafft wurde (nur Bilder und Zahlen)
   function albumScreen() {
     const a = Album.get(), bank = Bank.get();
-    const bosses = [['megabot', 0.42], ['lavarex', 0.42], ['frostbot', 0.42], ['kaiser', 0.42], ['ufoboss', 0.42]];
+    const bosses = [['megabot', 0.42], ['lavarex', 0.42], ['frostbot', 0.42], ['krake', 0.42], ['kaiser', 0.42], ['ufoboss', 0.42]];
+    let dorfN = 0, found = 0; try { dorfN = +(localStorage.getItem('koop-dorf') || 0) || 0; const rec = JSON.parse(localStorage.getItem('koop-kids') || '{}'); for (const k in rec) found += Math.min(10, rec[k]); } catch (e) {}
     el(`<div class="screen"><h2>📒</h2>
       <div class="row album">${bosses.map(([b]) => `<div class="hero-card ${a.boss[b] ? '' : 'locked'}" data-b="${b}"><canvas width="150" height="160"></canvas>${a.boss[b] ? '🏆 ' + a.boss[b] : '❔'}</div>`).join('')}</div>
       <div class="row album"><div class="hero-card" data-pet="baby"><canvas width="150" height="160"></canvas>× ${a.baby}</div><div class="hero-card" data-pet="trici"><canvas width="150" height="160"></canvas>× ${a.trici}</div>
       <div class="hero-card"><div style="font-size:54px;margin-top:30px">💎</div>${bank}</div>
-      <div class="hero-card"><div style="font-size:54px;margin-top:30px">🎩</div>${HATS.filter(h => h.id !== 'none' && h.cost <= bank).length} / ${HATS.length - 1}</div></div>
+      <div class="hero-card"><div style="font-size:54px;margin-top:30px">🎩</div>${HATS.filter(h => h.id !== 'none' && h.cost <= bank).length} / ${HATS.length - 1}</div>
+      <div class="hero-card" id="b-adorf" style="cursor:pointer"><div style="font-size:54px;margin-top:30px">🏡</div>🦕 ${dorfN}</div>
+      <div class="hero-card"><div style="font-size:54px;margin-top:30px">🔍</div>🦕 ${found} / ${LEVELS.length * 10}</div></div>
       <button class="btn small" id="b-back">⬅ Zurück</button></div>`);
     on('#b-back', () => titleScreen());
+    on('#b-adorf', () => dorfScreen());
     const t0 = performance.now();
     const anim = () => {
       if (!ui.querySelector('.album')) return;
       const t = (performance.now() - t0) / 1000;
-      ui.querySelectorAll('[data-b]').forEach(card => { const c = card.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 150, 160); const sc = { megabot: 0.75, lavarex: 0.55, frostbot: 0.55, kaiser: 0.52, ufoboss: 0.6 }[card.dataset.b] || 0.5; c.save(); c.translate(75, 150); c.scale(sc, sc); try { Art.enemy(c, { type: card.dataset.b, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: 1, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore(); });
+      ui.querySelectorAll('[data-b]').forEach(card => { const c = card.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 150, 160); const sc = { megabot: 0.75, lavarex: 0.55, frostbot: 0.55, krake: 0.5, kaiser: 0.52, ufoboss: 0.6 }[card.dataset.b] || 0.5; c.save(); c.translate(75, 150); c.scale(sc, sc); try { Art.enemy(c, { type: card.dataset.b, x: 0, y: 0, z: 0, fx: 1, dirx: 1, diry: 0, id: 1, hp: 1, maxHp: 1, state: 'walk', hurt: 0, rage: 0, r: 40 }, t); } catch (e) {} c.restore(); });
       ui.querySelectorAll('[data-pet]').forEach(card => { const c = card.querySelector('canvas').getContext('2d'); c.clearRect(0, 0, 150, 160); c.save(); c.translate(75, 120); c.scale(2.2, 2.2); Art.pet(c, 0, 0, card.dataset.pet, t, true); c.restore(); });
       requestAnimationFrame(anim);
     };
