@@ -251,13 +251,16 @@ const Dorf = (() => {
     const t = st, total = info.before + landed(st, info);
     const shown = info.before + info.add;
     // Himmel, Sonne, Wolken, Hügel
-    const sky = c.createLinearGradient(0, 0, 0, 260); sky.addColorStop(0, info.final ? '#ffb36b' : '#7cc8ff'); sky.addColorStop(1, '#dff4ff');
+    const hr = new Date().getHours(), night = !info.final && (hr >= 19 || hr < 7);
+    const sky = c.createLinearGradient(0, 0, 0, 260); sky.addColorStop(0, info.final ? '#ffb36b' : night ? '#1a2350' : '#7cc8ff'); sky.addColorStop(1, night ? '#5a5a9a' : '#dff4ff');
     c.fillStyle = sky; c.fillRect(0, 0, W, H);
-    C(c, 860, 70, 38, '#ffe066'); C(c, 860, 70, 50, 'rgba(255,224,102,0.3)');
+    if (night) { for (let k = 0; k < 40; k++) { const a = (Math.sin(t * 2 + k) + 1) / 2; c.globalAlpha = 0.4 + a * 0.6; Art.star(c, (k * 211) % W, (k * 37) % 200, 2 + (k % 3), 1, '#fff'); } c.globalAlpha = 1; C(c, 860, 70, 34, '#fff6d0'); C(c, 874, 60, 30, '#1a2350'); }
+    else { C(c, 860, 70, 38, '#ffe066'); C(c, 860, 70, 50, 'rgba(255,224,102,0.3)'); }
     for (let k = 0; k < 4; k++) { const cx = ((k * 290 + t * 12) % (W + 200)) - 100, cy = 50 + k * 22; C(c, cx, cy, 22, '#fff'); C(c, cx + 24, cy + 4, 18, '#fff'); C(c, cx - 22, cy + 6, 16, '#fff'); }
     c.fillStyle = '#7fcf6a'; c.beginPath(); c.moveTo(0, 250); for (let x = 0; x <= W; x += 40) c.lineTo(x, 236 - Math.sin(x / 120) * 26); c.lineTo(W, H); c.lineTo(0, H); c.fill();
     c.fillStyle = '#62bb4e'; c.fillRect(0, 262, W, H - 262);
     for (let k = 0; k < 40; k++) { const x = (k * 137) % W, y = 270 + (k * 71) % 260; c.fillStyle = k % 3 ? '#57ad44' : '#ffd23f'; c.fillRect(x, y, 4, k % 3 ? 8 : 4); }
+    if (night) { c.fillStyle = 'rgba(20,30,80,0.28)'; c.fillRect(0, 230, W, H - 230); }
     // Weg für die Ankunft
     c.fillStyle = '#d9c08a'; c.beginPath(); c.moveTo(-10, 285); c.quadraticCurveTo(300, 270, 470, 292); c.lineTo(470, 312); c.quadraticCurveTo(300, 292, -10, 310); c.fill();
     // Hütten und Bäume hinten (mehr Hütten bei mehr Dinos)
@@ -266,6 +269,9 @@ const Dorf = (() => {
     tree(c, 20, 262, 0.9, t); tree(c, 940, 262, 0.9, t);
     if (!plan(shown).includes('riesenrad')) tree(c, 690, 250, 1.1, t);
     for (let k = 0; k < huts; k++) hut(c, hx[k], 255, 0.8, ['#c98a4a', '#b87840', '#d89a5a'][k % 3]);
+    if (night) for (let k = 0; k < huts; k++) { const fl = 0.7 + Math.sin(t * 6 + k) * 0.15; c.globalAlpha = fl * 0.5; C(c, hx[k], 238, 26, '#ffd23f'); c.globalAlpha = 1; Art.rrect(c, hx[k] - 7, 230, 14, 14, 3, '#ffe9a0', '#7a5a2a', 2); }
+    // Glühwürmchen in der Nacht
+    if (night) for (let k = 0; k < 18; k++) { const fx = (k * 157 + Math.sin(t * 0.7 + k) * 40) % W, fy = 300 + (k * 61) % 220 + Math.cos(t + k) * 14; c.globalAlpha = (Math.sin(t * 3 + k * 2) + 1) / 2; C(c, fx, fy, 3, '#e8ff7a'); C(c, fx, fy, 7, 'rgba(232,255,122,0.25)'); } c.globalAlpha = 1;
     // Dino-Zug (ab 350 Dinos): fährt vor den Hütten im Kreis durchs Dorf
     if (shown >= 350) {
       c.fillStyle = '#8a6a4a'; c.fillRect(0, 268, W, 4); c.fillStyle = '#6a4a2a'; for (let x = 0; x < W; x += 18) c.fillRect(x, 266, 8, 8);
