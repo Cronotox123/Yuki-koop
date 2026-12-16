@@ -938,7 +938,11 @@ const Art = (() => {
     if (world === 'meer') { // Seetang
       for (let i = 0; i < 5; i++) { c.strokeStyle = i % 2 ? '#2e9b6c' : '#3fb07d'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 12 + i * 6, by); c.quadraticCurveTo(cx - 20 + i * 8, by - 20, cx - 10 + i * 5, by - 40); c.stroke(); } c.lineCap = 'butt'; return;
     }
-    if (world === 'weltall') { // Weltraum-Kiste
+    if (world === 'lava') { // glühender Lava-Stein
+      shadow(c, cx, by, 16); c.fillStyle = '#4a3a35'; c.beginPath(); c.moveTo(cx - 20, by); c.lineTo(cx - 16, by - 22); c.lineTo(cx - 4, by - 34); c.lineTo(cx + 12, by - 28); c.lineTo(cx + 20, by); c.closePath(); c.fill(); c.strokeStyle = '#231a17'; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = '#ff7a1a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx - 8, by - 26); c.lineTo(cx - 2, by - 14); c.lineTo(cx - 8, by - 4); c.moveTo(cx + 8, by - 22); c.lineTo(cx + 4, by - 10); c.stroke(); return;
+    }
+    if (world === 'weltall' || world === 'burg') { // Kiste
       shadow(c, cx, by, 16); rrect(c, cx - 17, by - 32, 34, 32, 4, '#7a86a8', '#2a3048', 2); c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx - 14, by - 29); c.lineTo(cx + 14, by - 3); c.moveTo(cx + 14, by - 29); c.lineTo(cx - 14, by - 3); c.stroke(); return;
     }
     // Urzeit-Farn
