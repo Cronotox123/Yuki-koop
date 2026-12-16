@@ -751,6 +751,17 @@ const Art = (() => {
     else { c.fillStyle = '#fff'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText('★★★', cx, cy + 6); }
   }
   // Denkblase mit Bild: plate = "Freund auf den anderen Knopf", help = "Freund retten", team = "Taste E zusammen"
+  // Xbox-Controller-Knopf B: roter runder Knopf mit weißem B
+  function padB(c, x, y, r) {
+    c.save();
+    c.fillStyle = '#222'; c.beginPath(); c.arc(x, y, r + 2, 0, Math.PI * 2); c.fill();
+    const g = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, '#ff7a7a'); g.addColorStop(1, '#d81e1e');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff'; c.font = `bold ${Math.round(r * 1.3)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('B', x, y + r * 0.08);
+    c.restore();
+  }
   function thought(c, x, y, kind, t, alpha, other) {
     c.save(); c.globalAlpha = Math.max(0, alpha); c.translate(x, y + Math.sin(t * 3) * 3);
     circle(c, -14, 34, 4, '#fff', '#333', 1.5); circle(c, -8, 24, 6, '#fff', '#333', 1.5);
@@ -782,11 +793,14 @@ const Art = (() => {
       c.save(); c.translate(0, -8); c.rotate(kind === 'komm' ? Math.sin(t * 10) * 0.35 : 0); c.fillText(kind === 'super' ? '👍' : '👋', 0, 0); c.restore();
       c.textBaseline = 'alphabetic';
     } else if (kind === 'team') {
-      rrect(c, -36, -24, 30, 30, 6, '#eee', '#333', 2);
-      c.fillStyle = '#222'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText('E', -21, -2);
+      rrect(c, -42, -22, 26, 26, 6, '#eee', '#333', 2);
+      c.fillStyle = '#222'; c.font = 'bold 19px sans-serif'; c.textAlign = 'center'; c.fillText('E', -29, -2);
+      padB(c, -1, -9, 13);
+      c.save(); c.translate(26, -8); c.scale(0.8, 0.8); c.translate(-14, 7);
       c.fillStyle = `hsl(${(t * 200) % 360},90%,55%)`; c.beginPath(); c.moveTo(14, -30); c.lineTo(2, -4); c.lineTo(12, -4); c.lineTo(6, 16); c.lineTo(26, -12); c.lineTo(15, -12); c.lineTo(22, -30); c.closePath(); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 1.5; c.stroke();
+      c.restore();
     }
     c.restore(); c.globalAlpha = 1;
   }
-  return { pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

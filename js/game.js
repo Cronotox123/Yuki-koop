@@ -887,7 +887,7 @@ const Game = (() => {
     Art.rrect(c, bx - 4, by - 4, bw + 8, 26, 12, 'rgba(0,0,0,0.5)');
     const full = G.team >= 1;
     Art.rrect(c, bx, by, Math.max(10, bw * G.team), 18, 9, full ? `hsl(${(t * 200) % 360},90%,60%)` : '#ffd23f');
-    c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText(full ? 'TEAM-KRAFT!  Taste E' : 'Team-Kraft', midX, by + 14);
+    c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; if (full) { const lb = 'TEAM-KRAFT!  Taste E oder', lw = c.measureText(lb).width, x0 = midX - (lw + 26) / 2; c.textAlign = 'left'; c.fillText(lb, x0, by + 14); Art.padB(c, x0 + lw + 15, by + 9, 9); c.textAlign = 'center'; } else c.fillText('Team-Kraft', midX, by + 14);
     // Boss-Leben
     const boss = G.enemies.find(e => ENEMY_DEF[e.type].boss);
     if (boss) {
@@ -925,8 +925,8 @@ const Game = (() => {
       key(hx, hy + 76, 96, local ? 'Leer / Enter' : 'Leertaste');
       c.save(); c.translate(hx + 130, hy + 126); c.scale(0.55, 0.55); Art.hero(c, 0, 0, { hero: me.hero, fx: 1, moving: false, atkT: (t * 2) % 1, inv: 0 }, t); c.restore();
       // Team
-      key(hx + 168, hy + 76, 30, 'E');
-      c.fillStyle = `hsl(${(t * 200) % 360},90%,55%)`; c.beginPath(); const bx = hx + 214, by = hy + 74; c.moveTo(bx + 8, by); c.lineTo(bx - 4, by + 18); c.lineTo(bx + 4, by + 18); c.lineTo(bx - 2, by + 34); c.lineTo(bx + 14, by + 12); c.lineTo(bx + 6, by + 12); c.lineTo(bx + 12, by); c.closePath(); c.fill();
+      key(hx + 160, hy + 76, 30, 'E'); Art.padB(c, hx + 207, hy + 91, 13);
+      c.fillStyle = `hsl(${(t * 200) % 360},90%,55%)`; c.beginPath(); const bx = hx + 230, by = hy + 74; c.moveTo(bx + 8, by); c.lineTo(bx - 4, by + 18); c.lineTo(bx + 4, by + 18); c.lineTo(bx - 2, by + 34); c.lineTo(bx + 14, by + 12); c.lineTo(bx + 6, by + 12); c.lineTo(bx + 12, by); c.closePath(); c.fill();
       // Gefühls-Blasen
       ['❤️', '👍', '👋'].forEach((e, i) => { key(hx + i * 80, hy + 132, 26, local ? String(i + 1) : String(i + 1)); c.font = '22px sans-serif'; c.textAlign = 'left'; c.fillText(e, hx + i * 80 + 32, hy + 155); });
       c.globalAlpha = 1;
