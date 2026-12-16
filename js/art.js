@@ -598,6 +598,14 @@ const Art = (() => {
       c.save(); c.shadowColor = '#fff'; c.shadowBlur = 14;
       if (it.type === 'egg') egg(c, it.x, it.y - 18 + b * 0.5, 1.3, t); else gear(c, it.x, it.y - 18 + b * 0.5, 1.3, t);
       c.restore();
+    } else if (it.type === 'kidz') {
+      // schlafendes Baby: liegt zusammengerollt, Zzz steigt auf
+      const kind = it.id % 3 === 1 ? 'trici' : 'baby', br = Math.sin(t * 2 + it.id) * 1.5;
+      shadow(c, it.x, it.y, 14);
+      c.save(); c.translate(it.x, it.y - 6); c.rotate(-1.35); c.scale(1, 1 + br * 0.02); pet(c, 0, 10, kind, 0, false); c.restore();
+      c.font = 'bold 16px sans-serif'; c.textAlign = 'center';
+      for (let k = 0; k < 3; k++) { const ph = (t * 0.6 + k / 3) % 1; c.globalAlpha = Math.min(1, (1 - ph) * 2); c.fillStyle = '#fff'; c.strokeStyle = '#335'; c.lineWidth = 3; const zx = it.x + 12 + ph * 14, zy = it.y - 26 - ph * 30; c.strokeText('z', zx, zy); c.fillText('z', zx, zy); }
+      c.globalAlpha = 1;
     } else if (it.type === 'kid') {
       // verstecktes Baby: duckt sich, guckt hervor und winkt (mit Glitzern, damit man es findet)
       const peek = Math.max(0, Math.sin(t * 1.6 + it.id)), kind = it.id % 3 === 1 ? 'trici' : 'baby';

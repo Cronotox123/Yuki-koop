@@ -180,7 +180,8 @@ const Game = (() => {
     for (const [x, y] of bushes) { if (got.length >= 3) break; if (far(x, y, 4)) { got.push([x, y]); G.kidBush.add(key(x, y)); } }
     for (const m of [5, 4, 3, 2, 1]) for (const [x, y] of cand) { if (got.length >= KIDS) break; if (far(x, y, m)) got.push([x, y]); }
     G.kids = [0, got.length];
-    for (const [x, y] of got) if (!G.kidBush.has(key(x, y))) addItem('kid', x * TILE + 24, y * TILE + 40);
+    // jedes dritte Baby schläft: erst mit einem Hieb oder Schuss in der Nähe aufwecken
+    let n = 0; for (const [x, y] of got) if (!G.kidBush.has(key(x, y))) addItem(n++ % 3 === 1 ? 'kidz' : 'kid', x * TILE + 24, y * TILE + 40);
   }
   function addItem(type, x, y) { const it = { id: G.nextId++, type, x, y }; G.items.push(it); return it; }
   function addEnemy(type, x, y) {
@@ -324,6 +325,7 @@ const Game = (() => {
     if (p.down) return;
     const h = HEROES[p.hero];
     p.atkT = 1;
+    for (const it of G.items) if (it.type === 'kidz' && U.dist(p.x, p.y, it.x, it.y) < 110) { it.type = 'kid'; it.wake = G.time; emit({ s: 'hop', fx: 'star', x: it.x, y: it.y, n: 12, txt: '❗', col: '#ffe066' }); }
     if (G.ball) kickBall(p, 640);
     if (h.atk === 'schwert' || h.atk === 'biss') {
       // Nahkampf: großer Hieb-Bogen vor dem Helden + kleiner Bereich direkt am Körper (leichter zu treffen)
@@ -1449,9 +1451,11 @@ const Game = (() => {
       Art.rrect(c, midX - w / 2, 60, w * boss.hp / boss.maxHp, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
       c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän', krake: '🐙 Robo-Krake' }[boss.type], midX, 73);
     }
+    // schlafendes Baby in der Nähe: Angriffs-Knopf zeigen (aufwecken!)
+    for (const it of G.items) if (it.type === 'kidz' && U.dist(me.x, me.y, it.x, it.y) < 150) { const bob = Math.abs(Math.sin(t * 5)) * 5; Art.rrect(c, it.x + ox - 46, it.y + oy - 86 - bob, 92, 34, 12, 'rgba(0,0,0,0.55)'); c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(G.role === 'local' ? '⚔' : 'Leer', it.x + ox - 16, it.y + oy - 63 - bob); Art.padB(c, it.x + ox + 26, it.y + oy - 69 - bob, 11); }
     // Hinweis auf noch versteckte Babys: nach dem Auftrag (oder nach 2 Minuten) zeigen kleine Herzen am Rand, wo sie sind
     if (G.kids && G.kids[0] < G.kids[1] && (G.goalDone || G.time - (G.lvT0 || 0) > 120)) {
-      const spots = G.items.filter(it => it.type === 'kid').map(it => [it.x, it.y]);
+      const spots = G.items.filter(it => it.type === 'kid' || it.type === 'kidz').map(it => [it.x, it.y]);
       for (const k of G.kidBush || []) spots.push([(k % 1000) * TILE + 24, Math.floor(k / 1000) * TILE + 40]);
       for (const [x, y] of spots) {
         const sx = x + ox, sy = y - 20 + oy;
