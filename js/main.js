@@ -575,6 +575,9 @@
     c.fillStyle = 'rgba(10,12,40,0.9)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
     // Feuerwerk
     for (let i = 0; i < 6; i++) { const ph = (t * 0.6 + i / 6) % 1, fx = 120 + ((i * 263) % 720), fy = 140 - ph * 40; for (let k = 0; k < 10; k++) { const a = k * 0.628; Art.circle(c, fx + Math.cos(a) * ph * 70, fy + Math.sin(a) * ph * 70, 4 * (1 - ph) + 1, `hsl(${i * 60},90%,65%)`); } }
+    // Konfetti regnet herab
+    for (let i = 0; i < 60; i++) { const sp = 0.18 + (i % 5) * 0.03, ph = (t * sp + i * 0.173) % 1, x = (i * 151) % VIEW_W + Math.sin(t * 2 + i) * 18, y = ph * (VIEW_H + 30) - 15;
+      c.save(); c.translate(x, y); c.rotate(t * (2 + i % 3) + i); c.scale(1, Math.abs(Math.sin(t * 4 + i)) * 0.8 + 0.2); c.fillStyle = ['#ff5a5a', '#ffe14d', '#4de3ff', '#5fd35a', '#ff7ac8', '#b06bff'][i % 6]; c.fillRect(-5, -3, 10, 6); c.restore(); }
     c.textAlign = 'center'; c.font = 'bold 64px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000';
     c.strokeText('IHR SEID HELDEN!', VIEW_W / 2, 200); c.fillStyle = '#ffe066'; c.fillText('IHR SEID HELDEN!', VIEW_W / 2, 200);
     c.font = 'bold 30px sans-serif'; c.lineWidth = 5; const line = (txt, y) => { c.strokeText(txt, VIEW_W / 2, y); c.fillStyle = '#fff'; c.fillText(txt, VIEW_W / 2, y); };
