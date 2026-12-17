@@ -1439,6 +1439,8 @@ const Game = (() => {
       const th = G.level.theme || (G.level.boss ? 'boss' : G.level.world), lava = th === 'lava', space = th === 'weltall', sky = th === 'wolken';
       const x0 = Math.max(0, Math.floor(camX / TILE) - 1), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE) - 1), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const g0 = G.grid[y][x]; if (g0 === '~') { Art.liquid(c, x * TILE, y * TILE, lava, space, t, sky);
+          // Lava: Dampf und Funken steigen auf
+          if (lava && (x * 3 + y * 5) % 7 === 0) { const ph = (t * 0.6 + x * 0.37 + y * 0.21) % 1; c.fillStyle = `rgba(255,${180 + ph * 60},${120 + ph * 100},${0.35 * (1 - ph)})`; c.beginPath(); c.arc(x * TILE + 24 + Math.sin(ph * 6 + x) * 6, y * TILE + 20 - ph * 50, 6 + ph * 12, 0, Math.PI * 2); c.fill(); }
           // Wellen schwappen ans Ufer
           if (!lava && !space && !sky) for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const r2 = G.grid[y + dy]; const n2 = r2 && r2[x + dx]; if (!n2 || n2 === '~' || n2 === '#' || n2 === 'R') continue;
             const w = (Math.sin(t * 2.2 + x * 0.9 + y * 0.7) + 1) / 2, d = 5 + w * 6; c.strokeStyle = `rgba(255,255,255,${0.25 + w * 0.35})`; c.lineWidth = 3; c.beginPath();
