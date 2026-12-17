@@ -925,9 +925,11 @@ const Art = (() => {
     const c = cv.getContext('2d');
     const th = THEMES[level.theme || (level.boss ? 'boss' : level.world)] || THEMES.wald;
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // Schachbrett nur noch zart: helle Kacheln halb durchscheinend über die dunklen
+    const floorFill = (x, y, px, py) => { c.fillStyle = th.floor[0]; c.fillRect(px, py, TILE, TILE); if ((x + y) % 2) { c.globalAlpha = 0.55; c.fillStyle = th.floor[1]; c.fillRect(px, py, TILE, TILE); c.globalAlpha = 1; } };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = grid[y][x], px = x * TILE, py = y * TILE;
-      c.fillStyle = th.floor[(x + y) % 2]; c.fillRect(px, py, TILE, TILE);
+      floorFill(x, y, px, py);
       if (ch === '{' || ch === '}') { c.fillStyle = th.deep ? '#5fb8e8' : '#3a3f48'; c.fillRect(px, py, TILE, TILE); const d = ch === '}' ? 1 : -1; for (let k = 0; k < 2; k++) { const ay = py + 14 + k * 20; poly(c, [[px + 14, ay - d * 6], [px + 24, ay + d * 6], [px + 34, ay - d * 6]], 'rgba(255,255,255,0.85)'); } }
       // kleine Boden-Details je Welt (Steinchen, Muscheln, Funkeln)
       if (ch === '.' && rnd() < 0.18) { const dx = px + 6 + rnd() * 36, dy = py + 6 + rnd() * 36;
@@ -942,12 +944,27 @@ const Art = (() => {
       if (ch === ',') { c.fillStyle = th.path; c.fillRect(px, py, TILE, TILE); c.fillStyle = 'rgba(0,0,0,0.06)'; circle(c, px + 12 + rnd() * 24, py + 12 + rnd() * 24, 3, 'rgba(120,90,40,0.35)'); }
       if (ch === '^') for (let i = 0; i < 3; i++) { const fx = px + 8 + rnd() * 32, fy = py + 8 + rnd() * 32; circle(c, fx, fy, 4, ['#ff6fa8', '#ffe14d', '#fff'][i]); circle(c, fx, fy, 1.5, '#f90'); }
       if ((ch === '.' || ch === '1' || ch === '2') && rnd() < 0.25 && th.wall === 'tree') { c.strokeStyle = 'rgba(0,80,0,0.35)'; c.lineWidth = 2; const gx = px + rnd() * 40, gy = py + 10 + rnd() * 30; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx - 3, gy - 7); c.moveTo(gx + 4, gy); c.lineTo(gx + 5, gy - 8); c.stroke(); }
-      if (ch === '@') { c.fillStyle = th.floor[(x + y) % 2]; c.fillRect(px, py, TILE, TILE); }
+      if (ch === '@') floorFill(x, y, px, py);
       if (ch === '~' && th.sky) { const g = c.createLinearGradient(0, py, 0, py + TILE); g.addColorStop(0, '#9fd8ff'); g.addColorStop(1, '#7cc4ff'); c.fillStyle = g; c.fillRect(px, py, TILE, TILE); if (rnd() < 0.3) { const cx = px + rnd() * 30 + 9, cy = py + rnd() * 30 + 9; circle(c, cx, cy, 6, 'rgba(255,255,255,0.55)'); circle(c, cx + 7, cy + 2, 5, 'rgba(255,255,255,0.55)'); } }
       else if (ch === '~' && th.space) { c.fillStyle = '#05060f'; c.fillRect(px, py, TILE, TILE); for (let i = 0; i < 3; i++) circle(c, px + rnd() * 48, py + rnd() * 48, rnd() * 1.6 + 0.4, ['#fff', '#9cf', '#ffd'][i]); }
       else if (ch === '~' && th.lava) { c.fillStyle = '#e84a10'; c.fillRect(px, py, TILE, TILE); for (let i = 0; i < 3; i++) circle(c, px + 8 + rnd() * 32, py + 8 + rnd() * 32, 4 + rnd() * 5, ['#ffb02e', '#ffd23f', '#ff7a1a'][i]); }
       else if (ch === '~' && th.deep) { c.fillStyle = '#0b3d72'; c.fillRect(px, py, TILE, TILE); c.fillStyle = 'rgba(80,160,230,0.25)'; c.fillRect(px, py, TILE, 6); }
       else if (ch === '~') { c.fillStyle = th.water; c.fillRect(px, py, TILE, TILE); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(px + 8, py + 18); c.quadraticCurveTo(px + 16, py + 12, px + 24, py + 18); c.moveTo(px + 22, py + 34); c.quadraticCurveTo(px + 30, py + 28, px + 38, py + 34); c.stroke(); }
+    }
+    // weiche Licht- und Schattenflecken auf dem Boden (wirkt natürlicher als reines Schachbrett)
+    {
+      const plain = (ch) => !'~{}<>;i#'.includes(ch);
+      c.save(); c.beginPath();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (plain(grid[y][x])) c.rect(x * TILE, y * TILE, TILE, TILE);
+      c.clip();
+      const n = Math.ceil(W * H / 5);
+      for (let i = 0; i < n; i++) {
+        const bx = rnd() * W * TILE, by = rnd() * H * TILE, r = 50 + rnd() * 90, light = rnd() < 0.5;
+        const g = c.createRadialGradient(bx, by, 0, bx, by, r);
+        g.addColorStop(0, light ? (th.space || th.deep ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,230,0.09)') : 'rgba(0,0,0,0.07)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g; c.fillRect(bx - r, by - r, r * 2, r * 2);
+      }
+      c.restore();
     }
     // Wände in zweitem Durchgang (damit sie überlappen dürfen)
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
