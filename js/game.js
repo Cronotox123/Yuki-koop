@@ -259,6 +259,7 @@ const Game = (() => {
     const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
     if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
     if (ev.s === 'coin' && ev.x != null) (G.flyGems = G.flyGems || []).push({ x: ev.x, y: ev.y - 16, t: 0 });
+    if (ev.s === 'heart' && ev.x != null && ev.hp != null) (G.flyHearts = G.flyHearts || []).push({ x: ev.x, y: ev.y - 16, t: 0, left: G.role === 'local' ? ev.hp === 0 : ev.hp === G.myIdx });
     if (ev.s === 'win' && ev.alb === 'boss') G.bossFlash = 0.6;
     if (ev.s === 'pop' && ev.x != null) (G.poofs = G.poofs || []).push({ x: ev.x, y: ev.y, t: 0, m: ev.fx === 'metal' || ev.fx === 'pop', r: Math.random() * 6 });
     if (ev.bub) { addBubble(ev.bp, ev.bub, ev.bt || 3); if (ev.bub === 'herz' || ev.bub === 'super' || ev.bub === 'komm') (G.cheer = G.cheer || [])[ev.bp] = G.time; }
@@ -1205,7 +1206,7 @@ const Game = (() => {
         else if (it.type === 'lost') { if (!(it.wait > G.time)) { it.dead = true; G.herd.push({ x: it.x, y: it.y, hx: it.hx, hy: it.hy, kind: it.kind, owner: p.idx }); emit({ s: 'free', fx: 'heart', x: it.x, y: it.y, n: 10 }); } }
         else if (it.type === 'egg' || it.type === 'part' || it.type === 'chest' || it.type === 'bone') { if (!p.carry && !(it.wait > G.time)) { p.carry = it.type; p.carryHome = { x: it.hx || it.x, y: it.hy || it.y }; it.dead = true; emit({ s: 'egg', fx: 'star', x: it.x, y: it.y, n: 10 }); } }
         else if (it.type === 'ride' || it.type === 'fly') { if (!(p.ride > 0) && !((p.rideCd || 0) > G.time)) { p.rideKind = it.type; p.ride = it.type === 'fly' ? 20 : 25; p.rideHome = { x: it.x, y: it.y }; it.dead = true; emit({ s: 'team', fx: 'team', x: it.x, y: it.y, n: 16 }); } }
-        else if (it.type === 'heart') { if (p.hp < MAX_HP) { p.hp++; it.dead = true; emit({ s: 'heart', fx: 'heart', x: it.x, y: it.y, n: 8, txt: '+1', col: '#ff3d6e' }); } }
+        else if (it.type === 'heart') { if (p.hp < MAX_HP) { p.hp++; it.dead = true; emit({ s: 'heart', fx: 'heart', x: it.x, y: it.y, n: 8, txt: '+1', col: '#ff3d6e', hp: p.idx }); } }
         else if (it.type === 'star') {
           it.dead = true; G.stars++;
           const left = G.starsTotal - G.stars;
@@ -1606,6 +1607,9 @@ const Game = (() => {
     G.flyGems = (G.flyGems || []).filter(q => (q.t += dt) < 0.6);
     for (const q of G.flyGems) { const k = q.t / 0.6, e = k * k, tx = camX + 26, ty = camY + 70, x = q.x + (tx - q.x) * e, y = q.y + (ty - q.y) * e - Math.sin(k * Math.PI) * 60, w = 7 * (1 - k * 0.4);
       c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(x, y - w * 1.3); c.lineTo(x + w, y); c.lineTo(x, y + w * 1.3); c.lineTo(x - w, y); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
+    // eingesammelte Herzen fliegen zur Herz-Anzeige des Helden
+    G.flyHearts = (G.flyHearts || []).filter(q => (q.t += dt) < 0.7);
+    for (const q of G.flyHearts) { const k = q.t / 0.7, e = k * k, tx = camX + (q.left ? 90 : VIEW_W - 90), ty = camY + 28, x = q.x + (tx - q.x) * e, y = q.y + (ty - q.y) * e - Math.sin(k * Math.PI) * 70; Art.heartShape(c, x, y, 10 * (1 - k * 0.3), '#ff3d6e', '#fff'); }
     // Hieb-Bögen und Treffer-Blitze
     G.slashes = (G.slashes || []).filter(q => (q.t += dt) < 0.26);
     for (const q of G.slashes) { const hero = G.players[q.by] ? G.players[q.by].hero : 'mecha'; Art.slash(c, q, hero); }
