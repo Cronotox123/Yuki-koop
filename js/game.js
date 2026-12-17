@@ -1706,7 +1706,12 @@ const Game = (() => {
     const need = goalNeed(), have = Math.min(goalHave(), need);
     if (need && need <= 8) {
       const w = need * 38 + 24; panel(midX - w / 2, 8, w, 40);
-      for (let i = 0; i < need; i++) Art.goalIcon(c, G.goal, midX - (need - 1) * 19 + i * 38, 28, 1, i < have, t);
+      // gerade geschafftes Ziel-Symbol hüpft groß auf und funkelt
+      if (G.goalShown == null || have < G.goalShown) G.goalShown = have; if (have > G.goalShown) { G.goalShown = have; G.goalPopT = G.time; }
+      const pk = G.time - (G.goalPopT || -9);
+      for (let i = 0; i < need; i++) { const x = midX - (need - 1) * 19 + i * 38, pop = i === have - 1 && pk < 0.6 ? Math.sin(pk / 0.6 * Math.PI) : 0;
+        if (pop) { c.save(); c.translate(x, 28); c.scale(1 + pop * 0.7, 1 + pop * 0.7); Art.goalIcon(c, G.goal, 0, 0, 1, true, t); c.restore(); for (let j = 0; j < 6; j++) { const a = j * 1.047 + pk * 3; Art.star(c, x + Math.cos(a) * 30 * pop, 28 + Math.sin(a) * 30 * pop, 4, 1.6, '#ffe066'); } }
+        else Art.goalIcon(c, G.goal, x, 28, 1, i < have, t); }
     } else if (need) {
       panel(midX - 80, 8, 160, 40); Art.goalIcon(c, G.goal, midX - 48, 28, 1, true, t);
       c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'left'; c.fillText(have + ' / ' + need, midX - 26, 36);
