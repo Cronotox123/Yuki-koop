@@ -1276,7 +1276,8 @@ const Art = (() => {
   // gerettetes Dino-Baby, das hinter den Helden herhüpft
   // welches Baby an Platz i läuft: grün, blau (Trici), rosa, und jedes 10. ist golden
   function babyKind(i) { return i % 10 === 9 ? 'gold' : i % 3 === 1 ? 'trici' : i % 5 === 2 ? 'pink' : 'baby'; }
-  function pet(c, x, y, animal, t, moving, noShadow) {
+  function pet(c, x, y, animal, t, moving, noShadow, sc) {
+    if (sc && sc !== 1) { c.save(); c.translate(x, y); c.scale(sc, sc); pet(c, 0, 0, animal, t, moving, noShadow); c.restore(); return; }
     const hop = moving ? Math.abs(Math.sin(t * 12)) * 6 : Math.abs(Math.sin(t * 3)) * 2;
     if (!noShadow) shadow(c, x, y, 9);
     let sk = animal === 'trici' ? 'trici' : animal === 'pink' ? 'babypink' : animal === 'gold' ? 'babygold' : 'dino';
