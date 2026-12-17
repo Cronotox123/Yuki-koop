@@ -1760,6 +1760,8 @@ const Game = (() => {
     Art.rrect(c, bx - 4, by - 4, bw + 8, 26, 12, 'rgba(0,0,0,0.5)');
     const full = G.team >= 1;
     Art.rrect(c, bx, by, Math.max(10, bw * G.team), 18, 9, full ? `hsl(${(t * 200) % 360},90%,60%)` : '#ffd23f');
+    // Glanz-Streifen läuft über den Balken
+    { const fw = Math.max(10, bw * G.team), sx = bx + ((t * (full ? 260 : 90)) % (fw + 60)) - 30; c.save(); c.beginPath(); c.roundRect ? c.roundRect(bx, by, fw, 18, 9) : c.rect(bx, by, fw, 18); c.clip(); c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.moveTo(sx, by); c.lineTo(sx + 14, by); c.lineTo(sx + 4, by + 18); c.lineTo(sx - 10, by + 18); c.fill(); c.restore(); }
     c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; if (full) { const lb = 'TEAM-KRAFT!  Taste E oder', lw = c.measureText(lb).width, x0 = midX - (lw + 26) / 2; c.textAlign = 'left'; c.fillText(lb, x0, by + 14); Art.padB(c, x0 + lw + 15, by + 9, 9); c.textAlign = 'center'; } else c.fillText('Team-Kraft', midX, by + 14);
     // Boss-Leben
     const boss = G.enemies.find(e => ENEMY_DEF[e.type].boss);
