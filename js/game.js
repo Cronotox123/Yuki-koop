@@ -1645,6 +1645,10 @@ const Game = (() => {
     for (const b of G.bubbles) { const p = G.players[b.p]; if (p && p.here && !p.down) Art.thought(c, p.x, p.y - 70, b.kind, t, Math.min(1, b.t * 3, (b.t0 - b.t) * 6), G.players[1 - b.p]); }
     drawGoalArrow(c);
     c.restore();
+    // wütender Boss: der Bildrand pulsiert leicht rot
+    if (G.level.boss && !G.bossDead && G.enemies.some(e => e.rage && ENEMY_DEF[e.type] && ENEMY_DEF[e.type].boss && !e.dead)) {
+      if (!G.rageG) { const g = c.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.4, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62); g.addColorStop(0, 'rgba(255,30,30,0)'); g.addColorStop(1, 'rgba(255,30,30,1)'); G.rageG = g; }
+      c.globalAlpha = 0.12 + 0.1 * Math.max(0, Math.sin(G.time * 4)); c.fillStyle = G.rageG; c.fillRect(0, 0, VIEW_W, VIEW_H); c.globalAlpha = 1; }
     // Lava-Welt: warmes, leicht pulsierendes Glühen von unten
     if (G.level.world === 'lava' && !G.dark) { if (!G.lavaGlow) { const g = c.createLinearGradient(0, VIEW_H, 0, VIEW_H * 0.35); g.addColorStop(0, 'rgba(255,90,20,1)'); g.addColorStop(1, 'rgba(255,90,20,0)'); G.lavaGlow = g; }
       c.globalAlpha = 0.13 + Math.sin(G.time * 1.6) * 0.04; c.fillStyle = G.lavaGlow; c.fillRect(0, VIEW_H * 0.35, VIEW_W, VIEW_H * 0.65); c.globalAlpha = 1; }
