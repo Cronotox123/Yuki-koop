@@ -163,7 +163,7 @@ const Art = (() => {
     if (back) return;
     c.save(); c.translate(15, -42); c.rotate(a);
     rrect(c, -3, -4, 11, 8, 2, '#333', '#000', 1.5);
-    c.shadowColor = '#4ff'; c.shadowBlur = 12; rrect(c, 7, -3.5, 32, 7, 3.5, '#bff', '#2ee', 1.5); c.shadowBlur = 0;
+    rrect(c, 4, -8, 38, 16, 8, 'rgba(80,255,255,0.18)'); rrect(c, 5, -6, 36, 12, 6, 'rgba(80,255,255,0.25)'); rrect(c, 7, -3.5, 32, 7, 3.5, '#bff', '#2ee', 1.5);
     c.restore();
     swingArc(c, p, 15, -42, 44, 'rgba(120,255,255,A)');
   }
@@ -189,7 +189,7 @@ const Art = (() => {
     const a = p.atkT > 0 ? (-1.4 + (1 - p.atkT) * 2.8) : -0.7;
     c.save(); c.translate(9, -24); c.rotate(a);
     rrect(c, -2, -3, 9, 6, 2, '#333');
-    c.shadowColor = '#4ff'; c.shadowBlur = 12; rrect(c, 6, -3, 28, 6, 3, '#9ff', '#4ff', 1.5); c.shadowBlur = 0;
+    rrect(c, 3, -7.5, 34, 15, 7.5, 'rgba(80,255,255,0.18)'); rrect(c, 4, -5.5, 32, 11, 5.5, 'rgba(80,255,255,0.25)'); rrect(c, 6, -3, 28, 6, 3, '#9ff', '#4ff', 1.5);
     c.restore();
     swingArc(c, p, 9, -24, 38, 'rgba(120,255,255,A)');
   }
