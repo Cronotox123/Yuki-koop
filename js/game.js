@@ -1675,13 +1675,23 @@ const Game = (() => {
       c.globalAlpha = 0.13 + Math.sin(G.time * 1.6) * 0.04; c.fillStyle = G.lavaGlow; c.fillRect(0, VIEW_H * 0.35, VIEW_W, VIEW_H * 0.65); c.globalAlpha = 1; }
     // Eis-Welt: frostiger, weißlicher Bildrand
     if (G.level.world === 'eis' && !G.dark) { if (!G.frostG) { const g = c.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.45, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62); g.addColorStop(0, 'rgba(235,248,255,0)'); g.addColorStop(1, 'rgba(235,248,255,0.4)'); G.frostG = g; } c.fillStyle = G.frostG; c.fillRect(0, 0, VIEW_W, VIEW_H); }
-    const fancy = !window.LOWFX; // bei Ruckeln werden die Licht-Effekte weggelassen
+    const fancy = !window.LOWFX, rainy = G.level.id === 'wald1b' || G.level.id === 'pirat3'; // bei Ruckeln werden die Licht-Effekte weggelassen
     // Wüste: gleißende Sonne oben rechts mit kleinen Lichtkreisen
     if (fancy && G.level.world === 'wueste' && !G.dark && !G.level.boss) { if (!G.sunG) { const g = c.createRadialGradient(VIEW_W - 40, 20, 0, VIEW_W - 40, 20, 340); g.addColorStop(0, 'rgba(255,245,200,0.55)'); g.addColorStop(0.4, 'rgba(255,220,150,0.18)'); g.addColorStop(1, 'rgba(255,220,150,0)'); G.sunG = g; }
       c.fillStyle = G.sunG; c.fillRect(VIEW_W - 380, 0, 380, 360); const pul = 0.8 + Math.sin(G.time * 0.9) * 0.2;
       for (const [f, r, col] of [[0.35, 18, '255,240,200'], [0.55, 10, '255,200,150'], [0.8, 26, '200,230,255']]) { c.fillStyle = `rgba(${col},${0.16 * pul})`; c.beginPath(); c.arc(VIEW_W - 40 - f * 520, 20 + f * 300, r, 0, Math.PI * 2); c.fill(); } }
+    // Regen-Level: Regentropfen und kleine Pfützen-Ringe (nur Bild)
+    if (rainy && fancy) {
+      c.fillStyle = 'rgba(30,40,70,0.12)'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+      c.strokeStyle = 'rgba(210,225,255,0.55)'; c.lineWidth = 1.5; c.beginPath();
+      for (let i = 0; i < 90; i++) { const sp = 0.9 + (i % 7) * 0.08, ph = (G.time * sp + i * 0.137) % 1, x = ((i * 97.3 + ph * 120 - camX * 0.6) % (VIEW_W + 120) + VIEW_W + 120) % (VIEW_W + 120) - 60, y = ph * (VIEW_H + 40) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 16); }
+      c.stroke();
+      c.strokeStyle = 'rgba(220,235,255,0.5)'; c.lineWidth = 1.2;
+      for (let i = 0; i < 14; i++) { const ph = (G.time * 1.4 + i * 0.29) % 1, x = (i * 173 + Math.floor(G.time * 1.4 + i * 0.29) * 61) % VIEW_W, y = 60 + (i * 89 + Math.floor(G.time * 1.4 + i * 0.29) * 37) % (VIEW_H - 80); c.globalAlpha = 1 - ph; c.beginPath(); c.ellipse(x, y, 3 + ph * 12, (3 + ph * 12) * 0.4, 0, 0, Math.PI * 2); c.stroke(); }
+      c.globalAlpha = 1;
+    }
     // Dschungel: bunte Schmetterlinge flattern herum
-    if ((G.level.world === 'wald' || G.level.world === 'bonus') && !G.dark && !G.level.boss) for (let i = 0; i < 3; i++) {
+    if ((G.level.world === 'wald' || G.level.world === 'bonus') && !G.dark && !G.level.boss && G.level.id !== 'wald1b') for (let i = 0; i < 3; i++) {
       const T = G.time * 0.35 + i * 2.1, x = ((Math.sin(T * 0.7 + i) * 0.45 + 0.5) * VIEW_W + i * 300 - camX * 0.15) % (VIEW_W + 60), y = (Math.sin(T * 1.3 + i * 3) * 0.35 + 0.5) * VIEW_H, fl = Math.abs(Math.sin(G.time * 14 + i)), col = ['#ff7ac8', '#ffd23f', '#7ad3ff'][i];
       c.save(); c.translate(x < 0 ? x + VIEW_W + 60 : x, y); c.scale(1.5, 1.5); c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1;
       for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 5 * fl, -3, 6 * fl + 1, 5, sd * 0.4, 0, Math.PI * 2); c.fill(); c.stroke(); c.beginPath(); c.ellipse(sd * 4 * fl, 4, 4 * fl + 1, 3.5, -sd * 0.4, 0, Math.PI * 2); c.fill(); }
@@ -1694,8 +1704,8 @@ const Game = (() => {
     if (G.level.world === 'weltall') { const n = Math.floor(G.time / 4.5), k = (G.time % 4.5) / 0.9; if (k < 1) { const sx = ((n * 397) % 700) + 150, sy = ((n * 211) % 180) + 30, x = sx + k * 260, y = sy + k * 110, a = Math.sin(k * Math.PI);
       const g = c.createLinearGradient(x - 90, y - 38, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,230,${a})`); c.strokeStyle = g; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 90, y - 38); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt'; c.globalAlpha = a; Art.star(c, x, y, 6, 2.5, '#fff'); c.globalAlpha = 1; } }
     if (fancy && G.level.world === 'meer' && !G.dark) Art.caustics(c, G.time, camX, camY);
-    if (fancy && !G.dark && !G.level.boss) Art.sunRays(c, G.level.theme || G.level.world, G.time, camX);
-    if (fancy && !G.dark && !G.level.boss) Art.cloudShadows(c, G.level.theme || G.level.world, G.time, camX, camY);
+    if (fancy && !rainy && !G.dark && !G.level.boss) Art.sunRays(c, G.level.theme || G.level.world, G.time, camX);
+    if (fancy && !rainy && !G.dark && !G.level.boss) Art.cloudShadows(c, G.level.theme || G.level.world, G.time, camX, camY);
     if (!G.dark) Art.ambience(c, G.level.world, dt, G.time, camX, camY);
     Art.vignette(c);
     drawHud(c, dt, ox - camX, oy - camY);
