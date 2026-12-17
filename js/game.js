@@ -70,7 +70,7 @@ const Game = (() => {
 
   function load(lv) {
     const L = LEVELS[lv]; if (!L) return;
-    G.lv = lv; G.level = L; G.H = L.map.length; G.W = L.map[0].length;
+    G.lv = lv; G.level = L; G.shipRow = null; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
@@ -1452,6 +1452,18 @@ const Game = (() => {
       if (th2 === 'burg' || th2 === 'boss') { const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.grid[y][x] === '#' && (x * 7 + y * 3) % 9 === 0) { const on = Math.sin(t * 3 + x * 1.3 + y) > 0.2, px = x * TILE + 24, py = y * TILE + 24, col = (x + y) % 3 ? '#ff3d3d' : '#ffb02e';
           Art.circle(c, px, py, 5, on ? col : '#5a2020', '#222', 1.5); if (on) { c.globalAlpha = 0.3; Art.circle(c, px, py, 11, col); c.globalAlpha = 1; } } } }
+    // Piraten-Bucht: ein kleines Segelschiff kreuzt auf dem Wasser
+    if (G.level.world === 'pirat' && !G.level.boss) {
+      if (G.shipRow == null) { let best = -1, br = -1; for (let y = 0; y < G.H; y++) { let n = 0; for (let x = 0; x < G.W; x++) if (G.grid[y][x] === '~') n++; if (n > best) { best = n; br = y; } } G.shipRow = best >= 8 ? br : -1; }
+      if (G.shipRow >= 0) { const span = G.W * TILE, sx = (t * 26) % (span + 200) - 100, gx = Math.floor(sx / TILE), row = G.grid[G.shipRow];
+        if (row[gx] === '~' && row[Math.max(0, gx - 1)] === '~' && row[Math.min(G.W - 1, gx + 1)] === '~') { const sy = G.shipRow * TILE + 34 + Math.sin(t * 2) * 2;
+          c.save(); c.translate(sx, sy); c.rotate(Math.sin(t * 1.6) * 0.05);
+          c.fillStyle = '#7a4a22'; c.beginPath(); c.moveTo(-26, -6); c.lineTo(26, -6); c.lineTo(18, 6); c.lineTo(-18, 6); c.closePath(); c.fill(); c.strokeStyle = '#3a2210'; c.lineWidth = 2; c.stroke();
+          c.fillStyle = '#3a2210'; c.fillRect(-1.5, -40, 3, 34);
+          c.fillStyle = '#fff6e0'; c.beginPath(); c.moveTo(2, -38); c.quadraticCurveTo(20, -24, 2, -10); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-2, -36); c.quadraticCurveTo(-16, -24, -2, -12); c.closePath(); c.fill();
+          c.fillStyle = '#111'; c.fillRect(1, -48, 12, 8); c.fillStyle = '#fff'; c.beginPath(); c.arc(7, -44, 2, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-34, 8); c.quadraticCurveTo(-28, 4, -22, 8); c.stroke();
+          c.restore(); } } }
     const vx0 = camX - 60, vx1 = camX + VIEW_W + 60, vy0 = camY - 80, vy1 = camY + VIEW_H + 120;
     const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
     // Boden-Objekte
