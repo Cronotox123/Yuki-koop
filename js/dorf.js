@@ -278,6 +278,9 @@ const Dorf = (() => {
     if (!plan(shown).includes('riesenrad')) tree(c, 690, 250, 1.1, t);
     for (let k = 0; k < huts; k++) hut(c, hx[k], 255, 0.8, ['#c98a4a', '#b87840', '#d89a5a'][k % 3]);
     if (night) for (let k = 0; k < huts; k++) { const fl = 0.7 + Math.sin(t * 6 + k) * 0.15; c.globalAlpha = fl * 0.5; C(c, hx[k], 238, 26, '#ffd23f'); c.globalAlpha = 1; Art.rrect(c, hx[k] - 7, 230, 14, 14, 3, '#ffe9a0', '#7a5a2a', 2); }
+    // Sternschnuppe über dem Dorf in der Nacht
+    if (night) { const n = Math.floor(t / 6), k = (t % 6) / 1.1; if (k < 1) { const sx = ((n * 331) % 600) + 80, sy = ((n * 97) % 80) + 20, x = sx + k * 240, y = sy + k * 90, a = Math.sin(k * Math.PI);
+      const g = c.createLinearGradient(x - 80, y - 30, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,220,${a})`); c.strokeStyle = g; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 80, y - 30); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt'; } }
     // Glühwürmchen in der Nacht
     if (night) for (let k = 0; k < 18; k++) { const fx = (k * 157 + Math.sin(t * 0.7 + k) * 40) % W, fy = 300 + (k * 61) % 220 + Math.cos(t + k) * 14; c.globalAlpha = (Math.sin(t * 3 + k * 2) + 1) / 2; C(c, fx, fy, 3, '#e8ff7a'); C(c, fx, fy, 7, 'rgba(232,255,122,0.25)'); } c.globalAlpha = 1;
     // Dino-Zug (ab 350 Dinos): fährt vor den Hütten im Kreis durchs Dorf
