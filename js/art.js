@@ -1550,6 +1550,7 @@ const Art = (() => {
   let darkCv = null;
   // Dunkelheit: in halber Auflösung, Lichter als fertiges Kreis-Bild (viel schneller als Verläufe pro Bild)
   let lightImg = null;
+  let warmImg = null;
   function darkness(c, lights, alpha) {
     const DW = VIEW_W / 2, DH = VIEW_H / 2;
     if (!darkCv) { darkCv = document.createElement('canvas'); darkCv.width = DW; darkCv.height = DH; }
@@ -1564,6 +1565,11 @@ const Art = (() => {
     }
     d.globalCompositeOperation = 'source-over';
     c.drawImage(darkCv, 0, 0, VIEW_W, VIEW_H);
+    // Fackeln und Lava werfen warmes, flackerndes Licht
+    if (!warmImg) { warmImg = document.createElement('canvas'); warmImg.width = warmImg.height = 128; const l = warmImg.getContext('2d'), g = l.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,150,50,0.55)'); g.addColorStop(0.5, 'rgba(255,110,30,0.2)'); g.addColorStop(1, 'rgba(255,90,20,0)'); l.fillStyle = g; l.fillRect(0, 0, 128, 128); }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [x, y, r, w] of lights) { if (!w || x < -r || y < -r || x > VIEW_W + r || y > VIEW_H + r) continue; const rr = w === 1 ? r * 0.75 : r * 1.3; c.globalAlpha = w === 1 ? 0.35 : 0.22; c.drawImage(warmImg, x - rr, y - rr, rr * 2, rr * 2); }
+    c.restore();
   }
   // Neue Gegner
   ENEMY_DRAW.dieb = function (c, e, t) {

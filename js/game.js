@@ -1615,8 +1615,8 @@ const Game = (() => {
       const sx = x => x - camX + ox, sy = y => y - camY + oy, L = [];
       const pr = G.easy ? 210 : 175;
       for (const p of G.players) if (p.here) L.push([sx(p.x), sy(p.y - 20), p.down ? 90 : pr]);
-      for (const q of G.torches) if (q.lit) L.push([sx(q.x * TILE + 24), sy(q.y * TILE + 10), 260 + Math.sin(t * 9 + q.x) * 6]);
-      for (const q of G.lavaTiles) { const X = sx(q.x * TILE + 24), Y = sy(q.y * TILE + 24); if (X > -80 && X < VIEW_W + 80 && Y > -80 && Y < VIEW_H + 80) L.push([X, Y, 62]); }
+      for (const q of G.torches) if (q.lit) L.push([sx(q.x * TILE + 24), sy(q.y * TILE + 10), 260 + Math.sin(t * 9 + q.x) * 6, 1]);
+      for (const q of G.lavaTiles) { const X = sx(q.x * TILE + 24), Y = sy(q.y * TILE + 24); if (X > -80 && X < VIEW_W + 80 && Y > -80 && Y < VIEW_H + 80) L.push([X, Y, 62, 2]); }
       if (G.portal && G.portal.open) L.push([sx(G.portal.x * TILE + 24), sy(G.portal.y * TILE + 24), 150]);
       for (const sh of G.shots) L.push([sx(sh.x), sy(sh.y), 50]);
       const lit = G.torches.filter(q => q.lit).length, need = G.torches.length || 1;
