@@ -1636,6 +1636,10 @@ const Game = (() => {
     // Eis-Welt: frostiger, weißlicher Bildrand
     if (G.level.world === 'eis' && !G.dark) { if (!G.frostG) { const g = c.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.45, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62); g.addColorStop(0, 'rgba(235,248,255,0)'); g.addColorStop(1, 'rgba(235,248,255,0.4)'); G.frostG = g; } c.fillStyle = G.frostG; c.fillRect(0, 0, VIEW_W, VIEW_H); }
     const fancy = !window.LOWFX; // bei Ruckeln werden die Licht-Effekte weggelassen
+    // Wüste: gleißende Sonne oben rechts mit kleinen Lichtkreisen
+    if (fancy && G.level.world === 'wueste' && !G.dark && !G.level.boss) { if (!G.sunG) { const g = c.createRadialGradient(VIEW_W - 40, 20, 0, VIEW_W - 40, 20, 340); g.addColorStop(0, 'rgba(255,245,200,0.55)'); g.addColorStop(0.4, 'rgba(255,220,150,0.18)'); g.addColorStop(1, 'rgba(255,220,150,0)'); G.sunG = g; }
+      c.fillStyle = G.sunG; c.fillRect(VIEW_W - 380, 0, 380, 360); const pul = 0.8 + Math.sin(G.time * 0.9) * 0.2;
+      for (const [f, r, col] of [[0.35, 18, '255,240,200'], [0.55, 10, '255,200,150'], [0.8, 26, '200,230,255']]) { c.fillStyle = `rgba(${col},${0.16 * pul})`; c.beginPath(); c.arc(VIEW_W - 40 - f * 520, 20 + f * 300, r, 0, Math.PI * 2); c.fill(); } }
     // Weltall: ab und zu saust eine Sternschnuppe vorbei
     if (G.level.world === 'weltall') { const n = Math.floor(G.time / 4.5), k = (G.time % 4.5) / 0.9; if (k < 1) { const sx = ((n * 397) % 700) + 150, sy = ((n * 211) % 180) + 30, x = sx + k * 260, y = sy + k * 110, a = Math.sin(k * Math.PI);
       const g = c.createLinearGradient(x - 90, y - 38, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,230,${a})`); c.strokeStyle = g; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 90, y - 38); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt'; c.globalAlpha = a; Art.star(c, x, y, 6, 2.5, '#fff'); c.globalAlpha = 1; } }
