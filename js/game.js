@@ -1574,6 +1574,18 @@ const Game = (() => {
     }
     // Sortierte Objekte (nach y)
     const list = [], list2 = [];
+    // Eis-Welt: kleine Pinguine watscheln herum und weichen den Helden aus (nur Bild)
+    if (G.level.world === 'eis' && !G.level.boss) { if (!G.peng || G.peng.lv !== G.lv) { G.peng = []; G.peng.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) if (G.grid[y][x] === '.' && G.grid[y][x - 1] === '.' && G.grid[y][x + 1] === '.' && (((x * 73856093) ^ (y * 19349663)) >>> 0) % 100 < 4 && G.peng.length < 6 && !G.peng.some(q => Math.abs(q.hx - x * TILE) + Math.abs(q.hy - y * TILE) < 300)) G.peng.push({ hx: x * TILE + 24, hy: y * TILE + 34, x: x * TILE + 24, y: y * TILE + 34, f: 1, mv: 0 }); }
+      for (const q of G.peng) { let nx = 0, ny = 0; for (const p of G.players) if (p.here && Math.hypot(p.x - q.x, p.y - q.y) < 80) { nx += q.x - p.x; ny += q.y - p.y; }
+        const d = Math.hypot(nx, ny); let vx = 0, vy = 0; if (d > 0) { vx = nx / d * 90; vy = ny / d * 90; } else if (Math.hypot(q.hx - q.x, q.hy - q.y) > 4) { const a = Math.atan2(q.hy - q.y, q.hx - q.x); vx = Math.cos(a) * 30; vy = Math.sin(a) * 30; }
+        const ox = q.x + vx * dt, oy = q.y + vy * dt; if (Math.hypot(ox - q.hx, oy - q.hy) < 70 && isFree(ox, oy)) { q.x = ox; q.y = oy; } q.mv = vx || vy ? 1 : 0; if (Math.abs(vx) > 1) q.f = vx > 0 ? 1 : -1;
+        if (!vis(q.x, q.y)) continue;
+        list.push([q.y, () => { const w = q.mv ? Math.sin(t * 16) * 0.22 : Math.sin(t * 2 + q.hx) * 0.05, hop = q.mv ? Math.abs(Math.sin(t * 16)) * 3 : 0; c.save(); c.translate(q.x, q.y); c.fillStyle = "rgba(0,0,0,0.18)"; c.beginPath(); c.ellipse(0, 1, 11, 4, 0, 0, Math.PI * 2); c.fill();
+          c.translate(0, -hop); c.rotate(w); c.scale(q.f * 1.25, 1.25);
+          c.fillStyle = '#ff9a1a'; c.beginPath(); c.ellipse(-5, 0, 5, 2.5, 0, 0, Math.PI * 2); c.ellipse(5, 0, 5, 2.5, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#25304a'; c.beginPath(); c.ellipse(0, -14, 11, 15, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(2, -11, 7, 11, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#25304a'; c.beginPath(); c.ellipse(-9, -12, 3.5, 9, 0.3 + (q.mv ? Math.sin(t * 16) * 0.4 : 0), 0, Math.PI * 2); c.fill();
+          Art.circle(c, 4, -22, 2.4, '#fff'); Art.circle(c, 4.8, -22, 1.3, '#111'); c.fillStyle = '#ff9a1a'; c.beginPath(); c.moveTo(8, -20); c.lineTo(15, -18); c.lineTo(8, -16); c.fill(); c.restore(); }]); } }
     for (const [k, hp] of G.cracks) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.crack(c, x * TILE, y * TILE, hp, t)]); }
     for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) {
       // Busch wackelt, wenn ein Held daneben läuft
