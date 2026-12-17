@@ -1811,7 +1811,9 @@ const Art = (() => {
   let causImg = null;
   function caustics(c, t, camX, camY) {
     if (!causImg) { causImg = document.createElement('canvas'); causImg.width = causImg.height = 256; const q = causImg.getContext('2d'); q.strokeStyle = 'rgba(200,240,255,1)'; q.lineWidth = 2.2; let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, rr = 14 + r() * 22; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { q.beginPath(); for (let k = 0; k <= 7; k++) { const a = k / 7 * Math.PI * 2, w = rr * (0.75 + 0.25 * Math.sin(k * 2.3 + i)); q.lineTo(x + ox + Math.cos(a) * w, y + oy + Math.sin(a) * w * 0.8); } q.stroke(); } } }
+      for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, rr = 14 + r() * 22; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { q.beginPath(); for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2, w = rr * (0.8 + 0.2 * Math.sin(a * 3 + i)); q.lineTo(x + ox + Math.cos(a) * w, y + oy + Math.sin(a) * w * 0.8); } q.stroke(); } } }
+      // weichzeichnen (nur einmal beim Erstellen), damit die Lichtnetze sanft wirken
+      try { const b = document.createElement('canvas'); b.width = b.height = 256; const bq = b.getContext('2d'); bq.filter = 'blur(1.6px)'; bq.drawImage(causImg, 0, 0); q.clearRect(0, 0, 256, 256); q.drawImage(b, 0, 0); q.globalAlpha = 0.5; q.drawImage(b, 0, 0); q.globalAlpha = 1; } catch (e) {}
     c.save(); c.globalCompositeOperation = 'lighter';
     for (let L = 0; L < 1; L++) {
       const ox = (((L ? -t * 9 : t * 14) - camX) % 256 + 256) % 256, oy = (((L ? t * 6 : -t * 4) - camY) % 256 + 256) % 256;
