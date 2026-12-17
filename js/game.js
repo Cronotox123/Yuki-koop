@@ -1677,6 +1677,12 @@ const Game = (() => {
     if (fancy && G.level.world === 'wueste' && !G.dark && !G.level.boss) { if (!G.sunG) { const g = c.createRadialGradient(VIEW_W - 40, 20, 0, VIEW_W - 40, 20, 340); g.addColorStop(0, 'rgba(255,245,200,0.55)'); g.addColorStop(0.4, 'rgba(255,220,150,0.18)'); g.addColorStop(1, 'rgba(255,220,150,0)'); G.sunG = g; }
       c.fillStyle = G.sunG; c.fillRect(VIEW_W - 380, 0, 380, 360); const pul = 0.8 + Math.sin(G.time * 0.9) * 0.2;
       for (const [f, r, col] of [[0.35, 18, '255,240,200'], [0.55, 10, '255,200,150'], [0.8, 26, '200,230,255']]) { c.fillStyle = `rgba(${col},${0.16 * pul})`; c.beginPath(); c.arc(VIEW_W - 40 - f * 520, 20 + f * 300, r, 0, Math.PI * 2); c.fill(); } }
+    // Dschungel: bunte Schmetterlinge flattern herum
+    if ((G.level.world === 'wald' || G.level.world === 'bonus') && !G.dark && !G.level.boss) for (let i = 0; i < 3; i++) {
+      const T = G.time * 0.35 + i * 2.1, x = ((Math.sin(T * 0.7 + i) * 0.45 + 0.5) * VIEW_W + i * 300 - camX * 0.15) % (VIEW_W + 60), y = (Math.sin(T * 1.3 + i * 3) * 0.35 + 0.5) * VIEW_H, fl = Math.abs(Math.sin(G.time * 14 + i)), col = ['#ff7ac8', '#ffd23f', '#7ad3ff'][i];
+      c.save(); c.translate(x < 0 ? x + VIEW_W + 60 : x, y); c.scale(1.5, 1.5); c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1;
+      for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 5 * fl, -3, 6 * fl + 1, 5, sd * 0.4, 0, Math.PI * 2); c.fill(); c.stroke(); c.beginPath(); c.ellipse(sd * 4 * fl, 4, 4 * fl + 1, 3.5, -sd * 0.4, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = '#333'; c.fillRect(-1, -6, 2, 12); c.restore(); }
     // Wüste: ab und zu rollt ein Steppenläufer durchs Bild
     if (G.level.world === 'wueste' && !G.dark && !G.level.boss) { const n = Math.floor(G.time / 11), k = (G.time % 11) / 4.5; if (k < 1) { const x = -40 + k * (VIEW_W + 80), y = 300 + ((n * 137) % 180) - Math.abs(Math.sin(k * 18)) * 22, r = 15;
       c.save(); c.translate(x, y); c.rotate(k * 30); c.strokeStyle = '#9a7040'; c.lineWidth = 2; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(Math.cos(i * 2.4) * 4, Math.sin(i * 2.4) * 4, r - (i % 3) * 3, i, i + 4.2); c.stroke(); } c.strokeStyle = '#c49a5e'; c.lineWidth = 1.2; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(0, 0, r - 2 - i * 2, i * 1.3, i * 1.3 + 3.5); c.stroke(); } c.restore();
