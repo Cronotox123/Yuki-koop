@@ -1696,6 +1696,12 @@ const Game = (() => {
       for (let i = 0; i < 14; i++) { const ph = (G.time * 1.4 + i * 0.29) % 1, x = (i * 173 + Math.floor(G.time * 1.4 + i * 0.29) * 61) % VIEW_W, y = 60 + (i * 89 + Math.floor(G.time * 1.4 + i * 0.29) * 37) % (VIEW_H - 80); c.globalAlpha = 1 - ph; c.beginPath(); c.ellipse(x, y, 3 + ph * 12, (3 + ph * 12) * 0.4, 0, 0, Math.PI * 2); c.stroke(); }
       c.globalAlpha = 1;
     }
+    // Korallen-Riff: kleine Fischschwärme ziehen vorbei
+    if (G.level.world === 'meer' && !G.dark && !G.level.boss) for (let sw = 0; sw < 2; sw++) {
+      const dir = sw ? -1 : 1, span = VIEW_W + 300, bx = ((G.time * (40 + sw * 15) * dir + sw * 500 - camX * 0.3) % span + span) % span - 150, by = 120 + sw * 230 + Math.sin(G.time * 0.8 + sw) * 30, col = sw ? '#ffb02e' : '#ff7a9a';
+      for (let f = 0; f < 6; f++) { const fx = bx - dir * (f % 3) * 22 + Math.sin(G.time * 3 + f) * 4, fy = by + (f - 2.5) * 12 + Math.cos(G.time * 2 + f) * 4, w = Math.sin(G.time * 12 + f) * 3;
+        c.fillStyle = col; c.beginPath(); c.ellipse(fx, fy, 8, 4.5, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(fx - dir * 6, fy); c.lineTo(fx - dir * 13, fy - 5 + w); c.lineTo(fx - dir * 13, fy + 5 + w); c.closePath(); c.fill();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(fx + dir * 4, fy - 1, 1.8, 0, Math.PI * 2); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(fx + dir * 4.4, fy - 1, 0.9, 0, Math.PI * 2); c.fill(); } }
     // Dschungel: bunte Schmetterlinge flattern herum
     if ((G.level.world === 'wald' || G.level.world === 'bonus') && !G.dark && !G.level.boss && G.level.id !== 'wald1b') for (let i = 0; i < 3; i++) {
       const T = G.time * 0.35 + i * 2.1, x = ((Math.sin(T * 0.7 + i) * 0.45 + 0.5) * VIEW_W + i * 300 - camX * 0.15) % (VIEW_W + 60), y = (Math.sin(T * 1.3 + i * 3) * 0.35 + 0.5) * VIEW_H, fl = Math.abs(Math.sin(G.time * 14 + i)), col = ['#ff7ac8', '#ffd23f', '#7ad3ff'][i];
