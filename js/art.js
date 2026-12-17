@@ -1049,6 +1049,14 @@ const Art = (() => {
       c.strokeStyle = 'rgba(30,90,30,0.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + Math.cos(a0 + 3) * r * 0.8, ly + Math.sin(a0 + 3) * r * 0.6); c.stroke();
       if (rnd() < 0.35) { for (let k = 0; k < 5; k++) { const a = k * 1.256; c.fillStyle = '#ff9ec8'; c.beginPath(); c.ellipse(lx + Math.cos(a) * 3.5, ly - 2 + Math.sin(a) * 3, 3.2, 2, a, 0, Math.PI * 2); c.fill(); } circle(c, lx, ly - 2, 2, '#ffe14d'); }
     }
+    // Lava: dunkle Krusten-Schollen in der Lava und ein glühender Felsrand am Ufer
+    if (th.lava) { const isL = (a, b2) => a >= 0 && b2 >= 0 && a < W && b2 < H && grid[b2][a] === '~';
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!isL(x, y)) continue; const px = x * TILE, py = y * TILE;
+        if (rnd() < 0.3) { const cx = px + 10 + rnd() * 28, cy = py + 10 + rnd() * 28, r = 5 + rnd() * 6; c.fillStyle = 'rgba(120,30,5,0.55)'; c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * 1.047 + rnd() * 0.4, rr = r * (0.7 + rnd() * 0.5); c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.8); } c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,230,120,0.6)'; c.lineWidth = 1.2; c.stroke(); }
+        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { if (isL(x + dx, y + dy) || x + dx < 0 || y + dy < 0 || x + dx >= W || y + dy >= H) continue;
+          const ex = dx === 1 ? px + TILE - 5 : px, ey = dy === 1 ? py + TILE - 5 : py, ew = dx ? 5 : TILE, eh = dy ? 5 : TILE;
+          c.fillStyle = '#3a2418'; c.fillRect(ex, ey, ew, eh); c.fillStyle = 'rgba(255,200,80,0.8)'; if (dx) c.fillRect(dx === 1 ? ex - 2 : ex + 5, ey, 2, eh); else c.fillRect(ex, dy === 1 ? ey - 2 : ey + 5, ew, 2);
+          for (let k = 0; k < 3; k++) circle(c, ex + (dx ? 2.5 : 6 + k * 16 + rnd() * 6), ey + (dy ? 2.5 : 6 + k * 16 + rnd() * 6), 3 + rnd() * 2, '#4a3022'); } } }
     // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '.' || rnd() > 0.22) continue; const px = x * TILE + rnd() * 20, py = y * TILE + 14 + rnd() * 22, w = 26 + rnd() * 22;
