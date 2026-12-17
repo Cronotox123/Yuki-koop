@@ -348,13 +348,27 @@ const Art = (() => {
   function gloss(c, x, y, rx, ry) { c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.ellipse(x, y, rx, ry, -0.5, 0, Math.PI * 2); c.fill(); }
   // Augenbrauen + rote Augen über ein Roboter-Gesicht (für Bosse)
   function angry(c, x, y, gap, r) {
-    for (const sx of [-1, 1]) { c.shadowColor = '#f00'; c.shadowBlur = 12; circle(c, x + sx * gap, y, r, '#ff2a2a', '#000', 1.5); c.shadowBlur = 0; circle(c, x + sx * gap + r * 0.3, y - r * 0.3, r * 0.35, '#fff'); }
+    for (const sx of [-1, 1]) { circle(c, x + sx * gap, y, r * 1.9, 'rgba(255,30,30,0.28)'); circle(c, x + sx * gap, y, r, '#ff2a2a', '#000', 1.5); circle(c, x + sx * gap + r * 0.3, y - r * 0.3, r * 0.35, '#fff'); }
     c.strokeStyle = '#111'; c.lineWidth = r * 0.8; c.lineCap = 'round';
     c.beginPath(); c.moveTo(x - gap - r * 1.5, y - r * 2.4); c.lineTo(x - gap + r * 1.3, y - r * 1.3); c.moveTo(x + gap + r * 1.5, y - r * 2.4); c.lineTo(x + gap - r * 1.3, y - r * 1.3); c.stroke(); c.lineCap = 'butt';
   }
+  // Treffer: Gegner leuchtet kurz weiß auf (über ein kleines Zwischenbild), danach kurzes Blinken
+  let flashCv = null;
   function enemy(c, e, t) {
+    const fn = ENEMY_DRAW[e.type]; if (!fn) return;
+    if (e.hurt > 0.12 && !e.boss2) {
+      const S = 420, sc = Math.min(2, Math.max(1, Math.abs(c.getTransform().a))), N = Math.ceil(S * sc);
+      if (!flashCv) flashCv = document.createElement('canvas');
+      if (flashCv.width !== N) { flashCv.width = N; flashCv.height = N; }
+      const f = flashCv.getContext('2d'); f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, N, N);
+      f.setTransform(sc, 0, 0, sc, (S / 2 - e.x) * sc, (S * 0.68 - e.y) * sc);
+      fn(f, e, t); f.globalAlpha = 1;
+      f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-atop'; f.fillStyle = 'rgba(255,255,255,0.75)'; f.fillRect(0, 0, N, N); f.globalCompositeOperation = 'source-over';
+      c.drawImage(flashCv, e.x - S / 2, e.y - S * 0.68, S, S);
+      return;
+    }
     if (e.hurt > 0 && Math.floor(t * 25) % 2) c.globalAlpha = 0.5;
-    const fn = ENEMY_DRAW[e.type]; if (fn) fn(c, e, t);
+    fn(c, e, t);
     c.globalAlpha = 1;
   }
   const ENEMY_DRAW = {

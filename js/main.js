@@ -12,9 +12,20 @@
   // ---------- Hilfen ----------
   function el(html) { ui.innerHTML = html; return ui; }
   function on(sel, fn) { const b = ui.querySelector(sel); if (b) b.addEventListener('click', e => { Sound.init(); Sound.play('click'); fn(e); }); }
+  // Auflösung: nie mehr als nötig (sehr große Bildschirme werden gedeckelt), bei Ruckeln automatisch etwas weniger
+  let quality = 1, slowT = 0, noBlur = false;
   function resize() {
-    const dpr = window.devicePixelRatio || 1;
-    cv.width = Math.floor(innerWidth * dpr); cv.height = Math.floor(innerHeight * dpr);
+    const dpr = window.devicePixelRatio || 1, cap = Math.min(1, 2400 / (innerWidth * dpr), 1500 / (innerHeight * dpr));
+    const k = dpr * cap * quality;
+    cv.width = Math.max(320, Math.floor(innerWidth * k)); cv.height = Math.max(180, Math.floor(innerHeight * k));
+  }
+  function watchSpeed(gap) {
+    if (mode !== 'play' || gap > 200 || document.hidden) return;
+    if (gap > 26) slowT += gap; else slowT = Math.max(0, slowT - gap * 0.5);
+    if (slowT > 2500) { slowT = 0;
+      if (!noBlur) { noBlur = true; Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get: () => 0, set: () => {} }); }
+      else if (quality > 0.55) { quality = Math.max(0.55, quality * 0.8); resize(); }
+    }
   }
   addEventListener('resize', resize); resize();
 
@@ -390,7 +401,7 @@
   // ---------- Spielschleife ----------
   let last = performance.now(), lastRaf = 0;
   // Absturzschutz: ein Fehler in einem Bild darf das Spiel nie einfrieren
-  function frame(now) { lastRaf = now; try { tick(now, true); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
+  function frame(now) { if (lastRaf) watchSpeed(now - lastRaf); lastRaf = now; try { tick(now, true); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
   // Wenn das Fenster des Gastgebers im Hintergrund ist, läuft die Welt trotzdem weiter
   try {
     const W = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' })));
