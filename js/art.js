@@ -1012,6 +1012,19 @@ const Art = (() => {
       if (r < 0.24) { c.strokeStyle = 'rgba(150,100,40,0.16)'; c.lineWidth = 2; const ox = px + 4 + rnd() * 10, oy = py + 10 + rnd() * 16; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(ox, oy + k * 7); c.quadraticCurveTo(ox + 10, oy + k * 7 - 4, ox + 20, oy + k * 7); c.quadraticCurveTo(ox + 28, oy + k * 7 + 3, ox + 34, oy + k * 7); c.stroke(); } }
       else if (th.wall === 'palisade') { const sx = px + 10 + rnd() * 28, sy = py + 10 + rnd() * 28; if (r < 0.27) star(c, sx, sy, 6, 2.6, '#ff8a5a', 'rgba(150,60,20,0.5)'); else { c.fillStyle = '#fff1dc'; c.beginPath(); c.moveTo(sx - 5, sy + 3); c.quadraticCurveTo(sx, sy - 8, sx + 5, sy + 3); c.closePath(); c.fill(); c.strokeStyle = 'rgba(180,120,80,0.6)'; c.lineWidth = 1; c.stroke(); } }
     }
+    // Wolken-Insel: flauschige Wolkenbäusche im Boden; Tempel: Steinplatten mit feinen Rissen
+    if (th.wall === 'cloud') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '.' || rnd() > 0.35) continue; const px = x * TILE + 8 + rnd() * 24, py = y * TILE + 14 + rnd() * 20;
+      for (let k = 0; k < 3; k++) circle(c, px + k * 9, py - (k === 1 ? 4 : 0), 8 - Math.abs(k - 1) * 2, 'rgba(170,190,235,0.16)');
+      for (let k = 0; k < 3; k++) circle(c, px + k * 9 - 1, py - 2 - (k === 1 ? 4 : 0), 6 - Math.abs(k - 1) * 2, 'rgba(255,255,255,0.8)');
+    }
+    if (th.wall === 'temple') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const ch = grid[y][x]; if (!(ch === '.' || ch === '1' || ch === '2')) continue; const px = x * TILE, py = y * TILE;
+      c.fillStyle = 'rgba(110,80,40,0.14)'; c.fillRect(px, py + TILE - 2, TILE, 2); c.fillRect(px + TILE - 2, py, 2, TILE);
+      c.fillStyle = 'rgba(255,245,210,0.18)'; c.fillRect(px, py, TILE, 2); c.fillRect(px, py, 2, TILE);
+      const r = rnd(); if (r < 0.18) { c.strokeStyle = 'rgba(100,75,40,0.3)'; c.lineWidth = 1.3; c.beginPath(); let cx = px + 6 + rnd() * 20, cy = py + 4 + rnd() * 10; c.moveTo(cx, cy); for (let k = 0; k < 4; k++) { cx += 3 + rnd() * 7; cy += 4 + rnd() * 6; c.lineTo(cx, cy); } c.stroke(); }
+      else if (r < 0.26) { for (let k = 0; k < 2; k++) circle(c, px + 6 + rnd() * 36, py + 40 + rnd() * 5, 3 + rnd() * 2, 'rgba(80,140,60,0.45)'); }
+    }
     // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '.' || rnd() > 0.22) continue; const px = x * TILE + rnd() * 20, py = y * TILE + 14 + rnd() * 22, w = 26 + rnd() * 22;
