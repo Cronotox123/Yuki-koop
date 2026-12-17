@@ -70,7 +70,7 @@ const Game = (() => {
 
   function load(lv) {
     const L = LEVELS[lv]; if (!L) return;
-    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.flyStars = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
+    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.flyStars = null; G.portSeen = false; G.joyT = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
@@ -1610,6 +1610,10 @@ const Game = (() => {
         if (!p.down) { c.globalAlpha = 0.75; c.strokeStyle = p.idx === 1 ? '#ffb02e' : '#4de3ff'; c.lineWidth = 3; c.beginPath(); c.ellipse(p.x, p.y, 20, 7, 0, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
         // Sprung: in der Luft etwas gestreckt, beim Landen kurz platt gedrückt
         const was = p.jzPrev || 0; p.jzPrev = p.jz || 0; if (was > 4 && !(p.jz > 0)) p.landT = G.time;
+        // Tor geht auf: die Helden machen kleine Freudensprünge
+        if (G.portal && G.portal.open && !G.portSeen) { G.portSeen = true; G.joyT = G.time; } if (!(G.portal && G.portal.open)) G.portSeen = false;
+        const jk = G.time - (G.joyT == null ? -9 : G.joyT), joy = jk < 1.2 && !p.down && !(p.jz > 0) ? Math.abs(Math.sin(jk * Math.PI * 2.5)) * 16 * (1 - jk / 1.2) : 0;
+        if (joy > 0.5) { c.save(); c.translate(0, -joy); Art.hero(c, p.x, p.y, p, t); c.restore(); if (jk < 0.9) for (let i = 0; i < 3; i++) { const a = G.time * 3 + i * 2.1 + p.idx; Art.star(c, p.x + Math.cos(a) * 26, p.y - 70 - joy + Math.sin(a) * 8, 5, 2, '#ffe066', '#b07800'); } return; }
         // Treffer: Held zuckt kurz zusammen (Herz verloren)
         if (p.hpSeen != null && p.hp < p.hpSeen) p.hitT = G.time; p.hpSeen = p.hp;
         const hk = G.time - (p.hitT == null ? -9 : p.hitT), hsq = hk < 0.22 ? -Math.sin(hk / 0.22 * Math.PI) * 0.16 : 0;
