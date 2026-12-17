@@ -1450,6 +1450,7 @@ const Game = (() => {
             else { const xx = x * TILE + (dx > 0 ? TILE - d : d); c.moveTo(xx, y * TILE + 3); c.quadraticCurveTo(xx + dx * 4, y * TILE + 24, xx, y * TILE + TILE - 3); }
             c.stroke(); } }
         else if (g0 === '<' || g0 === '>' || g0 === '{' || g0 === '}') Art.belt(c, x * TILE, y * TILE, g0, G.level.world === 'meer', t);
+        else if (g0 === '#' && space && (x * 7 + y * 3) % 3 === 0) { const a = (Math.sin(t * 2.5 + x * 1.3 + y * 0.7) + 1) / 2; Art.glowDot(c, x * TILE + 24, y * TILE + 30, 15, '255,255,255', a * 0.8); }
         else if (g0 === 'i' && (x * 5 + y * 3) % 4 === 0) { const a = Math.sin(t * 1.7 + x * 2.1 + y * 1.3); if (a > 0.75) { const k = (a - 0.75) / 0.25; c.globalAlpha = k; Art.star(c, x * TILE + 12 + (x * 13) % 24, y * TILE + 10 + (y * 7) % 26, 5 * k + 1, 1.2, '#fff'); c.globalAlpha = 1; } } }
     }
     // Roboter-Burg: kleine Warnlampen an den Metallwänden blinken
@@ -1757,6 +1758,11 @@ const Game = (() => {
       c.save(); c.translate(x < 0 ? x + VIEW_W + 60 : x, y); c.scale(1.5, 1.5); c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1;
       for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 5 * fl, -3, 6 * fl + 1, 5, sd * 0.4, 0, Math.PI * 2); c.fill(); c.stroke(); c.beginPath(); c.ellipse(sd * 4 * fl, 4, 4 * fl + 1, 3.5, -sd * 0.4, 0, Math.PI * 2); c.fill(); }
       c.fillStyle = '#333'; c.fillRect(-1, -6, 2, 12); c.restore(); }
+    // Wolken-Insel: ein kleiner Vogelschwarm zieht in Keilform vorbei
+    if (G.level.world === 'wolken' && !G.level.boss) { const n = Math.floor(G.time / 14), k = (G.time % 14) / 7; if (k < 1) { const bx = VIEW_W + 60 - k * (VIEW_W + 260), by = 90 + ((n * 173) % 260);
+      c.strokeStyle = 'rgba(60,70,110,0.75)'; c.lineWidth = 2.2; c.lineCap = 'round';
+      for (let i = 0; i < 5; i++) { const off = Math.ceil(i / 2) * (i % 2 ? 1 : -1), x = bx + Math.abs(off) * 22, y = by + off * 16 + Math.sin(G.time * 3 + i) * 3, w = Math.sin(G.time * 9 + i * 1.7) * 5;
+        c.beginPath(); c.moveTo(x - 9, y - w); c.quadraticCurveTo(x - 4, y - 5, x, y); c.quadraticCurveTo(x + 4, y - 5, x + 9, y - w); c.stroke(); } c.lineCap = 'butt'; } }
     // Wüste: ab und zu rollt ein Steppenläufer durchs Bild
     if (G.level.world === 'wueste' && !G.dark && !G.level.boss) { const n = Math.floor(G.time / 11), k = (G.time % 11) / 4.5; if (k < 1) { const x = -40 + k * (VIEW_W + 80), y = 300 + ((n * 137) % 180) - Math.abs(Math.sin(k * 18)) * 22, r = 15;
       c.save(); c.translate(x, y); c.rotate(k * 30); c.strokeStyle = '#9a7040'; c.lineWidth = 2; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(Math.cos(i * 2.4) * 4, Math.sin(i * 2.4) * 4, r - (i % 3) * 3, i, i + 4.2); c.stroke(); } c.strokeStyle = '#c49a5e'; c.lineWidth = 1.2; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(0, 0, r - 2 - i * 2, i * 1.3, i * 1.3 + 3.5); c.stroke(); } c.restore();
