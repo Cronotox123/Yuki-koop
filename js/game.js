@@ -1740,7 +1740,7 @@ const Game = (() => {
     if (fancy && G.level.world === 'meer' && !G.dark) Art.caustics(c, G.time, camX, camY);
     if (fancy && !rainy && !G.dark && !G.level.boss) Art.sunRays(c, G.level.theme || G.level.world, G.time, camX);
     if (fancy && !rainy && !G.dark && !G.level.boss) Art.cloudShadows(c, G.level.theme || G.level.world, G.time, camX, camY);
-    if (!G.dark) Art.ambience(c, G.level.world, dt, G.time, camX, camY);
+    if (!G.dark) Art.ambience(c, ((G.level.theme || (G.level.boss ? 'boss' : G.level.world)) === 'boss') ? 'burg' : G.level.world, dt, G.time, camX, camY);
     Art.vignette(c);
     drawHud(c, dt, ox - camX, oy - camY);
   }
