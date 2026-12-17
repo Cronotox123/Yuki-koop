@@ -1073,10 +1073,10 @@ const Art = (() => {
     if (th.sky) {
       const sky = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y][x] === '~';
       // ein zarter Regenbogen im Himmel zwischen den Wolken
-      c.save(); c.beginPath(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sky(x, y)) c.rect(x * TILE, y * TILE, TILE, TILE); c.clip();
+      if (!level.boss) { c.save(); c.beginPath(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sky(x, y)) c.rect(x * TILE, y * TILE, TILE, TILE); c.clip();
       const rcx = W * TILE * 0.5, rcy = H * TILE * 0.95, rr = Math.min(W * TILE * 0.45, H * TILE * 0.75); c.globalAlpha = 0.28; c.lineWidth = 16;
       ['#ff5a5a', '#ffa53a', '#ffe14d', '#5fd35a', '#4aa8ff', '#9b6bff'].forEach((col, i) => { c.strokeStyle = col; c.beginPath(); c.arc(rcx, rcy, rr - i * 15, Math.PI, Math.PI * 2); c.stroke(); });
-      c.restore();
+      c.restore(); }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         if (!sky(x, y)) continue; const px = x * TILE, py = y * TILE;
         if (y > 0 && !sky(x, y - 1) && grid[y - 1][x] !== '#') { c.fillStyle = 'rgba(60,100,160,0.25)'; c.fillRect(px, py, TILE, 14); }
