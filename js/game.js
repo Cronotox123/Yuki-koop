@@ -1534,6 +1534,9 @@ const Game = (() => {
     for (const v of G.vents) Art.vent(c, v.x * TILE, v.y * TILE, ventWarn(v), ventFire(v), t);
     // Weltall: kleine Asteroiden schweben drehend im All
     if (G.level.world === 'weltall') { if (!G.astro || G.astro.lv !== G.lv) { G.astro = []; G.astro.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) { if (G.grid[y][x] !== '~' || G.grid[y][x - 1] !== '~' || G.grid[y][x + 1] !== '~' || ((x * 89 + y * 47) % 100) > 7) continue; G.astro.push({ x: x * TILE + 24, y: y * TILE + 24, r: 8 + (x * 13 + y * 7) % 8, s: ((x + y) % 2 ? 1 : -1) * (0.3 + (x % 5) * 0.1) }); } }
+      // Sternschnuppe saust ab und zu über den Weltraum (nur über dem Sternenhimmel sichtbar)
+      { const per = 7, k = (G.time % per) / 0.9, n = Math.floor(G.time / per); if (k < 1) { const sx = camX + 120 + ((n * 211) % 600), sy = camY + 40 + ((n * 97) % (VIEW_H - 200)), x = sx + k * 260, y = sy + k * 130, tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+        if ((G.grid[ty] || [])[tx] === '~' && (G.grid[Math.floor((y - 40) / TILE)] || [])[Math.floor((x - 80) / TILE)] === '~') { const gr = c.createLinearGradient(x - 80, y - 40, x, y); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, `rgba(255,255,230,${0.9 * Math.sin(k * Math.PI)})`); c.strokeStyle = gr; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 80, y - 40); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt'; Art.star(c, x, y, 6, 2.5, '#fff'); } } }
       // ferne Planeten mit Ring im Weltraum (nur Bild)
       if (!G.planets || G.planets.lv !== G.lv) { G.planets = []; G.planets.lv = G.lv; const v = (x, y) => (G.grid[y] || [])[x] === '~';
         for (let y = 2; y < G.H - 2; y++) for (let x = 1; x < G.W - 1; x++) { if (((x * 37 + y * 53) % 100) > 6) continue; let ok = true; for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) if (!v(x + dx, y + dy)) { ok = false; break; }
