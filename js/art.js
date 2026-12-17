@@ -1484,19 +1484,22 @@ const Art = (() => {
   }
   // Dunkelheit: nur Licht um die Helden, Fackeln, Lava und Portal
   let darkCv = null;
+  // Dunkelheit: in halber Auflösung, Lichter als fertiges Kreis-Bild (viel schneller als Verläufe pro Bild)
+  let lightImg = null;
   function darkness(c, lights, alpha) {
-    if (!darkCv) { darkCv = document.createElement('canvas'); darkCv.width = VIEW_W; darkCv.height = VIEW_H; }
+    const DW = VIEW_W / 2, DH = VIEW_H / 2;
+    if (!darkCv) { darkCv = document.createElement('canvas'); darkCv.width = DW; darkCv.height = DH; }
+    if (!lightImg) { lightImg = document.createElement('canvas'); lightImg.width = lightImg.height = 128; const l = lightImg.getContext('2d'), g = l.createRadialGradient(64, 64, 16, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); l.fillStyle = g; l.fillRect(0, 0, 128, 128); }
     const d = darkCv.getContext('2d');
-    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, VIEW_W, VIEW_H);
-    d.fillStyle = `rgba(4,4,16,${alpha})`; d.fillRect(0, 0, VIEW_W, VIEW_H);
+    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, DW, DH);
+    d.fillStyle = `rgba(4,4,16,${alpha})`; d.fillRect(0, 0, DW, DH);
     d.globalCompositeOperation = 'destination-out';
     for (const [x, y, r] of lights) {
       if (x < -r || y < -r || x > VIEW_W + r || y > VIEW_H + r) continue;
-      const g = d.createRadialGradient(x, y, r * 0.25, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, Math.PI * 2); d.fill();
+      d.drawImage(lightImg, (x - r) / 2, (y - r) / 2, r, r);
     }
     d.globalCompositeOperation = 'source-over';
-    c.drawImage(darkCv, 0, 0);
+    c.drawImage(darkCv, 0, 0, VIEW_W, VIEW_H);
   }
   // Neue Gegner
   ENEMY_DRAW.dieb = function (c, e, t) {

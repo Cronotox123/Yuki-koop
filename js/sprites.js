@@ -61,12 +61,26 @@ const Spr = (() => {
   load();
   function has(k) { return !!img[k]; }
   // zeichnet Bild k, Bild-Nr. f, Füße bei (x,y), Höhe h, Blickrichtung fx
+  // fertig verkleinerte Einzelbilder merken (Bild verkleinern kostet viel, fertiges Bild kopieren kaum etwas)
+  const cache = new Map(); const DPR = 2;
+  function frame(k, f, h) {
+    const key = k + '|' + f + '|' + Math.round(h * 2); let cv = cache.get(key);
+    if (!cv) {
+      const im = img[k], m = META[k], s = h / m.h;
+      cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(m.w * s * DPR)); cv.height = Math.max(1, Math.ceil(h * DPR));
+      const cc = cv.getContext('2d'); cc.imageSmoothingQuality = 'high'; cc.drawImage(im, f * (m.w + PAD), 0, m.w, m.h, 0, 0, cv.width, cv.height);
+      if (cache.size > 1500) cache.clear();
+      cache.set(key, cv);
+    }
+    return cv;
+  }
   function draw(c, k, f, x, y, h, fx) {
     const im = img[k], m = META[k]; if (!im) return false;
     const s = h / m.h, w = m.w * s; f = ((f % m.n) + m.n) % m.n;
-    c.save(); c.translate(x, y); if (fx < 0) c.scale(-1, 1);
-    c.drawImage(im, f * (m.w + PAD), 0, m.w, m.h, -w * m.ax, -h, w, h);
-    c.restore(); return true;
+    const cv = frame(k, f, h);
+    if (fx < 0) { c.save(); c.translate(x, y); c.scale(-1, 1); c.drawImage(cv, -w * m.ax, -h, w, h); c.restore(); }
+    else c.drawImage(cv, x - w * m.ax, y - h, w, h);
+    return true;
   }
   return { draw, has, META };
 })();
