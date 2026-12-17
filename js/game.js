@@ -1525,6 +1525,11 @@ const Game = (() => {
       for (const a of G.astro) { const ay = a.y + Math.sin(t * 0.8 + a.x) * 6; if (!vis(a.x, ay)) continue; c.save(); c.translate(a.x, ay); c.rotate(t * a.s);
         c.fillStyle = '#9a8fb4'; c.beginPath(); for (let k = 0; k < 8; k++) { const ang = k * 0.785, rr = a.r * (0.8 + ((k * 7 + a.r) % 5) * 0.07); c.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 1.5; c.stroke();
         Art.circle(c, -a.r * 0.25, -a.r * 0.2, a.r * 0.25, 'rgba(0,0,0,0.25)'); Art.circle(c, a.r * 0.3, a.r * 0.25, a.r * 0.15, 'rgba(0,0,0,0.25)'); c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.arc(0, 0, a.r * 0.8, Math.PI * 1.1, Math.PI * 1.6); c.lineTo(0, 0); c.fill(); c.restore(); } }
+    // dunkle Tiefsee: leuchtende Quallen schweben langsam auf und ab
+    if (G.dark && G.level.world === 'meer') { if (!G.jelly || G.jelly.lv !== G.lv) { G.jelly = []; G.jelly.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) if (G.grid[y][x] === '.' && ((x * 61 + y * 113) % 100) < 2) G.jelly.push({ x: x * TILE + 24, y: y * TILE + 24, h: (x + y) % 3 }); }
+      for (const j of G.jelly) { const jx = j.x + Math.sin(t * 0.4 + j.y) * 14, jy = j.y - 30 + Math.sin(t * 1.1 + j.x) * 10; j.lx = jx; j.ly = jy; if (!vis(jx, jy)) continue; const col = ['255,120,200', '120,220,255', '190,150,255'][j.h], pul = 1 + Math.sin(t * 3 + j.x) * 0.08;
+        Art.glowDot(c, jx, jy, 30, col, 0.5); c.strokeStyle = `rgba(${col},0.7)`; c.lineWidth = 1.5; c.beginPath(); for (let k = -2; k <= 2; k++) { c.moveTo(jx + k * 4, jy + 2); c.quadraticCurveTo(jx + k * 4 + Math.sin(t * 3 + k) * 4, jy + 12, jx + k * 4 + Math.sin(t * 3 + k + 1) * 3, jy + 20); } c.stroke();
+        c.fillStyle = `rgba(${col},0.8)`; c.beginPath(); c.ellipse(jx, jy + 2, 11 * pul, 10 / pul, 0, Math.PI, 0); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.ellipse(jx - 4, jy - 3, 3, 2, -0.4, 0, Math.PI * 2); c.fill(); } }
     // dunkle Höhle: leuchtende Kristalle an den Wänden (nur Schmuck, spenden ein wenig Licht)
     if (G.dark) { if (!G.glowCr || G.glowCr.lv !== G.lv) { G.glowCr = []; G.glowCr.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) { if (G.grid[y][x] !== '.' || ((x * 73 + y * 151) % 100) > 7) continue; const w = [[0, -1], [-1, 0], [1, 0]].find(([a, b2]) => G.grid[y + b2][x + a] === '#'); if (w) G.glowCr.push({ x: x * TILE + 24 + w[0] * 16, y: y * TILE + 24 + w[1] * 14 + (w[1] ? 0 : 8), h: (x * 37 + y) % 3 }); } }
       for (const k of G.glowCr) { if (!vis(k.x, k.y)) continue; const col = ['#5ff0ff', '#c58cff', '#7dffb0'][k.h], pulse = 0.75 + 0.25 * Math.sin(t * 2 + k.x * 0.1);
@@ -1701,7 +1706,8 @@ const Game = (() => {
       for (const q of G.torches) if (q.lit) L.push([sx(q.x * TILE + 24), sy(q.y * TILE + 10), 260 + Math.sin(t * 9 + q.x) * 6, 1]);
       for (const q of G.lavaTiles) { const X = sx(q.x * TILE + 24), Y = sy(q.y * TILE + 24); if (X > -80 && X < VIEW_W + 80 && Y > -80 && Y < VIEW_H + 80) L.push(G.level.world === 'lava' ? [X, Y, 62, 2] : [X, Y, 62]); }
       if (G.portal && G.portal.open) L.push([sx(G.portal.x * TILE + 24), sy(G.portal.y * TILE + 24), 150]);
-      if (G.glowCr) for (const k of G.glowCr) { const X = sx(k.x), Y = sy(k.y - 6); if (X > -60 && X < VIEW_W + 60 && Y > -60 && Y < VIEW_H + 60) L.push([X, Y, 48]); }
+      if (G.jelly) for (const j of G.jelly) { if (j.lx == null) continue; const X = sx(j.lx), Y = sy(j.ly); if (X > -60 && X < VIEW_W + 60 && Y > -60 && Y < VIEW_H + 60) L.push([X, Y, 40]); }
+      if (G.glowCr) for (const k of G.glowCr) { const X = sx(k.x), Y = sy(k.y - 6); if (X > -60 && X < VIEW_W + 60 && Y > -60 && Y < VIEW_H + 60) L.push([X, Y, 36]); }
       for (const sh of G.shots) L.push([sx(sh.x), sy(sh.y), 50]);
       const lit = G.torches.filter(q => q.lit).length, need = G.torches.length || 1;
       c.save(); c.translate(camX - ox, camY - oy); Art.darkness(c, L, 0.95 - 0.35 * lit / need); c.restore();
