@@ -1475,6 +1475,14 @@ const Game = (() => {
     for (const h of G.holds) Art.hold(c, h.x * TILE, h.y * TILE, h.on, t);
     for (const v of G.vents) Art.vent(c, v.x * TILE, v.y * TILE, ventWarn(v), ventFire(v), t);
     if (G.portal) Art.portal(c, G.portal.x * TILE, G.portal.y * TILE, G.portal.open, t, G.goal);
+    // Fußspuren im Schnee und im Sand (nur Bild, verblassen langsam)
+    if (G.level.world === 'eis' || G.level.world === 'wueste' || G.level.world === 'pirat') {
+      G.steps = G.steps || [];
+      for (const p of G.players) if (p.here && !p.down && p.moving && !(p.jz > 0) && !(p.ride > 0)) { p.stepT = (p.stepT || 0) - dt; if (p.stepT <= 0) { p.stepT = 0.16; p.stepS = -(p.stepS || 1); const a = Math.atan2(p.ay || 0, p.ax || p.fx || 1); G.steps.push({ x: p.x + Math.cos(a + Math.PI / 2) * 6 * p.stepS, y: p.y - 2 + Math.sin(a + Math.PI / 2) * 4 * p.stepS, a, t: 0 }); if (G.steps.length > 70) G.steps.shift(); } }
+      const sc = G.level.world === 'eis' ? '90,120,170' : '120,80,30';
+      G.steps = G.steps.filter(q => (q.t += dt) < 3);
+      for (const q of G.steps) { c.fillStyle = `rgba(${sc},${0.3 * (1 - q.t / 3)})`; c.beginPath(); c.ellipse(q.x, q.y, 5, 3, q.a, 0, Math.PI * 2); c.fill(); }
+    }
     // Sortierte Objekte (nach y)
     const list = [];
     for (const [k, hp] of G.cracks) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.crack(c, x * TILE, y * TILE, hp, t)]); }
