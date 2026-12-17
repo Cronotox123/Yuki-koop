@@ -70,7 +70,7 @@ const Game = (() => {
 
   function load(lv) {
     const L = LEVELS[lv]; if (!L) return;
-    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.flyStars = null; G.portSeen = false; G.joyT = null; G.paintSeen = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
+    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.flyStars = null; G.portSeen = false; G.joyT = null; G.paintSeen = null; G.koAt = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
@@ -260,7 +260,7 @@ const Game = (() => {
     if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
     if (ev.s === 'coin' && ev.x != null) (G.flyGems = G.flyGems || []).push({ x: ev.x, y: ev.y - 16, t: 0 });
     if (ev.s === 'heart' && ev.x != null && ev.hp != null) (G.flyHearts = G.flyHearts || []).push({ x: ev.x, y: ev.y - 16, t: 0, left: G.role === 'local' ? ev.hp === 0 : ev.hp === G.myIdx });
-    if (ev.s === 'win' && ev.alb === 'boss') G.bossFlash = 0.6;
+    if (ev.s === 'win' && ev.alb === 'boss') { G.bossFlash = 0.6; G.koAt = { x: ev.x, y: ev.y, t: G.time }; }
     if (ev.fx === 'star' && !ev.txt && (ev.n === 30 || ev.n === 40) && ev.x != null) (G.flyStars = G.flyStars || []).push({ x: ev.x, y: ev.y - 20, t: 0 });
     if (ev.s === 'team' && ev.fx === 'team') G.teamFlash = { t: 0.75, seed: Math.floor(Math.random() * 1000) };
     if (ev.bars && ev.x != null) { G.bars = G.bars || []; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; G.bars.push({ x: ev.x + (i - 3) * 6, y: ev.y - 24, vx: Math.cos(a) * 170, vy: Math.sin(a) * 260, r: 0, vr: (i - 3) * 4 + 2, t: 0 }); } }
@@ -1435,6 +1435,8 @@ const Game = (() => {
     const sh = G.shake > 0 ? G.shake * 14 : 0; G.shake = Math.max(0, G.shake - dt);
     c.fillStyle = '#111'; c.fillRect(0, 0, VIEW_W, VIEW_H);
     c.save();
+    // Boss besiegt: Kamera zoomt kurz auf die Stelle (nur Bild)
+    if (G.koAt) { const k = (G.time - G.koAt.t) / 1.6; if (k >= 1 || k < 0) G.koAt = null; else { const z = 1 + 0.16 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (k < 0.625 ? 1 : 0), sx = G.koAt.x - camX + ox, sy = G.koAt.y - 30 - camY + oy; c.translate(sx, sy); c.scale(z, z); c.translate(-sx, -sy); } }
     c.translate(Math.round(-camX + ox + U.rand(-sh, sh)), Math.round(-camY + oy + U.rand(-sh, sh)));
     c.drawImage(G.bg, 0, 0);
     const t = G.time;
