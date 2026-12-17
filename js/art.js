@@ -1844,7 +1844,7 @@ const Art = (() => {
     },
   });
   // ---- Stimmung: Wetter-Teilchen je Welt, Wasser-Glitzern, Vignette ----
-  const AMB = { wueste: ['sand', 26], pirat: ['gull', 6], tempel: ['leaf', 14], wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['leaf', 14] };
+  const AMB = { wueste: ['sand', 26], pirat: ['gull', 6], tempel: ['leaf', 14], wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['twinkle', 28] };
   let amb = [], ambKind = '', vig = null, ambCX = null, ambCY = 0;
   // Wolkenschatten ziehen langsam über den Boden (nur draußen bei Sonne), fertiges weiches Bild
   let cloudImg = null;
