@@ -70,7 +70,7 @@ const Game = (() => {
 
   function load(lv) {
     const L = LEVELS[lv]; if (!L) return;
-    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.flyStars = null; G.portSeen = false; G.joyT = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
+    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.flyStars = null; G.portSeen = false; G.joyT = null; G.paintSeen = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
@@ -1494,7 +1494,7 @@ const Game = (() => {
     // Boden-Objekte
     for (const pl of G.plates) Art.plate(c, pl.x * TILE, pl.y * TILE, pl.on || G.gatesOpen, t);
     for (const q of G.goalTiles) Art.goalNet(c, q.x * TILE, q.y * TILE, t);
-    if (G.paintN) for (const [k, v] of G.paint) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) Art.paintTile(c, x * TILE, y * TILE, v, v ? HEROES[G.players[v - 1].hero].color : null, t); }
+    if (G.paintN) { const ps = G.paintSeen || (G.paintSeen = new Map()); for (const [k, v] of G.paint) { const x = k % 1000, y = Math.floor(k / 1000); const was = ps.get(k); if (was == null || (was[0] !== v)) ps.set(k, [v, was == null ? -9 : G.time]); const pk = Math.min(1, (G.time - ps.get(k)[1]) / 0.25); if (!vis(x * TILE, y * TILE)) continue; if (v && pk < 1) { const sc = 0.3 + 0.7 * (1 - Math.pow(1 - pk, 3)) + Math.sin(pk * Math.PI) * 0.15; c.save(); c.translate(x * TILE + 24, y * TILE + 24); c.scale(sc, sc); c.translate(-(x * TILE + 24), -(y * TILE + 24)); Art.paintTile(c, x * TILE, y * TILE, v, HEROES[G.players[v - 1].hero].color, t); c.restore(); continue; } Art.paintTile(c, x * TILE, y * TILE, v, v ? HEROES[G.players[v - 1].hero].color : null, t); } }
     for (const h of G.hatches) Art.hatch(c, h.x * TILE, h.y * TILE, h.open > G.time, t);
     if (G.simon) {
       const sm = G.simon, k = Math.floor((G.time - sm.showT) / SIMON_STEP), showing = k >= 0 && k < sm.seq.length && (G.time - sm.showT) % SIMON_STEP < SIMON_STEP * 0.75;
