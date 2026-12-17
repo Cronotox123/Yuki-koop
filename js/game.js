@@ -262,6 +262,7 @@ const Game = (() => {
     if (ev.s === 'heart' && ev.x != null && ev.hp != null) (G.flyHearts = G.flyHearts || []).push({ x: ev.x, y: ev.y - 16, t: 0, left: G.role === 'local' ? ev.hp === 0 : ev.hp === G.myIdx });
     if (ev.s === 'win' && ev.alb === 'boss') G.bossFlash = 0.6;
     if (ev.s === 'team' && ev.fx === 'team') G.teamFlash = { t: 0.75, seed: Math.floor(Math.random() * 1000) };
+    if (ev.bars && ev.x != null) { G.bars = G.bars || []; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; G.bars.push({ x: ev.x + (i - 3) * 6, y: ev.y - 24, vx: Math.cos(a) * 170, vy: Math.sin(a) * 260, r: 0, vr: (i - 3) * 4 + 2, t: 0 }); } }
     if (ev.s === 'pop' && ev.x != null) (G.poofs = G.poofs || []).push({ x: ev.x, y: ev.y, t: 0, m: ev.fx === 'metal' || ev.fx === 'pop', r: Math.random() * 6 });
     if (ev.bub) { addBubble(ev.bp, ev.bub, ev.bt || 3); if (ev.bub === 'herz' || ev.bub === 'super' || ev.bub === 'komm') (G.cheer = G.cheer || [])[ev.bp] = G.time; }
     if (ev.alb) Album.add(ev.alb, ev.ab);
@@ -454,7 +455,7 @@ const Game = (() => {
       emit({ s: 'cage', fx: 'metal', x: cx, y: cy, n: 8 });
       if (c.hp <= 0) {
         G.cages.delete(k);
-        emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: '♥', col: '#ff6fa8', alb: 'baby', ab: c.animal });
+        emit({ s: 'free', fx: 'star', x: cx, y: cy, n: 25, txt: '♥', col: '#ff6fa8', alb: 'baby', ab: c.animal, bars: 1 });
         for (let i = 0; i < 5; i++) addItem('coin', cx + U.rand(-30, 30), cy + U.rand(-20, 20));
         G.babies = (G.babies || 0) + 1;
       }
@@ -1663,6 +1664,8 @@ const Game = (() => {
       else { Art.circle(c, s.x, s.y, 10, 'rgba(255,140,26,0.8)'); Art.circle(c, s.x, s.y, 5, '#ffe066'); }
     }
     // besiegte Roboter: Rauchwolke, dazu fliegen Zahnräder und Schrauben weg
+    // Käfig zerbricht: die Gitterstäbe fliegen davon
+    if (G.bars && G.bars.length) { G.bars = G.bars.filter(b => (b.t += dt) < 0.9); for (const b of G.bars) { b.vy += 700 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; c.save(); c.globalAlpha = Math.min(1, (0.9 - b.t) * 4); c.translate(b.x, b.y); c.rotate(b.r); Art.rrect(c, -3, -14, 6, 28, 3, '#9aa3ae', '#4a515c', 1.5); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(-1.5, -11, 1.5, 20); c.restore(); } }
     if (G.poofs && G.poofs.length) {
       G.poofs = G.poofs.filter(q => (q.t += dt) < 0.7);
       for (const q of G.poofs) {
