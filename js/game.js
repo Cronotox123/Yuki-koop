@@ -1534,6 +1534,16 @@ const Game = (() => {
     for (const v of G.vents) Art.vent(c, v.x * TILE, v.y * TILE, ventWarn(v), ventFire(v), t);
     // Weltall: kleine Asteroiden schweben drehend im All
     if (G.level.world === 'weltall') { if (!G.astro || G.astro.lv !== G.lv) { G.astro = []; G.astro.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) { if (G.grid[y][x] !== '~' || G.grid[y][x - 1] !== '~' || G.grid[y][x + 1] !== '~' || ((x * 89 + y * 47) % 100) > 7) continue; G.astro.push({ x: x * TILE + 24, y: y * TILE + 24, r: 8 + (x * 13 + y * 7) % 8, s: ((x + y) % 2 ? 1 : -1) * (0.3 + (x % 5) * 0.1) }); } }
+      // ferne Planeten mit Ring im Weltraum (nur Bild)
+      if (!G.planets || G.planets.lv !== G.lv) { G.planets = []; G.planets.lv = G.lv; const v = (x, y) => (G.grid[y] || [])[x] === '~';
+        for (let y = 2; y < G.H - 2; y++) for (let x = 1; x < G.W - 1; x++) { if (((x * 37 + y * 53) % 100) > 6) continue; let ok = true; for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) if (!v(x + dx, y + dy)) { ok = false; break; }
+          if (ok && !G.planets.some(q => Math.abs(q.tx - x) + Math.abs(q.ty - y) < 10)) G.planets.push({ tx: x, ty: y, x: x * TILE + 24, y: y * TILE + 24, h: G.planets.length % 3 }); } }
+      for (const q of G.planets) { const py = q.y + Math.sin(t * 0.4 + q.x) * 4; if (!vis(q.x, py)) continue; const cols = [['#ff9a5a', '#d8603a'], ['#7ad0ff', '#3a8ad8'], ['#c89aff', '#8a5ad8']][q.h], r = 24;
+        c.save(); c.translate(q.x, py); c.rotate(-0.35);
+        c.strokeStyle = 'rgba(255,230,180,0.75)'; c.lineWidth = 4; c.beginPath(); c.ellipse(0, 0, r * 1.75, r * 0.45, 0, Math.PI, Math.PI * 2); c.stroke();
+        const gr = c.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1]); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+        c.save(); c.clip(); c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(-r, -6, r * 2, 4); c.fillRect(-r, 5, r * 2, 3); c.restore();
+        c.beginPath(); c.ellipse(0, 0, r * 1.75, r * 0.45, 0, 0, Math.PI); c.stroke(); c.restore(); }
       for (const a of G.astro) { const ay = a.y + Math.sin(t * 0.8 + a.x) * 6; if (!vis(a.x, ay)) continue; c.save(); c.translate(a.x, ay); c.rotate(t * a.s);
         c.fillStyle = '#9a8fb4'; c.beginPath(); for (let k = 0; k < 8; k++) { const ang = k * 0.785, rr = a.r * (0.8 + ((k * 7 + a.r) % 5) * 0.07); c.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 1.5; c.stroke();
         Art.circle(c, -a.r * 0.25, -a.r * 0.2, a.r * 0.25, 'rgba(0,0,0,0.25)'); Art.circle(c, a.r * 0.3, a.r * 0.25, a.r * 0.15, 'rgba(0,0,0,0.25)'); c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.arc(0, 0, a.r * 0.8, Math.PI * 1.1, Math.PI * 1.6); c.lineTo(0, 0); c.fill(); c.restore(); } }
