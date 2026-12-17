@@ -1879,12 +1879,13 @@ const Art = (() => {
   // Förderbänder und Strömungen bewegen sich sichtbar (Pfeile wandern in Laufrichtung)
   const beltCache = new Map();
   function belt(c, px, py, ch, deep, t) {
-    const horiz = ch === '<' || ch === '>', d = ch === '>' || ch === '}' ? 1 : -1, key = ch + (deep ? 1 : 0);
+    const horiz = ch === '<' || ch === '>', d = ch === '>' || ch === '}' ? 1 : -1, key = ch + (+deep || 0);
     let cv = beltCache.get(key);
     if (!cv) { // Streifen mit 4 Pfeilen im Abstand 24, doppelt aufgelöst
       cv = document.createElement('canvas'); cv.width = (horiz ? 96 : 48) * 2; cv.height = (horiz ? 48 : 96) * 2; const q = cv.getContext('2d'); q.scale(2, 2);
-      q.fillStyle = deep ? '#5fb8e8' : '#3a3f48'; q.fillRect(0, 0, horiz ? 96 : 48, horiz ? 48 : 96);
-      const col = horiz ? '#ffd23f' : 'rgba(255,255,255,0.85)';
+      q.fillStyle = deep === 2 ? '#9fd2ff' : deep ? '#5fb8e8' : '#3a3f48'; q.fillRect(0, 0, horiz ? 96 : 48, horiz ? 48 : 96);
+      if (deep === 2) { q.fillStyle = 'rgba(255,255,255,0.35)'; if (horiz) { q.fillRect(0, 8, 96, 3); q.fillRect(0, 37, 96, 3); } else { q.fillRect(8, 0, 3, 96); q.fillRect(37, 0, 3, 96); } }
+      const col = deep === 2 ? '#ffffff' : horiz ? '#ffd23f' : 'rgba(255,255,255,0.85)';
       for (let k = 0; k < 4; k++) { if (horiz) { const ax = 12 + k * 24; poly(q, [[ax - d * 6, 14], [ax + d * 6, 24], [ax - d * 6, 34]], col); } else { const ay = 12 + k * 24; poly(q, [[14, ay - d * 6], [24, ay + d * 6], [34, ay - d * 6]], col); } }
       beltCache.set(key, cv);
     }

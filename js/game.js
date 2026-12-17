@@ -1449,7 +1449,7 @@ const Game = (() => {
             if (dy) { const yy = y * TILE + (dy > 0 ? TILE - d : d); c.moveTo(x * TILE + 3, yy); c.quadraticCurveTo(x * TILE + 24, yy + dy * 4, x * TILE + TILE - 3, yy); }
             else { const xx = x * TILE + (dx > 0 ? TILE - d : d); c.moveTo(xx, y * TILE + 3); c.quadraticCurveTo(xx + dx * 4, y * TILE + 24, xx, y * TILE + TILE - 3); }
             c.stroke(); } }
-        else if (g0 === '<' || g0 === '>' || g0 === '{' || g0 === '}') Art.belt(c, x * TILE, y * TILE, g0, G.level.world === 'meer', t);
+        else if (g0 === '<' || g0 === '>' || g0 === '{' || g0 === '}') Art.belt(c, x * TILE, y * TILE, g0, G.level.world === 'meer' ? 1 : G.level.world === 'wolken' ? 2 : 0, t);
         else if (g0 === '#' && space && (x * 7 + y * 3) % 3 === 0) { const a = (Math.sin(t * 2.5 + x * 1.3 + y * 0.7) + 1) / 2; Art.glowDot(c, x * TILE + 24, y * TILE + 30, 15, '255,255,255', a * 0.8); }
         else if (g0 === 'i' && (x * 5 + y * 3) % 4 === 0) { const a = Math.sin(t * 1.7 + x * 2.1 + y * 1.3); if (a > 0.75) { const k = (a - 0.75) / 0.25; c.globalAlpha = k; Art.star(c, x * TILE + 12 + (x * 13) % 24, y * TILE + 10 + (y * 7) % 26, 5 * k + 1, 1.2, '#fff'); c.globalAlpha = 1; } } }
     }
