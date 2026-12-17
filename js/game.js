@@ -1520,6 +1520,11 @@ const Game = (() => {
     }
     for (const h of G.holds) Art.hold(c, h.x * TILE, h.y * TILE, h.on, t);
     for (const v of G.vents) Art.vent(c, v.x * TILE, v.y * TILE, ventWarn(v), ventFire(v), t);
+    // dunkle Höhle: leuchtende Kristalle an den Wänden (nur Schmuck, spenden ein wenig Licht)
+    if (G.dark) { if (!G.glowCr || G.glowCr.lv !== G.lv) { G.glowCr = []; G.glowCr.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) { if (G.grid[y][x] !== '.' || ((x * 73 + y * 151) % 100) > 7) continue; const w = [[0, -1], [-1, 0], [1, 0]].find(([a, b2]) => G.grid[y + b2][x + a] === '#'); if (w) G.glowCr.push({ x: x * TILE + 24 + w[0] * 16, y: y * TILE + 24 + w[1] * 14 + (w[1] ? 0 : 8), h: (x * 37 + y) % 3 }); } }
+      for (const k of G.glowCr) { if (!vis(k.x, k.y)) continue; const col = ['#5ff0ff', '#c58cff', '#7dffb0'][k.h], pulse = 0.75 + 0.25 * Math.sin(t * 2 + k.x * 0.1);
+        Art.glowDot(c, k.x, k.y - 6, 26, ['95,240,255', '197,140,255', '125,255,176'][k.h], 0.5 * pulse);
+        for (const [dx, hh, a] of [[-8, 16, -0.35], [0, 24, 0], [8, 13, 0.4]]) { c.save(); c.translate(k.x + dx, k.y); c.rotate(a); Art.poly(c, [[-4, 0], [0, -hh], [4, 0]], col, 'rgba(0,0,0,0.35)', 1); c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(-1, -hh * 0.7, 1, hh * 0.5); c.restore(); } } }
     if (G.portal) Art.portal(c, G.portal.x * TILE, G.portal.y * TILE, G.portal.open, t, G.goal);
     // wer im offenen Tor steht, wird von einem Funkel-Wirbel eingesogen (rein optisch, auf beiden PCs)
     if (G.portal && G.portal.open) { const qx = G.portal.x * TILE + 24, qy = G.portal.y * TILE + 40, inn = G.players.some(p => p.here && !p.down && U.dist(p.x, p.y, qx, qy) < 40);
@@ -1688,9 +1693,11 @@ const Game = (() => {
       for (const q of G.torches) if (q.lit) L.push([sx(q.x * TILE + 24), sy(q.y * TILE + 10), 260 + Math.sin(t * 9 + q.x) * 6, 1]);
       for (const q of G.lavaTiles) { const X = sx(q.x * TILE + 24), Y = sy(q.y * TILE + 24); if (X > -80 && X < VIEW_W + 80 && Y > -80 && Y < VIEW_H + 80) L.push([X, Y, 62, 2]); }
       if (G.portal && G.portal.open) L.push([sx(G.portal.x * TILE + 24), sy(G.portal.y * TILE + 24), 150]);
+      if (G.glowCr) for (const k of G.glowCr) { const X = sx(k.x), Y = sy(k.y - 6); if (X > -60 && X < VIEW_W + 60 && Y > -60 && Y < VIEW_H + 60) L.push([X, Y, 48]); }
       for (const sh of G.shots) L.push([sx(sh.x), sy(sh.y), 50]);
       const lit = G.torches.filter(q => q.lit).length, need = G.torches.length || 1;
       c.save(); c.translate(camX - ox, camY - oy); Art.darkness(c, L, 0.95 - 0.35 * lit / need); c.restore();
+      if (G.glowCr) for (const k of G.glowCr) { if (!vis(k.x, k.y)) continue; Art.glowDot(c, k.x, k.y - 8, 30, ['95,240,255', '197,140,255', '125,255,176'][k.h], 0.35 + 0.15 * Math.sin(t * 2 + k.x * 0.1)); }
       // nicht angezündete Fackeln glimmen ein bisschen, damit man sie findet
       for (const q of G.torches) if (!q.lit) { const tw = (Math.sin(t * 3 + q.x) + 1) / 2; c.globalAlpha = 0.35 + tw * 0.5; Art.circle(c, q.x * TILE + 24, q.y * TILE + 4, 5 + tw * 3, '#ff9a2e'); c.globalAlpha = 1; }
       for (const e of G.enemies) if (vis(e.x, e.y) && e.type !== 'riese') { c.globalAlpha = 0.8; Art.circle(c, e.x - 5, e.y - 26 - (e.z || 0), 2.5, '#f33'); Art.circle(c, e.x + 5, e.y - 26 - (e.z || 0), 2.5, '#f33'); c.globalAlpha = 1; }
