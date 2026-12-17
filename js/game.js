@@ -1428,6 +1428,9 @@ const Game = (() => {
 
   // ---------- Darstellung ----------
   let camX = 0, camY = 0;
+  // Splitscreen (zu zweit an einem PC): sind die Helden weit auseinander, bekommt jeder seine eigene Bildschirmhälfte
+  let split = false, viewL = 0, viewR = VIEW_W, splitK = 0, lastLv = -1;
+  const cams = [[0, 0], [0, 0]];
   function render(c, dt) {
     if (G.dorf) {
       const d = G.dorf, l = Dorf.landed(d.st, d);
@@ -1435,16 +1438,50 @@ const Game = (() => {
       Dorf.draw(c, d.st, d);
       return;
     }
+    let want = false;
+    if (G.role === 'local' && G.players[0].here && G.players[1].here) {
+      const a = G.players[0], b = G.players[1], dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      want = split ? (dx > 560 || dy > 280) : (dx > 720 || dy > 340);
+      if (G.W * TILE <= VIEW_W && G.H * TILE <= VIEW_H) want = false;
+    }
+    if (want && !split) { cams[0] = [camX, camY]; cams[1] = [camX, camY]; }
+    if (!want && split) { camX = (cams[0][0] + cams[1][0]) / 2; camY = (cams[0][1] + cams[1][1]) / 2; }
+    if (G.lv !== lastLv) { lastLv = G.lv; splitK = want ? 1 : 0; }
+    split = want; splitK = U.clamp(splitK + (split ? dt : -dt) * 4, 0, 1);
+    if (!split) { viewL = 0; viewR = VIEW_W; renderView(c, dt, null, true); return; }
+    c.fillStyle = '#111'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+    const HW = VIEW_W / 2, sh0 = G.shake;
+    viewL = VIEW_W / 4; viewR = VIEW_W * 3 / 4;
+    for (const i of [0, 1]) {
+      c.save(); c.beginPath(); c.rect(i * HW, 0, HW, VIEW_H); c.clip(); c.translate(i * HW - VIEW_W / 4, 0);
+      [camX, camY] = cams[i]; G.shake = sh0;
+      renderView(c, i ? 0 : dt, G.players[i], false, dt);
+      cams[i] = [camX, camY];
+      c.restore();
+    }
+    G.shake = Math.max(0, sh0 - dt);
+    // Trennlinie in den Farben der Spieler
+    c.fillStyle = '#fff'; c.fillRect(HW - 3, 0, 6, VIEW_H);
+    c.fillStyle = '#4de3ff'; c.fillRect(HW - 3, 0, 2, VIEW_H); c.fillStyle = '#ffb02e'; c.fillRect(HW + 1, 0, 2, VIEW_H);
+    viewL = 0; viewR = VIEW_W;
+    [camX, camY] = cams[0];
+    const ox = G.W * TILE < VIEW_W ? (VIEW_W - G.W * TILE) / 2 : 0, oy = G.H * TILE < VIEW_H ? (VIEW_H - G.H * TILE) / 2 : 0;
+    drawHud(c, dt, ox - camX - VIEW_W / 4, oy - camY);
+  }
+  function renderView(c, dt, focus, hud, camDt) {
     const me = G.players[G.myIdx] || G.players[0];
     let fx, fy;
-    if (G.role === 'local') { const a = G.players[0], b = G.players[1]; fx = (a.x + b.x) / 2; fy = (a.y + b.y) / 2; }
+    if (focus) { fx = focus.x; fy = focus.y; }
+    else if (G.role === 'local') { const a = G.players[0], b = G.players[1]; fx = (a.x + b.x) / 2; fy = (a.y + b.y) / 2; }
     else { fx = me.x; fy = me.y; }
-    const tx = U.clamp(fx - VIEW_W / 2, 0, Math.max(0, G.W * TILE - VIEW_W)), ty = U.clamp(fy - 20 - VIEW_H / 2, 0, Math.max(0, G.H * TILE - VIEW_H));
-    camX = U.lerp(camX, tx, Math.min(1, dt * 8)); camY = U.lerp(camY, ty, Math.min(1, dt * 8));
+    const mL = focus ? -VIEW_W / 4 : 0, mR = focus ? VIEW_W / 4 : 0;
+    const tx = U.clamp(fx - VIEW_W / 2, mL, Math.max(mL, G.W * TILE - VIEW_W + mR)), ty = U.clamp(fy - 20 - VIEW_H / 2, 0, Math.max(0, G.H * TILE - VIEW_H));
+    const cdt = camDt == null ? dt : camDt;
+    camX = U.lerp(camX, tx, Math.min(1, cdt * 8)); camY = U.lerp(camY, ty, Math.min(1, cdt * 8));
     if (Math.abs(camX - tx) > 400 || Math.abs(camY - ty) > 400) { camX = tx; camY = ty; }
-    let ox = G.W * TILE < VIEW_W ? (VIEW_W - G.W * TILE) / 2 : 0, oy = G.H * TILE < VIEW_H ? (VIEW_H - G.H * TILE) / 2 : 0;
+    let ox = !focus && G.W * TILE < VIEW_W ? (VIEW_W - G.W * TILE) / 2 : 0, oy = G.H * TILE < VIEW_H ? (VIEW_H - G.H * TILE) / 2 : 0;
     const sh = G.shake > 0 ? G.shake * 14 : 0; G.shake = Math.max(0, G.shake - dt);
-    c.fillStyle = '#111'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (!focus) { c.fillStyle = '#111'; c.fillRect(0, 0, VIEW_W, VIEW_H); }
     c.save();
     // Boss besiegt: Kamera zoomt kurz auf die Stelle (nur Bild)
     if (G.koAt) { const k = (G.time - G.koAt.t) / 1.6; if (k >= 1 || k < 0) G.koAt = null; else { const z = 1 + 0.16 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (k < 0.625 ? 1 : 0), sx = G.koAt.x - camX + ox, sy = G.koAt.y - 30 - camY + oy; c.translate(sx, sy); c.scale(z, z); c.translate(-sx, -sy); } }
@@ -1900,7 +1937,7 @@ const Game = (() => {
     if (fancy && !rainy && !G.dark && !G.level.boss) Art.cloudShadows(c, G.level.theme || G.level.world, G.time, camX, camY);
     if (!G.dark) Art.ambience(c, ((G.level.theme || (G.level.boss ? 'boss' : G.level.world)) === 'boss') ? 'burg' : G.level.world, dt, G.time, camX, camY);
     Art.vignette(c);
-    drawHud(c, dt, ox - camX, oy - camY);
+    if (hud) drawHud(c, dt, ox - camX, oy - camY);
   }
 
   // Pfeil zum nächsten Ziel (Stern, sonst offenes Portal)
@@ -1922,9 +1959,9 @@ const Game = (() => {
     if (!target && G.portal && G.portal.open) target = { x: G.portal.x * TILE + 24, y: G.portal.y * TILE + 40 };
     if (!target) return;
     const sx = target.x - camX, sy = target.y - 30 - camY;
-    if (sx > 30 && sx < VIEW_W - 30 && sy > 30 && sy < VIEW_H - 30) return;
+    if (sx > viewL + 30 && sx < viewR - 30 && sy > 30 && sy < VIEW_H - 30) return;
     const cx = camX + VIEW_W / 2, cy = camY + VIEW_H / 2, a = Math.atan2(target.y - 30 - cy, target.x - cx);
-    const ex = camX + U.clamp(VIEW_W / 2 + Math.cos(a) * 1000, 70, VIEW_W - 70), ey = camY + U.clamp(VIEW_H / 2 + Math.sin(a) * 1000, 90, VIEW_H - 70);
+    const ex = camX + U.clamp(VIEW_W / 2 + Math.cos(a) * 1000, viewL + 50, viewR - 50), ey = camY + U.clamp(VIEW_H / 2 + Math.sin(a) * 1000, 90, VIEW_H - 70);
     const pulse = 1 + Math.sin(G.time * 6) * 0.12;
     c.save(); c.translate(ex, ey); c.scale(pulse, pulse);
     Art.circle(c, 0, 0, 22, 'rgba(0,0,0,0.45)', '#ffe066', 3);
