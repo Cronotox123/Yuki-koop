@@ -1067,10 +1067,10 @@ const Art = (() => {
       c.restore(); }
     // Fußball-Level: gemähte Rasenstreifen und Kreidelinien wie auf einem Sportplatz
     if (level.goal === 'ball') { c.save(); c.beginPath(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!'#~R'.includes(grid[y][x])) c.rect(x * TILE, y * TILE, TILE, TILE); c.clip();
-      c.fillStyle = th.space ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.07)'; for (let x = 0; x < W; x += 4) c.fillRect(x * TILE, 0, TILE * 2, H * TILE);
-      const cx = W * TILE / 2, cy = H * TILE / 2; c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, 96, 0, Math.PI * 2); c.stroke();
+            const cx = W * TILE / 2, cy = H * TILE / 2; c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, 96, 0, Math.PI * 2); c.stroke();
       let gx = 0, gy = 0, gn = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x] === 'g') { gx += x; gy += y; gn++; }
       const vert = gn && Math.abs(gy / gn - H / 2) / H > Math.abs(gx / gn - W / 2) / W; // Tor oben/unten: Mittellinie waagrecht
+      c.fillStyle = th.space ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.08)'; if (vert) { for (let y = 0; y < H; y += 4) c.fillRect(0, y * TILE, W * TILE, TILE * 2); } else { for (let x = 0; x < W; x += 4) c.fillRect(x * TILE, 0, TILE * 2, H * TILE); }
       c.beginPath(); if (vert) { c.moveTo(TILE, cy); c.lineTo(W * TILE - TILE, cy); } else { c.moveTo(cx, TILE); c.lineTo(cx, H * TILE - TILE); } c.stroke(); circle(c, cx, cy, 6, 'rgba(255,255,255,0.6)'); c.restore(); }
     // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
