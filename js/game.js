@@ -259,6 +259,7 @@ const Game = (() => {
     const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
     if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
     if (ev.s === 'coin' && ev.x != null) (G.flyGems = G.flyGems || []).push({ x: ev.x, y: ev.y - 16, t: 0 });
+    if (ev.s === 'win' && ev.alb === 'boss') G.bossFlash = 0.6;
     if (ev.s === 'pop' && ev.x != null) (G.poofs = G.poofs || []).push({ x: ev.x, y: ev.y, t: 0, m: ev.fx === 'metal' || ev.fx === 'pop', r: Math.random() * 6 });
     if (ev.bub) { addBubble(ev.bp, ev.bub, ev.bt || 3); if (ev.bub === 'herz' || ev.bub === 'super' || ev.bub === 'komm') (G.cheer = G.cheer || [])[ev.bp] = G.time; }
     if (ev.alb) Album.add(ev.alb, ev.ab);
@@ -1662,6 +1663,7 @@ const Game = (() => {
     const me = G.players[G.myIdx] || G.players[0];
     // wenig Leben: die letzten Herzen pochen; gerade getroffen: roter Rand
     const drawHearts = (p, x, y, s) => { const low = p.hp <= 2 && !p.down, pulse = low ? 1 + Math.abs(Math.sin(G.time * 6)) * 0.25 : 1; for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s * (i < p.hp ? pulse : 1), i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff'); };
+    if (G.bossFlash > 0) { G.bossFlash -= dt; c.fillStyle = `rgba(255,255,240,${Math.max(0, G.bossFlash / 0.6) * 0.85})`; c.fillRect(0, 0, VIEW_W, VIEW_H); }
     { const me1 = G.players[G.myIdx || 0]; if (me1 && me1.hp0 != null && me1.hp < me1.hp0) G.hurtFlash = 0.35; if (me1) me1.hp0 = me1.hp; if (G.hurtFlash > 0) { G.hurtFlash -= dt; const g = c.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.6); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${G.hurtFlash * 1.4})`); c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H); } }
     const panel = (x, y, w, h) => Art.rrect(c, x, y, w, h, 12, 'rgba(0,0,0,0.45)');
     if (G.role === 'local') {
