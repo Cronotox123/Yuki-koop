@@ -247,22 +247,30 @@ const Dorf = (() => {
     }
     return false;
   }
+  const bgCache = {};
   function draw(c, st, info) {
     const t = st, total = info.before + landed(st, info);
     const shown = info.before + info.add;
     // Himmel, Sonne, Wolken, Hügel
     const hr = new Date().getHours(), night = !info.final && (hr >= 19 || hr < 7);
-    const sky = c.createLinearGradient(0, 0, 0, 260); sky.addColorStop(0, info.final ? '#ffb36b' : night ? '#1a2350' : '#7cc8ff'); sky.addColorStop(1, night ? '#5a5a9a' : '#dff4ff');
-    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    // fester Hintergrund (Himmel, Hügel, Wiese, Weg) wird nur einmal gemalt und dann als Bild benutzt
+    const bsc = Math.min(2, Math.max(1, Math.round(Math.abs(c.getTransform().a) * 2) / 2)), bgKey = (info.final ? 'f' : night ? 'n' : 'd') + bsc;
+    if (!bgCache[bgKey]) {
+      const mk = () => { const cv = document.createElement('canvas'); cv.width = W * bsc; cv.height = H * bsc; const q = cv.getContext('2d'); q.scale(bsc, bsc); return [cv, q]; };
+      const [skyCv, q1] = mk(); const sky = q1.createLinearGradient(0, 0, 0, 260); sky.addColorStop(0, info.final ? '#ffb36b' : night ? '#1a2350' : '#7cc8ff'); sky.addColorStop(1, night ? '#5a5a9a' : '#dff4ff'); q1.fillStyle = sky; q1.fillRect(0, 0, W, H);
+      const [grCv, q] = mk();
+      q.fillStyle = '#7fcf6a'; q.beginPath(); q.moveTo(0, 250); for (let x = 0; x <= W; x += 40) q.lineTo(x, 236 - Math.sin(x / 120) * 26); q.lineTo(W, H); q.lineTo(0, H); q.fill();
+      q.fillStyle = '#62bb4e'; q.fillRect(0, 262, W, H - 262);
+      for (let k = 0; k < 40; k++) { const x = (k * 137) % W, y = 270 + (k * 71) % 260; q.fillStyle = k % 3 ? '#57ad44' : '#ffd23f'; q.fillRect(x, y, 4, k % 3 ? 8 : 4); }
+      if (night) { q.fillStyle = 'rgba(20,30,80,0.28)'; q.fillRect(0, 230, W, H - 230); }
+      q.fillStyle = '#d9c08a'; q.beginPath(); q.moveTo(-10, 285); q.quadraticCurveTo(300, 270, 470, 292); q.lineTo(470, 312); q.quadraticCurveTo(300, 292, -10, 310); q.fill();
+      bgCache[bgKey] = [skyCv, grCv];
+    }
+    c.drawImage(bgCache[bgKey][0], 0, 0, W, H);
     if (night) { for (let k = 0; k < 40; k++) { const a = (Math.sin(t * 2 + k) + 1) / 2; c.globalAlpha = 0.4 + a * 0.6; Art.star(c, (k * 211) % W, (k * 37) % 200, 2 + (k % 3), 1, '#fff'); } c.globalAlpha = 1; C(c, 860, 70, 34, '#fff6d0'); C(c, 874, 60, 30, '#1a2350'); }
     else { C(c, 860, 70, 38, '#ffe066'); C(c, 860, 70, 50, 'rgba(255,224,102,0.3)'); }
     for (let k = 0; k < 4; k++) { const cx = ((k * 290 + t * 12) % (W + 200)) - 100, cy = 50 + k * 22; C(c, cx, cy, 22, '#fff'); C(c, cx + 24, cy + 4, 18, '#fff'); C(c, cx - 22, cy + 6, 16, '#fff'); }
-    c.fillStyle = '#7fcf6a'; c.beginPath(); c.moveTo(0, 250); for (let x = 0; x <= W; x += 40) c.lineTo(x, 236 - Math.sin(x / 120) * 26); c.lineTo(W, H); c.lineTo(0, H); c.fill();
-    c.fillStyle = '#62bb4e'; c.fillRect(0, 262, W, H - 262);
-    for (let k = 0; k < 40; k++) { const x = (k * 137) % W, y = 270 + (k * 71) % 260; c.fillStyle = k % 3 ? '#57ad44' : '#ffd23f'; c.fillRect(x, y, 4, k % 3 ? 8 : 4); }
-    if (night) { c.fillStyle = 'rgba(20,30,80,0.28)'; c.fillRect(0, 230, W, H - 230); }
-    // Weg für die Ankunft
-    c.fillStyle = '#d9c08a'; c.beginPath(); c.moveTo(-10, 285); c.quadraticCurveTo(300, 270, 470, 292); c.lineTo(470, 312); c.quadraticCurveTo(300, 292, -10, 310); c.fill();
+    c.drawImage(bgCache[bgKey][1], 0, 0, W, H);
     // Hütten und Bäume hinten (mehr Hütten bei mehr Dinos)
     const huts = Math.min(7, 2 + Math.floor(shown / 15));
     const hx = [60, 200, 900, 770, 340, 560, 470];
