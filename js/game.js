@@ -1532,7 +1532,10 @@ const Game = (() => {
     // Sortierte Objekte (nach y)
     const list = [], list2 = [];
     for (const [k, hp] of G.cracks) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.crack(c, x * TILE, y * TILE, hp, t)]); }
-    for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.bush(c, x * TILE, y * TILE, LEVELS[G.lv].world)]); }
+    for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) {
+      // Busch wackelt, wenn ein Held daneben läuft
+      const near = G.players.some(p => p.here && p.moving && Math.abs(p.x - x * TILE - 24) < 46 && Math.abs(p.y - y * TILE - 40) < 40), wob = near ? Math.sin(t * 22 + x) * 0.07 : 0;
+      list.push([y * TILE + 44, () => { if (wob) { c.save(); c.translate(x * TILE + 24, y * TILE + 44); c.rotate(wob); c.translate(-(x * TILE + 24), -(y * TILE + 44)); Art.bush(c, x * TILE, y * TILE, LEVELS[G.lv].world); c.restore(); } else Art.bush(c, x * TILE, y * TILE, LEVELS[G.lv].world); }]); } }
     for (const d of G.doors) if (vis(d.x * TILE, d.y * TILE)) list.push([d.y * TILE + (G.doorOpen ? 0 : 46), () => Art.door(c, d.x * TILE, d.y * TILE, G.doorOpen, t)]);
     for (const g of G.gates) if (vis(g.x * TILE, g.y * TILE)) list.push([g.y * TILE + (G.gatesOpen ? 0 : 46), () => Art.gate(c, g.x * TILE, g.y * TILE, G.gatesOpen, t)]);
     for (const cg of G.cages.values()) if (vis(cg.x * TILE, cg.y * TILE)) list.push([cg.y * TILE + 46, () => Art.cage(c, cg.x * TILE, cg.y * TILE, cg.hp, t, cg.animal)]);
