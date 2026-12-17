@@ -1559,7 +1559,10 @@ const Game = (() => {
     list.sort((a, b) => a[0] - b[0]);
     for (const [, fn] of list) fn();
     // Schüsse
+    const TRAIL = { tinte: '120,60,180', plasma: '110,255,140', efeuer: '255,80,20', schnee: '200,230,255', kugel: '60,60,60' };
     for (const s of G.shots) {
+      // kleiner Schweif hinter runden Geschossen
+      if (s.kind !== 'laser' && s.kind !== 'stein' && s.kind !== 'zapfen' && (s.vx || s.vy)) { const col = TRAIL[s.kind] || '255,150,40'; for (let k = 1; k <= 3; k++) { c.fillStyle = `rgba(${col},${0.32 - k * 0.09})`; c.beginPath(); c.arc(s.x - s.vx * 0.022 * k, s.y - s.vy * 0.022 * k, 10 - k * 2, 0, Math.PI * 2); c.fill(); } }
       if (s.kind === 'laser') { c.strokeStyle = '#4ff'; c.lineWidth = 6; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
       else if (s.kind === 'schnee') { Art.circle(c, s.x, s.y, 10, '#fff', '#9cc8ff', 2); }
       else if (s.kind === 'zapfen') { c.fillStyle = '#bfe6ff'; c.beginPath(); c.moveTo(s.x - 8, s.y - 20); c.lineTo(s.x + 8, s.y - 20); c.lineTo(s.x, s.y + 14); c.closePath(); c.fill(); c.strokeStyle = '#6aa8e0'; c.lineWidth = 2; c.stroke(); }
