@@ -1567,9 +1567,9 @@ const Art = (() => {
     c.drawImage(darkCv, 0, 0, VIEW_W, VIEW_H);
     // Fackeln und Lava werfen warmes, flackerndes Licht
     if (!warmImg) { warmImg = document.createElement('canvas'); warmImg.width = warmImg.height = 128; const l = warmImg.getContext('2d'), g = l.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,150,50,0.55)'); g.addColorStop(0.5, 'rgba(255,110,30,0.2)'); g.addColorStop(1, 'rgba(255,90,20,0)'); l.fillStyle = g; l.fillRect(0, 0, 128, 128); }
-    c.save(); c.globalCompositeOperation = 'lighter';
+    if (!window.LOWFX && lights.some(q => q[3])) { c.save(); c.globalCompositeOperation = 'lighter';
     for (const [x, y, r, w] of lights) { if (!w || x < -r || y < -r || x > VIEW_W + r || y > VIEW_H + r) continue; const rr = w === 1 ? r * 0.75 : r * 1.3; c.globalAlpha = w === 1 ? 0.35 : 0.22; c.drawImage(warmImg, x - rr, y - rr, rr * 2, rr * 2); }
-    c.restore();
+    c.restore(); }
   }
   // Neue Gegner
   ENEMY_DRAW.dieb = function (c, e, t) {
@@ -1727,9 +1727,9 @@ const Art = (() => {
     if (!causImg) { causImg = document.createElement('canvas'); causImg.width = causImg.height = 256; const q = causImg.getContext('2d'); q.strokeStyle = 'rgba(200,240,255,1)'; q.lineWidth = 2.2; let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, rr = 14 + r() * 22; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { q.beginPath(); for (let k = 0; k <= 7; k++) { const a = k / 7 * Math.PI * 2, w = rr * (0.75 + 0.25 * Math.sin(k * 2.3 + i)); q.lineTo(x + ox + Math.cos(a) * w, y + oy + Math.sin(a) * w * 0.8); } q.stroke(); } } }
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (let L = 0; L < 2; L++) {
+    for (let L = 0; L < 1; L++) {
       const ox = (((L ? -t * 9 : t * 14) - camX) % 256 + 256) % 256, oy = (((L ? t * 6 : -t * 4) - camY) % 256 + 256) % 256;
-      c.globalAlpha = 0.07 + 0.03 * Math.sin(t * 1.3 + L * 2);
+      c.globalAlpha = 0.09 + 0.04 * Math.sin(t * 1.3 + L * 2);
       for (let x = -ox; x < VIEW_W; x += 256) for (let y = -oy; y < VIEW_H; y += 256) c.drawImage(causImg, x, y);
     }
     c.restore();

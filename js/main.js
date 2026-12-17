@@ -25,7 +25,7 @@
     // läuft es lange flüssig, wird die Auflösung wieder etwas feiner
     if (fastT > 20000 && quality < 1) { fastT = 0; quality = Math.min(1, quality / 0.8); resize(); }
     if (slowT > 2500) { slowT = 0;
-      if (!noBlur) { noBlur = true; Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get: () => 0, set: () => {} }); }
+      if (!noBlur) { noBlur = true; window.LOWFX = true; Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get: () => 0, set: () => {} }); }
       else if (quality > 0.55) { quality = Math.max(0.55, quality * 0.8); resize(); }
     }
   }
