@@ -1897,7 +1897,9 @@ const Art = (() => {
     const k = def[0];
     // Teilchen bewegen sich ein wenig mit der Kamera mit (wirken wie in der Welt, nicht auf dem Bildschirm)
     let mx = 0, my = 0; if (ambCX !== null) { mx = camX - ambCX; my = camY - ambCY; if (Math.abs(mx) > 200 || Math.abs(my) > 200) mx = my = 0; } ambCX = camX; ambCY = camY;
+    const half = !!window.LOWFX; let qi = 0;
     for (const q of amb) {
+      if (half && (qi++ & 1)) continue;
       q.p += dt; q.x -= mx * (0.4 + q.s * 0.5); q.y -= my * (0.4 + q.s * 0.5);
       if (k === 'leaf') { q.x += (30 + q.s * 30) * dt; q.y += (25 + q.s * 20) * dt; }
       else if (k === 'ember') { q.y -= (30 + q.s * 50) * dt; q.x += Math.sin(q.p * 2) * 20 * dt; }
