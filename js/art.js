@@ -2022,14 +2022,19 @@ const Art = (() => {
     circle(c, s.x, s.y, 30 * a + 10, 'rgba(255,240,160,0.6)');
     c.globalAlpha = 1;
   }
+  const waves = [];
+  function liquidFlush(c) {
+    if (!waves.length) return; c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i < waves.length; i += 2) { const x = waves[i], y = waves[i + 1]; c.moveTo(x + 6, y + 30); c.quadraticCurveTo(x + 14, y + 25, x + 22, y + 30); }
+    c.stroke(); waves.length = 0;
+  }
   function liquid(c, x, y, lava, space, t, sky) {
     if (sky) { const ph = ((t * 6 + x * 0.7 + y * 1.3) % 60) / 60; if ((x * 7 + y * 3) % 5 === 0) { c.globalAlpha = Math.sin(ph * Math.PI) * 0.6; circle(c, x + ph * 48, y + 30, 5, '#fff'); circle(c, x + ph * 48 + 6, y + 28, 4, '#fff'); c.globalAlpha = 1; } return; }
     if (space) { const a = (Math.sin(t * 2 + x * 0.1 + y * 0.07) + 1) / 2; if (a > 0.8) star(c, x + (x * 13 % 40) + 4, y + (y * 7 % 40) + 4, 3 * a, 1, '#fff'); return; }
     if (lava) { const ph = (t * 0.8 + (x * 0.013 + y * 0.029)) % 1; circle(c, x + 10 + (x * 3 % 28), y + 14 + (y * 5 % 22), ph * 6, `rgba(255,220,90,${0.7 * (1 - ph)})`); return; }
-    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; const o = Math.sin(t * 2 + x * 0.05 + y * 0.03) * 6;
-    c.beginPath(); c.moveTo(x + 6 + o, y + 30); c.quadraticCurveTo(x + 14 + o, y + 25, x + 22 + o, y + 30); c.stroke();
+    waves.push(x + Math.sin(t * 2 + x * 0.05 + y * 0.03) * 6, y); // Wellen werden gesammelt und in einem Strich gezeichnet (liquidFlush)
     // Sonnenglitzern auf dem Wasser
     const h = (x * 7 + y * 13) / TILE; if (h % 3 === 0) { const a = Math.sin(t * 2.2 + h * 1.7); if (a > 0.7) { const k = (a - 0.7) / 0.3; c.fillStyle = `rgba(255,255,255,${0.85 * k})`; const gx = x + 10 + (h * 11) % 28, gy = y + 8 + (h * 17) % 26; c.beginPath(); c.moveTo(gx, gy - 5 * k); c.lineTo(gx + 1.5, gy - 1.5); c.lineTo(gx + 5 * k, gy); c.lineTo(gx + 1.5, gy + 1.5); c.lineTo(gx, gy + 5 * k); c.lineTo(gx - 1.5, gy + 1.5); c.lineTo(gx - 5 * k, gy); c.lineTo(gx - 1.5, gy - 1.5); c.fill(); } }
   }
-  return { belt, glowDot, caustics, sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { belt, glowDot, caustics, sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, liquidFlush, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();

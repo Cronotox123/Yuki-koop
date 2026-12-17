@@ -1456,6 +1456,7 @@ const Game = (() => {
         else if (g0 === '<' || g0 === '>' || g0 === '{' || g0 === '}') Art.belt(c, x * TILE, y * TILE, g0, G.level.world === 'meer' ? 1 : G.level.world === 'wolken' ? 2 : 0, t);
         else if (g0 === '#' && space && (x * 7 + y * 3) % 3 === 0) { const a = (Math.sin(t * 2.5 + x * 1.3 + y * 0.7) + 1) / 2; Art.glowDot(c, x * TILE + 24, y * TILE + 30, 15, '255,255,255', a * 0.8); }
         else if (g0 === 'i' && (x * 5 + y * 3) % 4 === 0) { const a = Math.sin(t * 1.7 + x * 2.1 + y * 1.3); if (a > 0.75) { const k = (a - 0.75) / 0.25; c.globalAlpha = k; Art.star(c, x * TILE + 12 + (x * 13) % 24, y * TILE + 10 + (y * 7) % 26, 5 * k + 1, 1.2, '#fff'); c.globalAlpha = 1; } } }
+      Art.liquidFlush(c);
     }
     // Roboter-Burg: kleine Warnlampen an den Metallwänden blinken
     { const th2 = G.level.theme || (G.level.boss ? 'boss' : G.level.world);
