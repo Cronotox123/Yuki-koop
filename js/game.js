@@ -1521,6 +1521,12 @@ const Game = (() => {
     for (const h of G.holds) Art.hold(c, h.x * TILE, h.y * TILE, h.on, t);
     for (const v of G.vents) Art.vent(c, v.x * TILE, v.y * TILE, ventWarn(v), ventFire(v), t);
     if (G.portal) Art.portal(c, G.portal.x * TILE, G.portal.y * TILE, G.portal.open, t, G.goal);
+    // wer im offenen Tor steht, wird von einem Funkel-Wirbel eingesogen (rein optisch, auf beiden PCs)
+    if (G.portal && G.portal.open) { const qx = G.portal.x * TILE + 24, qy = G.portal.y * TILE + 40, inn = G.players.some(p => p.here && !p.down && U.dist(p.x, p.y, qx, qy) < 40);
+      G.portIn = U.clamp((G.portIn || 0) + (inn ? dt * 1.6 : -dt * 3), 0, 1);
+      if (G.portIn > 0) { const k = G.portIn; Art.glowDot(c, qx, qy - 20, 50 + k * 50, '255,240,160', 0.4 + k * 0.5);
+        for (let i = 0; i < 10; i++) { const ph = (t * 1.4 + i / 10) % 1, a = i * 0.628 + ph * 6, r = (1 - ph) * 60 * (0.6 + k * 0.6); c.globalAlpha = Math.min(1, k * 2) * (0.4 + ph * 0.6); Art.star(c, qx + Math.cos(a) * r, qy - 20 + Math.sin(a) * r * 0.7, 4 + ph * 6, 1.8 + ph * 1.5, i % 2 ? '#fff6b0' : '#9ff'); }
+        c.globalAlpha = 1; } }
     // Fußspuren im Schnee und im Sand (nur Bild, verblassen langsam)
     if (G.level.world === 'eis' || G.level.world === 'wueste' || G.level.world === 'pirat') {
       G.steps = G.steps || [];
