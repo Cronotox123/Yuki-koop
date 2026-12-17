@@ -1824,7 +1824,11 @@ const Game = (() => {
     const t = G.time;
     const me = G.players[G.myIdx] || G.players[0];
     // wenig Leben: die letzten Herzen pochen; gerade getroffen: roter Rand
-    const drawHearts = (p, x, y, s) => { const low = p.hp <= 2 && !p.down, pulse = low ? 1 + Math.abs(Math.sin(G.time * 6)) * 0.25 : 1; for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s * (i < p.hp ? pulse : 1), i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff'); };
+    const drawHearts = (p, x, y, s) => { const low = p.hp <= 2 && !p.down, pulse = low ? 1 + Math.abs(Math.sin(G.time * 6)) * 0.25 : 1; for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s * (i < p.hp ? pulse : 1), i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff');
+      // verlorenes Herz zerbricht in zwei Hälften, die herunterfallen
+      const ph = (G.hudHp || (G.hudHp = {})), pk = p.idx; if (ph[pk] != null && p.hp < ph[pk] && p.hp >= 0) for (let i = p.hp; i < Math.min(MAX_HP, ph[pk]); i++) (G.brokeH = G.brokeH || []).push({ x: x + i * s * 2.4, y, s, t: 0 }); ph[pk] = p.hp;
+      if (G.brokeH && G.brokeH.length) { G.brokeH = G.brokeH.filter(q => q.t < 0.8); for (const q of G.brokeH) { if (Math.abs(q.x - x) > MAX_HP * s * 2.4 + 2 || q.y !== y) continue; q.t += dt; const k = q.t / 0.8; c.globalAlpha = 1 - k;
+        for (const sd of [-1, 1]) { c.save(); c.translate(q.x + sd * (3 + k * 18), q.y + k * k * 60); c.rotate(sd * k * 1.4); c.beginPath(); c.rect(sd < 0 ? -q.s * 2 : 0, -q.s * 2, q.s * 2, q.s * 4); c.clip(); Art.heartShape(c, 0, 0, q.s, '#ff3d6e', '#fff'); c.restore(); } c.globalAlpha = 1; } } };
     // Team-Blitz: Bildschirm blitzt gelb auf, Blitze zucken vom Himmel
     if (G.teamFlash && G.teamFlash.t > 0) { const f = G.teamFlash; f.t -= dt; const k = Math.max(0, f.t / 0.75); let sd = f.seed + Math.floor(f.t * 14); const rr = () => (sd = (sd * 16807 + 7) % 2147483647) / 2147483647;
       c.fillStyle = `rgba(255,250,200,${k * k * 0.55})`; c.fillRect(0, 0, VIEW_W, VIEW_H); c.lineJoin = 'round'; c.lineCap = 'round';
