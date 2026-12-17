@@ -1721,6 +1721,19 @@ const Art = (() => {
     }
     c.restore();
   }
+  // Unterwasser: tanzende Lichtnetze auf dem Meeresboden
+  let causImg = null;
+  function caustics(c, t, camX, camY) {
+    if (!causImg) { causImg = document.createElement('canvas'); causImg.width = causImg.height = 256; const q = causImg.getContext('2d'); q.strokeStyle = 'rgba(200,240,255,1)'; q.lineWidth = 2.2; let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, rr = 14 + r() * 22; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { q.beginPath(); for (let k = 0; k <= 7; k++) { const a = k / 7 * Math.PI * 2, w = rr * (0.75 + 0.25 * Math.sin(k * 2.3 + i)); q.lineTo(x + ox + Math.cos(a) * w, y + oy + Math.sin(a) * w * 0.8); } q.stroke(); } } }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let L = 0; L < 2; L++) {
+      const ox = (((L ? -t * 9 : t * 14) - camX) % 256 + 256) % 256, oy = (((L ? t * 6 : -t * 4) - camY) % 256 + 256) % 256;
+      c.globalAlpha = 0.07 + 0.03 * Math.sin(t * 1.3 + L * 2);
+      for (let x = -ox; x < VIEW_W; x += 256) for (let y = -oy; y < VIEW_H; y += 256) c.drawImage(causImg, x, y);
+    }
+    c.restore();
+  }
   function cloudShadows(c, world, t, camX, camY) {
     if (!['wald', 'wueste', 'pirat', 'tempel', 'eis', 'bonus'].includes(world)) return;
     if (!cloudImg) {
@@ -1834,5 +1847,5 @@ const Art = (() => {
     // Sonnenglitzern auf dem Wasser
     const h = (x * 7 + y * 13) / TILE; if (h % 3 === 0) { const a = Math.sin(t * 2.2 + h * 1.7); if (a > 0.7) { const k = (a - 0.7) / 0.3; c.fillStyle = `rgba(255,255,255,${0.85 * k})`; const gx = x + 10 + (h * 11) % 28, gy = y + 8 + (h * 17) % 26; c.beginPath(); c.moveTo(gx, gy - 5 * k); c.lineTo(gx + 1.5, gy - 1.5); c.lineTo(gx + 5 * k, gy); c.lineTo(gx + 1.5, gy + 1.5); c.lineTo(gx, gy + 5 * k); c.lineTo(gx - 1.5, gy + 1.5); c.lineTo(gx - 5 * k, gy); c.lineTo(gx - 1.5, gy - 1.5); c.fill(); } }
   }
-  return { sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { caustics, sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();
