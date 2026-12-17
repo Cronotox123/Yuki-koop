@@ -1103,6 +1103,12 @@ const Art = (() => {
       }
       if (ch === 'R') { rrect(c, px + 2, py + 4, TILE - 4, TILE - 6, 12, th.rock, 'rgba(0,0,0,0.4)'); circle(c, px + 16, py + 16, 6, 'rgba(255,255,255,0.18)'); }
     }
+    // Metall: Mauern bekommen eine helle Oberkante und eine dunkle Vorderseite (wirken höher)
+    if (th.wall === 'metal') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '#') continue; const px = x * TILE, py = y * TILE;
+      if (y > 0 && grid[y - 1][x] !== '#') { c.fillStyle = 'rgba(190,205,225,0.35)'; c.fillRect(px + 1, py, TILE - 2, 2); }
+      if (y + 1 < H && grid[y + 1][x] !== '#') { c.fillStyle = '#1b1f26'; c.fillRect(px, py + TILE - 8, TILE, 8); c.fillStyle = 'rgba(120,135,155,0.35)'; c.fillRect(px, py + TILE - 8, TILE, 1.5); c.fillStyle = 'rgba(0,0,0,0.2)'; c.fillRect(px, py + TILE, TILE, 6); }
+    }
     // Eis-Welt: Schneehauben auf den Eisblöcken
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '#' || (y > 0 && grid[y - 1][x] === '#')) continue; const px = x * TILE, py = y * TILE;
