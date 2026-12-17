@@ -1761,6 +1761,18 @@ const Art = (() => {
     }
     c.restore();
   }
+  // Förderbänder und Strömungen bewegen sich sichtbar (Pfeile wandern in Laufrichtung)
+  function belt(c, px, py, ch, deep, t) {
+    const horiz = ch === '<' || ch === '>', d = ch === '>' || ch === '}' ? 1 : -1, ph = ((t * 40) % 24) * d;
+    c.save(); c.beginPath(); c.rect(px, py + (horiz ? 3 : 0), TILE, TILE - (horiz ? 6 : 0)); c.clip();
+    c.fillStyle = deep ? '#5fb8e8' : '#3a3f48'; c.fillRect(px, py, TILE, TILE);
+    const col = horiz ? '#ffd23f' : 'rgba(255,255,255,0.85)';
+    for (let k = -1; k < 3; k++) {
+      if (horiz) { const ax = px + 12 + k * 24 + ph; poly(c, [[ax - d * 6, py + 14], [ax + d * 6, py + 24], [ax - d * 6, py + 34]], col); }
+      else { const ay = py + 12 + k * 24 + ph; poly(c, [[px + 14, ay - d * 6], [px + 24, ay + d * 6], [px + 34, ay - d * 6]], col); }
+    }
+    c.restore();
+  }
   function cloudShadows(c, world, t, camX, camY) {
     if (!['wald', 'wueste', 'pirat', 'tempel', 'eis', 'bonus'].includes(world)) return;
     if (!cloudImg) {
@@ -1874,5 +1886,5 @@ const Art = (() => {
     // Sonnenglitzern auf dem Wasser
     const h = (x * 7 + y * 13) / TILE; if (h % 3 === 0) { const a = Math.sin(t * 2.2 + h * 1.7); if (a > 0.7) { const k = (a - 0.7) / 0.3; c.fillStyle = `rgba(255,255,255,${0.85 * k})`; const gx = x + 10 + (h * 11) % 28, gy = y + 8 + (h * 17) % 26; c.beginPath(); c.moveTo(gx, gy - 5 * k); c.lineTo(gx + 1.5, gy - 1.5); c.lineTo(gx + 5 * k, gy); c.lineTo(gx + 1.5, gy + 1.5); c.lineTo(gx, gy + 5 * k); c.lineTo(gx - 1.5, gy + 1.5); c.lineTo(gx - 5 * k, gy); c.lineTo(gx - 1.5, gy - 1.5); c.fill(); } }
   }
-  return { glowDot, caustics, sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { belt, glowDot, caustics, sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();
