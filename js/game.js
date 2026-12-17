@@ -82,7 +82,7 @@ const Game = (() => {
     G.hatches = []; G.wave = null; G.simonTiles = []; G.simon = null; G.goalDone = false; G.goalDoneT = 0; G.levelGems = 0; G.cageTotal = 0; G.lavaTiles = [];
     G.paint = new Map(); G.herd = []; G.paintN = 0; G.strikes = []; G.racerHome = null; G.rollers = [];
     G.dorf = null; G.kids = [0, 0]; G.kidBush = new Set(); G.lvT0 = G.time; G.babyHits = [];
-    G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8; G.bossCard = L.boss ? 3.4 : 0;
+    G.dark = !!L.dark; G.cardT = L.boss ? 0 : 4.8; G.bossCard = L.boss ? 3.4 : 0; G.iris = 0;
     try { G.easy = G.role !== 'client' && localStorage.getItem('koop-easy') === '1'; } catch (e) { G.easy = false; }
     // Zielhelfer für den Laser: in Leicht immer an, in Normal an (abschaltbar mit 🎯)
     try { G.aim = G.easy || localStorage.getItem('koop-aim') !== '0'; } catch (e) { G.aim = true; }
@@ -1634,6 +1634,9 @@ const Game = (() => {
     c.restore();
   }
   function drawHud(c, dt, ox, oy) {
+    // Kreis-Blende beim Levelstart: öffnet sich um den eigenen Helden
+    if (G.iris != null && G.iris < 0.8) { G.iris += Math.min(dt, 0.05); const me0 = G.players[G.myIdx || 0] || G.players[0], k = G.iris / 0.8, R = 20 + k * k * 1100, px = me0.x - camX + (ox || 0), py = me0.y - 30 - camY + (oy || 0);
+      c.save(); c.fillStyle = '#0a0a18'; c.beginPath(); c.rect(0, 0, VIEW_W, VIEW_H); c.arc(px, py, R, 0, Math.PI * 2, true); c.fill('evenodd'); c.restore(); }
     const t = G.time;
     const me = G.players[G.myIdx] || G.players[0];
     const drawHearts = (p, x, y, s) => { for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s, i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff'); };
