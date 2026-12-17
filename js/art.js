@@ -1708,6 +1708,19 @@ const Art = (() => {
   let amb = [], ambKind = '', vig = null;
   // Wolkenschatten ziehen langsam über den Boden (nur draußen bei Sonne), fertiges weiches Bild
   let cloudImg = null;
+  // Sonnenstrahlen fallen schräg durch das Blätterdach (Dschungel, Tempel)
+  let rayImg = null;
+  function sunRays(c, world, t, camX) {
+    if (world !== 'wald' && world !== 'tempel') return;
+    if (!rayImg) { rayImg = document.createElement('canvas'); rayImg.width = 64; rayImg.height = 256; const q = rayImg.getContext('2d'); const g = q.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(255,250,200,0)'); g.addColorStop(0.5, 'rgba(255,250,200,1)'); g.addColorStop(1, 'rgba(255,250,200,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 256); const f = q.createLinearGradient(0, 0, 0, 256); q.globalCompositeOperation = 'destination-in'; f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = f; q.fillRect(0, 0, 64, 256); }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) {
+      const x = ((i * 290 + 120 - camX * 0.3) % (VIEW_W + 300) + VIEW_W + 300) % (VIEW_W + 300) - 150;
+      c.globalAlpha = 0.26 + 0.08 * Math.sin(t * 0.6 + i * 1.9);
+      c.save(); c.translate(x, -20); c.rotate(-0.42); c.drawImage(rayImg, -45 - i * 10, 0, 90 + i * 20, VIEW_H * 1.3); c.restore();
+    }
+    c.restore();
+  }
   function cloudShadows(c, world, t, camX, camY) {
     if (!['wald', 'wueste', 'pirat', 'tempel', 'eis', 'bonus'].includes(world)) return;
     if (!cloudImg) {
@@ -1821,5 +1834,5 @@ const Art = (() => {
     // Sonnenglitzern auf dem Wasser
     const h = (x * 7 + y * 13) / TILE; if (h % 3 === 0) { const a = Math.sin(t * 2.2 + h * 1.7); if (a > 0.7) { const k = (a - 0.7) / 0.3; c.fillStyle = `rgba(255,255,255,${0.85 * k})`; const gx = x + 10 + (h * 11) % 28, gy = y + 8 + (h * 17) % 26; c.beginPath(); c.moveTo(gx, gy - 5 * k); c.lineTo(gx + 1.5, gy - 1.5); c.lineTo(gx + 5 * k, gy); c.lineTo(gx + 1.5, gy + 1.5); c.lineTo(gx, gy + 5 * k); c.lineTo(gx - 1.5, gy + 1.5); c.lineTo(gx - 5 * k, gy); c.lineTo(gx - 1.5, gy - 1.5); c.fill(); } }
   }
-  return { hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();
