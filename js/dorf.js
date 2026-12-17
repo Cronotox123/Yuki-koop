@@ -278,6 +278,9 @@ const Dorf = (() => {
     if (!plan(shown).includes('riesenrad')) tree(c, 690, 250, 1.1, t);
     for (let k = 0; k < huts; k++) hut(c, hx[k], 255, 0.8, ['#c98a4a', '#b87840', '#d89a5a'][k % 3]);
     if (night) for (let k = 0; k < huts; k++) { const fl = 0.7 + Math.sin(t * 6 + k) * 0.15; c.globalAlpha = fl * 0.5; C(c, hx[k], 238, 26, '#ffd23f'); c.globalAlpha = 1; Art.rrect(c, hx[k] - 7, 230, 14, 14, 3, '#ffe9a0', '#7a5a2a', 2); }
+    // Vögel ziehen am Tag über den Himmel
+    if (!night) for (let k = 0; k < 3; k++) { const bx = ((t * (34 + k * 6) + k * 330) % (W + 120)) - 60, by = 110 + k * 26 + Math.sin(t * 1.3 + k) * 8, w = Math.sin(t * 9 + k * 2) * 5;
+      c.strokeStyle = '#334'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx - 9, by - w); c.quadraticCurveTo(bx - 4, by - 5, bx, by); c.quadraticCurveTo(bx + 4, by - 5, bx + 9, by - w); c.stroke(); c.lineCap = 'butt'; }
     // Sternschnuppe über dem Dorf in der Nacht
     if (night) { const n = Math.floor(t / 6), k = (t % 6) / 1.1; if (k < 1) { const sx = ((n * 331) % 600) + 80, sy = ((n * 97) % 80) + 20, x = sx + k * 240, y = sy + k * 90, a = Math.sin(k * Math.PI);
       const g = c.createLinearGradient(x - 80, y - 30, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,220,${a})`); c.strokeStyle = g; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 80, y - 30); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt'; } }
