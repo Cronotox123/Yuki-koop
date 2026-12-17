@@ -1595,6 +1595,15 @@ const Game = (() => {
             for (const sd of [-1, 1]) { Art.circle(c, sd * 4.5, -6, 3.6, '#58c04a'); Art.circle(c, sd * 4.5, -6.5, 2.4, '#fff'); Art.circle(c, sd * 4.5, -6.5, 1.3, '#111'); }
             c.strokeStyle = '#2a6a26'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -1, 3, 0.3, Math.PI - 0.3); c.stroke(); }
           c.restore(); }]); } }
+    // dunkle Höhlen: Fledermäuse hängen unter der Decke und flattern davon, wenn ein Held kommt (nur Bild)
+    if (G.dark && G.level.world !== 'meer') { if (!G.bats || G.bats.lv !== G.lv) { G.bats = []; G.bats.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) if (G.grid[y][x] === '#' && G.grid[y + 1][x] === '.' && (((x * 2246822519) ^ (y * 3266489917)) >>> 0) % 100 < 10 && G.bats.length < 8 && !G.bats.some(q => Math.abs(q.x - x * TILE) + Math.abs(q.y - y * TILE) < 260)) G.bats.push({ x: x * TILE + 24, y: y * TILE + TILE + 2, fly: -99, s: (x % 2) ? 1 : -1 }); }
+      for (const q of G.bats) { const a = G.time - q.fly; if (a > 8 && G.players.some(p => p.here && Math.hypot(p.x - q.x, p.y - q.y) < 110)) { q.fly = G.time; }
+        const fl = a < 2.2; if (a >= 2.2 && a < 8) continue; let bx = q.x, by = q.y; if (fl) { bx += q.s * (a * 120 + Math.sin(a * 6) * 30); by += -a * 90 + Math.sin(a * 9) * 14; }
+        if (!vis(bx, by)) continue;
+        list2.push(() => { c.save(); c.translate(bx, by); c.fillStyle = '#4e3d66';
+          if (!fl) { const sw = Math.sin(t * 1.5 + q.x) * 0.08; c.rotate(sw); c.beginPath(); c.ellipse(0, 9, 5.5, 9, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#4e3d66'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-2, 0); c.lineTo(-2, -2); c.moveTo(2, 0); c.lineTo(2, -2); c.stroke(); Art.circle(c, -2, 13, 1.2, '#ff5a5a'); Art.circle(c, 2, 13, 1.2, '#ff5a5a'); }
+          else { const w = Math.sin(t * 28) ; c.beginPath(); c.ellipse(0, 0, 5, 6, 0, 0, Math.PI * 2); c.fill(); for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(0, -2); c.quadraticCurveTo(sd * 10, -8 - w * 8, sd * 18, -2 - w * 10); c.lineTo(sd * 14, 2 - w * 4); c.lineTo(sd * 9, 0); c.lineTo(sd * 5, 4); c.closePath(); c.fill(); } Art.circle(c, -2, -1, 1.2, '#ff5a5a'); Art.circle(c, 2, -1, 1.2, '#ff5a5a'); }
+          c.restore(); }); } }
     const crit = G.level.world === 'eis' ? 'peng' : G.level.world === 'pirat' ? 'crab' : null;
     if (crit && !G.level.boss) { if (!G.peng || G.peng.lv !== G.lv) { G.peng = []; G.peng.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) if (G.grid[y][x] === '.' && G.grid[y][x - 1] === '.' && G.grid[y][x + 1] === '.' && (((x * 73856093) ^ (y * 19349663)) >>> 0) % 100 < 4 && G.peng.length < 6 && !G.peng.some(q => Math.abs(q.hx - x * TILE) + Math.abs(q.hy - y * TILE) < 300)) G.peng.push({ hx: x * TILE + 24, hy: y * TILE + 34, x: x * TILE + 24, y: y * TILE + 34, f: 1, mv: 0 }); }
       for (const q of G.peng) { let nx = 0, ny = 0; for (const p of G.players) if (p.here && Math.hypot(p.x - q.x, p.y - q.y) < 80) { nx += q.x - p.x; ny += q.y - p.y; }
