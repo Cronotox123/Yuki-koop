@@ -1520,6 +1520,11 @@ const Game = (() => {
     }
     for (const h of G.holds) Art.hold(c, h.x * TILE, h.y * TILE, h.on, t);
     for (const v of G.vents) Art.vent(c, v.x * TILE, v.y * TILE, ventWarn(v), ventFire(v), t);
+    // Weltall: kleine Asteroiden schweben drehend im All
+    if (G.level.world === 'weltall') { if (!G.astro || G.astro.lv !== G.lv) { G.astro = []; G.astro.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) { if (G.grid[y][x] !== '~' || G.grid[y][x - 1] !== '~' || G.grid[y][x + 1] !== '~' || ((x * 89 + y * 47) % 100) > 7) continue; G.astro.push({ x: x * TILE + 24, y: y * TILE + 24, r: 8 + (x * 13 + y * 7) % 8, s: ((x + y) % 2 ? 1 : -1) * (0.3 + (x % 5) * 0.1) }); } }
+      for (const a of G.astro) { const ay = a.y + Math.sin(t * 0.8 + a.x) * 6; if (!vis(a.x, ay)) continue; c.save(); c.translate(a.x, ay); c.rotate(t * a.s);
+        c.fillStyle = '#9a8fb4'; c.beginPath(); for (let k = 0; k < 8; k++) { const ang = k * 0.785, rr = a.r * (0.8 + ((k * 7 + a.r) % 5) * 0.07); c.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 1.5; c.stroke();
+        Art.circle(c, -a.r * 0.25, -a.r * 0.2, a.r * 0.25, 'rgba(0,0,0,0.25)'); Art.circle(c, a.r * 0.3, a.r * 0.25, a.r * 0.15, 'rgba(0,0,0,0.25)'); c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.arc(0, 0, a.r * 0.8, Math.PI * 1.1, Math.PI * 1.6); c.lineTo(0, 0); c.fill(); c.restore(); } }
     // dunkle Höhle: leuchtende Kristalle an den Wänden (nur Schmuck, spenden ein wenig Licht)
     if (G.dark) { if (!G.glowCr || G.glowCr.lv !== G.lv) { G.glowCr = []; G.glowCr.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) { if (G.grid[y][x] !== '.' || ((x * 73 + y * 151) % 100) > 7) continue; const w = [[0, -1], [-1, 0], [1, 0]].find(([a, b2]) => G.grid[y + b2][x + a] === '#'); if (w) G.glowCr.push({ x: x * TILE + 24 + w[0] * 16, y: y * TILE + 24 + w[1] * 14 + (w[1] ? 0 : 8), h: (x * 37 + y) % 3 }); } }
       for (const k of G.glowCr) { if (!vis(k.x, k.y)) continue; const col = ['#5ff0ff', '#c58cff', '#7dffb0'][k.h], pulse = 0.75 + 0.25 * Math.sin(t * 2 + k.x * 0.1);
