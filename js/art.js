@@ -1276,9 +1276,9 @@ const Art = (() => {
   // gerettetes Dino-Baby, das hinter den Helden herhüpft
   // welches Baby an Platz i läuft: grün, blau (Trici), rosa, und jedes 10. ist golden
   function babyKind(i) { return i % 10 === 9 ? 'gold' : i % 3 === 1 ? 'trici' : i % 5 === 2 ? 'pink' : 'baby'; }
-  function pet(c, x, y, animal, t, moving) {
+  function pet(c, x, y, animal, t, moving, noShadow) {
     const hop = moving ? Math.abs(Math.sin(t * 12)) * 6 : Math.abs(Math.sin(t * 3)) * 2;
-    shadow(c, x, y, 9);
+    if (!noShadow) shadow(c, x, y, 9);
     let sk = animal === 'trici' ? 'trici' : animal === 'pink' ? 'babypink' : animal === 'gold' ? 'babygold' : 'dino';
     if (!Spr.has(sk) && Spr.has('dino')) sk = 'dino';
     if (Spr.has(sk)) { Spr.draw(c, sk, moving ? 5 + Math.floor(t * 16) % 8 : Math.floor(t * 6) % 5, x, y - hop, 34, 1); if (animal === 'gold' && Math.floor(t * 4) % 3 === 0) star(c, x + 10, y - 32 - hop, 5, 2, '#fff', '#ffd23f'); if (animal === 'trici') poly(c, [[x + 2, y - 30 - hop], [x + 6, y - 40 - hop], [x + 9, y - 30 - hop]], '#fff', '#555', 1); return; }

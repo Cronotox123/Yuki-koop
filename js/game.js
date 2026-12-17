@@ -1569,7 +1569,8 @@ const Game = (() => {
     for (const f of G.flags) if (vis(f.x * TILE, f.y * TILE)) list.push([f.y * TILE + 46, () => Art.flag(c, f.x * TILE, f.y * TILE, f.on, t)]);
     for (const it of G.items) if (vis(it.x, it.y)) list.push([it.y, () => Art.item(c, it, t)]);
     for (const q of G.torches) if (vis(q.x * TILE, q.y * TILE)) list.push([q.y * TILE + 46, () => q.target ? Art.target(c, q.x * TILE, q.y * TILE, q.lit, t) : Art.torch(c, q.x * TILE, q.y * TILE, q.lit, t)]);
-    for (const h of G.herd || []) if (vis(h.x, h.y)) list.push([h.y, () => Art.pet(c, h.x, h.y, h.kind, t + (h.x % 7), h.mv)]);
+    const petSh = []; // Schatten der Baby-Dinos werden gesammelt und in einem Rutsch gezeichnet (schneller)
+    for (const h of G.herd || []) if (vis(h.x, h.y)) { petSh.push(h.x, h.y); list.push([h.y, () => Art.pet(c, h.x, h.y, h.kind, t + (h.x % 7), h.mv, true)]); }
     if (G.simon) list.push([G.simon.y * TILE + 46, () => Art.simonCrystal(c, G.simon.x * TILE, G.simon.y * TILE, G.simon.cur, G.simon.ok, t)]);
     if (G.ball) list.push([G.ball.y + 14, () => Art.ball(c, G.ball, t)]);
     if (G.guard) list.push([G.guard.y, () => Art.mama(c, G.guard, t)]);
@@ -1629,7 +1630,7 @@ const Game = (() => {
           x += (p.x + Math.cos(a) * rr - x) * fI; y += (p.y + Math.sin(a) * rr * 0.55 - y) * fI; dance = fI; }
         const moving = p.moving || (dance > 0.3 && dance < 0.99), ch = G.cheer && G.cheer[i] != null ? G.time - G.cheer[i] : 9;
         const jy = ch < 1.4 ? Math.abs(Math.sin(ch * 9 + k)) * 18 : dance > 0.99 ? Math.abs(Math.sin(G.time * 5 + k * 0.7)) * 10 : 0;
-        list.push([y, () => { Art.pet(c, x, y - jy, Art.babyKind(k), t + k * 0.37, moving); if (p.hat && p.hat !== 'none' && p.hat !== 'babydino') Art.hatSmall(c, p.hat, x + 2, y - jy - 30 - (moving ? Math.abs(Math.sin((t + k * 0.37) * 12)) * 6 : 0)); if (ch < 1.4 && k % 4 === 0) Art.heartShape(c, x, y - 44 - jy, 6, '#ff3d6e'); }]);
+        petSh.push(x, y - jy); list.push([y, () => { Art.pet(c, x, y - jy, Art.babyKind(k), t + k * 0.37, moving, true); if (p.hat && p.hat !== 'none' && p.hat !== 'babydino') Art.hatSmall(c, p.hat, x + 2, y - jy - 30 - (moving ? Math.abs(Math.sin((t + k * 0.37) * 12)) * 6 : 0)); if (ch < 1.4 && k % 4 === 0) Art.heartShape(c, x, y - 44 - jy, 6, '#ff3d6e'); }]);
       }
     });
     // Staub-Wölkchen unter laufenden Helden (nur Bild)
@@ -1639,6 +1640,7 @@ const Game = (() => {
     G.dust = G.dust.filter(q => (q.t += dt) < 0.45);
     for (const q of G.dust) { const k = q.t / 0.45; c.fillStyle = `rgba(${dcol},${0.55 * (1 - k)})`; c.beginPath(); c.arc(q.x, q.y - k * 8, 4 + k * 8, 0, Math.PI * 2); c.fill(); }
     list.sort((a, b) => a[0] - b[0]);
+    if (petSh.length) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); for (let i = 0; i < petSh.length; i += 2) { c.moveTo(petSh[i] + 9, petSh[i + 1]); c.ellipse(petSh[i], petSh[i + 1], 9, 9 * 0.35, 0, 0, Math.PI * 2); } c.fill(); }
     for (const [, fn] of list) fn();
     for (const fn of list2) fn();
     // Schüsse
