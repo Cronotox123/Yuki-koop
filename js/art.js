@@ -34,6 +34,13 @@ const Art = (() => {
       circle(c, x + s * gap + fx * look * 1.6, y, sz * 0.7, '#111');
     }
   }
+  // weicher Leuchtpunkt aus einem fertigen Bild (ersetzt teure Weichzeichner-Schatten)
+  const glowCache = new Map();
+  function glowDot(c, x, y, r, rgb, a) {
+    let g = glowCache.get(rgb);
+    if (!g) { g = document.createElement('canvas'); g.width = g.height = 64; const q = g.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.45, `rgba(${rgb},0.45)`); gr.addColorStop(1, `rgba(${rgb},0)`); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); glowCache.set(rgb, g); }
+    const o = c.globalAlpha; c.globalAlpha = o * a; c.drawImage(g, x - r, y - r, r * 2, r * 2); c.globalAlpha = o;
+  }
   function shadow(c, x, y, w = 16) {
     c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(x, y, w, w * 0.35, 0, 0, Math.PI * 2); c.fill();
   }
@@ -346,7 +353,7 @@ const Art = (() => {
     c.save(); c.translate(e.x, e.y + (wob || 0)); c.scale(fx, 1);
     Spr.draw(c, key, Math.floor(t * 10 + (e.id || 0)) % 2, 0, 0, h, 1);
     const ey = -h + E[2] * h, r = h * 0.07;
-    for (const ex of [E[0], E[1]]) { const xx = (ex - m.ax) * w; c.shadowColor = '#f00'; c.shadowBlur = 8; circle(c, xx, ey, r, '#ff2a2a'); c.shadowBlur = 0; circle(c, xx + r * 0.3, ey - r * 0.3, r * 0.35, '#fff'); }
+    for (const ex of [E[0], E[1]]) { const xx = (ex - m.ax) * w; circle(c, xx, ey, r * 1.8, 'rgba(255,30,30,0.25)'); circle(c, xx, ey, r, '#ff2a2a'); circle(c, xx + r * 0.3, ey - r * 0.3, r * 0.35, '#fff'); }
     c.strokeStyle = '#1a1a1a'; c.lineWidth = Math.max(2, h * 0.05); c.lineCap = 'round';
     const x1 = (E[0] - m.ax) * w, x2 = (E[1] - m.ax) * w;
     c.beginPath(); c.moveTo(x1 - r * 1.6, ey - r * 2.6); c.lineTo(x1 + r * 1.4, ey - r * 1.4); c.moveTo(x2 + r * 1.6, ey - r * 2.6); c.lineTo(x2 - r * 1.4, ey - r * 1.4); c.stroke(); c.lineCap = 'butt';
@@ -915,7 +922,7 @@ const Art = (() => {
     } else if (it.type === 'star') {
       shadow(c, it.x, it.y, 14);
       c.save(); c.translate(it.x, it.y - 26 + b); c.rotate(Math.sin(t * 2) * 0.2);
-      c.shadowColor = '#ffe066'; c.shadowBlur = 20; star(c, 0, 0, 18, 8, '#ffe066', '#c79100'); c.restore();
+      glowDot(c, 0, 0, 40, '255,235,110', 0.9); star(c, 0, 0, 18, 8, '#ffe066', '#c79100'); c.restore();
     }
   }
   function star(c, x, y, r1, r2, fill, stroke) {
@@ -1852,5 +1859,5 @@ const Art = (() => {
     // Sonnenglitzern auf dem Wasser
     const h = (x * 7 + y * 13) / TILE; if (h % 3 === 0) { const a = Math.sin(t * 2.2 + h * 1.7); if (a > 0.7) { const k = (a - 0.7) / 0.3; c.fillStyle = `rgba(255,255,255,${0.85 * k})`; const gx = x + 10 + (h * 11) % 28, gy = y + 8 + (h * 17) % 26; c.beginPath(); c.moveTo(gx, gy - 5 * k); c.lineTo(gx + 1.5, gy - 1.5); c.lineTo(gx + 5 * k, gy); c.lineTo(gx + 1.5, gy + 1.5); c.lineTo(gx, gy + 5 * k); c.lineTo(gx - 1.5, gy + 1.5); c.lineTo(gx - 5 * k, gy); c.lineTo(gx - 1.5, gy - 1.5); c.fill(); } }
   }
-  return { caustics, sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { glowDot, caustics, sunRays, hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();
