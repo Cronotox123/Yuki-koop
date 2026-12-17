@@ -1639,7 +1639,9 @@ const Game = (() => {
       c.save(); c.fillStyle = '#0a0a18'; c.beginPath(); c.rect(0, 0, VIEW_W, VIEW_H); c.arc(px, py, R, 0, Math.PI * 2, true); c.fill('evenodd'); c.restore(); }
     const t = G.time;
     const me = G.players[G.myIdx] || G.players[0];
-    const drawHearts = (p, x, y, s) => { for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s, i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff'); };
+    // wenig Leben: die letzten Herzen pochen; gerade getroffen: roter Rand
+    const drawHearts = (p, x, y, s) => { const low = p.hp <= 2 && !p.down, pulse = low ? 1 + Math.abs(Math.sin(G.time * 6)) * 0.25 : 1; for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s * (i < p.hp ? pulse : 1), i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff'); };
+    { const me1 = G.players[G.myIdx || 0]; if (me1 && me1.hp0 != null && me1.hp < me1.hp0) G.hurtFlash = 0.35; if (me1) me1.hp0 = me1.hp; if (G.hurtFlash > 0) { G.hurtFlash -= dt; const g = c.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.6); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${G.hurtFlash * 1.4})`); c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H); } }
     const panel = (x, y, w, h) => Art.rrect(c, x, y, w, h, 12, 'rgba(0,0,0,0.45)');
     if (G.role === 'local') {
       panel(8, 8, 170, 40); drawHearts(G.players[0], 30, 28, 11);
