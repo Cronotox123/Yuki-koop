@@ -1011,6 +1011,24 @@ const Art = (() => {
       if (isWall(x, y - 1)) { const g = c.createLinearGradient(0, py, 0, py + 16); g.addColorStop(0, 'rgba(0,0,0,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, TILE, 16); }
       if (isWall(x - 1, y)) { const g = c.createLinearGradient(px, 0, px + 10, 0); g.addColorStop(0, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, 10, TILE); }
     }
+    // Ufer: nasser Sand und weißer Schaum, wo Wasser an Land stößt
+    if (!th.sky && !th.space && !th.lava) {
+      const wet = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y][x] === '~';
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (!wet(x, y)) continue; const px = x * TILE, py = y * TILE;
+        for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const nc = grid[ny][nx]; if (nc === '~' || nc === '#' || nc === 'R') continue;
+          const lx = px + dx * TILE, ly = py + dy * TILE;
+          // nasser Streifen auf der Landseite
+          c.fillStyle = th.deep ? 'rgba(0,30,60,0.10)' : 'rgba(40,60,90,0.13)';
+          if (dx) c.fillRect(dx > 0 ? lx : lx + TILE - 8, ly, 8, TILE); else c.fillRect(lx, dy > 0 ? ly : ly + TILE - 8, TILE, 8);
+          // Schaum-Bögen auf der Wasserseite
+          for (let k = 0; k < 4; k++) { const q = 6 + k * 12 + rnd() * 2, r = 4 + rnd() * 2.5;
+            const fx = dx ? (dx > 0 ? px + TILE - 2 : px + 2) : px + q, fy = dy ? (dy > 0 ? py + TILE - 2 : py + 2) : py + q;
+            circle(c, fx, fy, r, 'rgba(255,255,255,0.7)'); }
+        }
+      }
+    }
     // Wolken-Welt: flauschige Ränder, wo die Wolke zum Himmel hin aufhört (und ein Schatten darunter)
     if (th.sky) {
       const sky = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y][x] === '~';
