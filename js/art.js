@@ -1057,6 +1057,14 @@ const Art = (() => {
           const ex = dx === 1 ? px + TILE - 5 : px, ey = dy === 1 ? py + TILE - 5 : py, ew = dx ? 5 : TILE, eh = dy ? 5 : TILE;
           c.fillStyle = '#3a2418'; c.fillRect(ex, ey, ew, eh); c.fillStyle = 'rgba(255,200,80,0.8)'; if (dx) c.fillRect(dx === 1 ? ex - 2 : ex + 5, ey, 2, eh); else c.fillRect(ex, dy === 1 ? ey - 2 : ey + 5, ew, 2);
           for (let k = 0; k < 3; k++) circle(c, ex + (dx ? 2.5 : 6 + k * 16 + rnd() * 6), ey + (dy ? 2.5 : 6 + k * 16 + rnd() * 6), 3 + rnd() * 2, '#4a3022'); } } }
+    // Boss-Level: großer Kampfring auf dem Boden (wirkt wie eine Arena)
+    if (level.boss) { const cx = W * TILE / 2, cy = H * TILE / 2, R = Math.min(W, H) * TILE * 0.36;
+      c.save(); c.beginPath(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!'#~R'.includes(grid[y][x])) c.rect(x * TILE, y * TILE, TILE, TILE); c.clip();
+      const light = th.wall === 'ice' || th.wall === 'cloud' || th.wall === 'coral';
+      c.strokeStyle = light ? 'rgba(60,90,140,0.16)' : 'rgba(255,255,255,0.10)'; c.lineWidth = 10; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
+      c.lineWidth = 3; c.setLineDash([18, 14]); c.beginPath(); c.arc(cx, cy, R - 22, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+      c.fillStyle = light ? 'rgba(60,90,140,0.10)' : 'rgba(255,255,255,0.07)'; star(c, cx, cy, R * 0.32, R * 0.14, c.fillStyle);
+      c.restore(); }
     // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '.' || rnd() > 0.22) continue; const px = x * TILE + rnd() * 20, py = y * TILE + 14 + rnd() * 22, w = 26 + rnd() * 22;
