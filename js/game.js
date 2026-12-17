@@ -1791,6 +1791,13 @@ const Game = (() => {
     if (G.level.world === 'weltall') { const n = Math.floor(G.time / 4.5), k = (G.time % 4.5) / 0.9; if (k < 1) { const sx = ((n * 397) % 700) + 150, sy = ((n * 211) % 180) + 30, x = sx + k * 260, y = sy + k * 110, a = Math.sin(k * Math.PI);
       const g = c.createLinearGradient(x - 90, y - 38, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,230,${a})`); c.strokeStyle = g; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 90, y - 38); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt'; c.globalAlpha = a; Art.star(c, x, y, 6, 2.5, '#fff'); c.globalAlpha = 1; } }
     if (fancy && G.level.world === 'meer' && !G.dark) Art.caustics(c, G.time, camX, camY);
+    // Roboter-Boss-Arenen: zwei Suchscheinwerfer schwenken über den Boden
+    if (fancy && G.level.boss && (G.level.world === 'burg' || (G.level.theme || 'boss') === 'boss' || G.level.world === 'weltall')) { c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 2; i++) { const a = Math.sin(G.time * 0.5 + i * 2.3) * 0.55, ox = i ? VIEW_W * 0.8 : VIEW_W * 0.2, L = VIEW_H * 1.25, w = 0.16;
+        const gx = ox + Math.sin(a) * L, gy = Math.cos(a) * L, g = c.createRadialGradient(ox, -20, 10, ox, -20, L); g.addColorStop(0, 'rgba(255,250,210,0.16)'); g.addColorStop(1, 'rgba(255,250,210,0)');
+        c.fillStyle = g; c.beginPath(); c.moveTo(ox, -20); c.lineTo(ox + Math.sin(a - w) * L, -20 + Math.cos(a - w) * L); c.lineTo(ox + Math.sin(a + w) * L, -20 + Math.cos(a + w) * L); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,250,210,0.07)'; c.beginPath(); c.ellipse(gx * 0.72 + ox * 0.28, -20 + gy * 0.72, 70, 30, 0, 0, Math.PI * 2); c.fill(); }
+      c.restore(); }
     if (fancy && !rainy && !G.dark && !G.level.boss) Art.sunRays(c, G.level.theme || G.level.world, G.time, camX);
     if (fancy && !rainy && !G.dark && !G.level.boss) Art.cloudShadows(c, G.level.theme || G.level.world, G.time, camX, camY);
     if (!G.dark) Art.ambience(c, ((G.level.theme || (G.level.boss ? 'boss' : G.level.world)) === 'boss') ? 'burg' : G.level.world, dt, G.time, camX, camY);
