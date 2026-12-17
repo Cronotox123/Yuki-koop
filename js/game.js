@@ -1886,8 +1886,12 @@ const Game = (() => {
     const boss = G.enemies.find(e => ENEMY_DEF[e.type].boss);
     if (boss) {
       const w = 400; Art.rrect(c, midX - w / 2 - 4, 56, w + 8, 24, 10, 'rgba(0,0,0,0.6)');
-      Art.rrect(c, midX - w / 2, 60, w * boss.hp / boss.maxHp, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
-      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText({ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän', krake: '🐙 Robo-Krake', blitzwolke: '⛈ Blitz-Wolke', steingolem: '🗿 Stein-Golem', kapitaen: '🏴‍☠️ Robo-Kapitän', sandwurm: '🐛 Robo-Sandwurm' }[boss.type], midX, 73);
+      // weißer Rest-Balken läuft langsam hinterher, damit man jeden Treffer sieht
+      const fr = Math.max(0, boss.hp / boss.maxHp); if (G.bossChip == null || G.bossChipId !== boss.id || G.bossChip < fr) { G.bossChip = fr; G.bossChipId = boss.id; } else G.bossChip = Math.max(fr, G.bossChip - dt * 0.25);
+      if (G.bossChip > fr + 0.002) Art.rrect(c, midX - w / 2, 60, w * G.bossChip, 16, 8, '#ffd36e');
+      Art.rrect(c, midX - w / 2, 60, w * fr, 16, 8, boss.rage ? '#ff3d6e' : '#9b5de5');
+      if (fr > 0.02) { c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(midX - w / 2 + 6, 62, w * fr - 12, 4); }
+      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; { const bl = [{ lavarex: '🦖 Robo-Rex', frostbot: '🐘 Mammut-Bot', megabot: '👑 Robo-König', kaiser: '🤖 Robo-Kaiser', ufoboss: '🛸 Ufo-Kapitän', krake: '🐙 Robo-Krake', blitzwolke: '⛈ Blitz-Wolke', steingolem: '🗿 Stein-Golem', kapitaen: '🏴‍☠️ Robo-Kapitän', sandwurm: '🐛 Robo-Sandwurm' }[boss.type], midX, 73]; c.lineWidth = 3; c.strokeStyle = 'rgba(40,20,60,0.75)'; c.strokeText(...bl); c.fillText(...bl); };
     }
     // schlafendes Baby in der Nähe: Angriffs-Knopf zeigen (aufwecken!)
     for (const it of G.items) if (it.type === 'kidz' && U.dist(me.x, me.y, it.x, it.y) < 150) { const bob = Math.abs(Math.sin(t * 5)) * 5; Art.rrect(c, it.x + ox - 46, it.y + oy - 86 - bob, 92, 34, 12, 'rgba(0,0,0,0.55)'); c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(G.role === 'local' ? '⚔' : 'Leer', it.x + ox - 16, it.y + oy - 63 - bob); Art.padB(c, it.x + ox + 26, it.y + oy - 69 - bob, 11); }
