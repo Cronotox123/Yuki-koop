@@ -259,6 +259,7 @@ const Game = (() => {
     const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
     if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
     if (ev.s === 'coin' && ev.x != null) (G.flyGems = G.flyGems || []).push({ x: ev.x, y: ev.y - 16, t: 0 });
+    if (ev.s === 'pop' && ev.x != null) (G.poofs = G.poofs || []).push({ x: ev.x, y: ev.y, t: 0, m: ev.fx === 'metal' || ev.fx === 'pop', r: Math.random() * 6 });
     if (ev.bub) { addBubble(ev.bp, ev.bub, ev.bt || 3); if (ev.bub === 'herz' || ev.bub === 'super' || ev.bub === 'komm') (G.cheer = G.cheer || [])[ev.bp] = G.time; }
     if (ev.alb) Album.add(ev.alb, ev.ab);
     if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
@@ -1551,6 +1552,20 @@ const Game = (() => {
       else if (s.kind === 'stein') Art.boulder(c, s.x, s.y + 16, t, s.vx || s.vy);
       else if (s.kind === 'efeuer') { Art.circle(c, s.x, s.y, 13, 'rgba(255,60,20,0.85)', '#600', 2); Art.circle(c, s.x, s.y, 6, '#ffd23f'); }
       else { Art.circle(c, s.x, s.y, 10, 'rgba(255,140,26,0.8)'); Art.circle(c, s.x, s.y, 5, '#ffe066'); }
+    }
+    // besiegte Roboter: Rauchwolke, dazu fliegen Zahnräder und Schrauben weg
+    if (G.poofs && G.poofs.length) {
+      G.poofs = G.poofs.filter(q => (q.t += dt) < 0.7);
+      for (const q of G.poofs) {
+        const k = q.t / 0.7, a = 1 - k;
+        for (let i = 0; i < 6; i++) { const an = q.r + i * 1.047, d = 10 + k * 34; c.globalAlpha = a * 0.85; Art.circle(c, q.x + Math.cos(an) * d, q.y - 22 + Math.sin(an) * d * 0.6 - k * 14, 12 + k * 10 - (i % 2) * 3, i % 2 ? '#f2f2f2' : '#d8d8e0'); }
+        if (q.m) for (let i = 0; i < 3; i++) { const an = q.r * 2 + i * 2.1, vx = Math.cos(an) * 150, x = q.x + vx * q.t, y = q.y - 30 - 260 * q.t + 520 * q.t * q.t; c.globalAlpha = Math.min(1, a * 2);
+          c.save(); c.translate(x, y); c.rotate(q.t * 14 * (i % 2 ? 1 : -1));
+          if (i === 1) { Art.rrect(c, -2, -7, 4, 12, 1, '#c8ccd4', '#555', 1); Art.rrect(c, -5, -8, 10, 4, 1, '#c8ccd4', '#555', 1); }
+          else { c.fillStyle = '#9aa0aa'; c.strokeStyle = '#444'; c.lineWidth = 1.5; c.beginPath(); for (let j = 0; j < 16; j++) { const rr = j % 2 ? 7 : 9, aa = j / 16 * Math.PI * 2; c.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } c.closePath(); c.fill(); c.stroke(); Art.circle(c, 0, 0, 3, '#444'); }
+          c.restore(); }
+      }
+      c.globalAlpha = 1;
     }
     // Partikel
     for (const q of G.particles) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt; q.vx *= 0.97; c.globalAlpha = Math.max(0, Math.min(1, q.t * 2)); Art.circle(c, q.x, q.y, q.r, q.col); }
