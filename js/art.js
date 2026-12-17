@@ -1006,6 +1006,12 @@ const Art = (() => {
       const r = rnd(); if (ch === '.' && r < 0.06) { rrect(c, px + 10, py + 12, 28, 24, 3, 'rgba(0,0,0,0.22)'); c.fillStyle = 'rgba(0,0,0,0.35)'; for (let k = 0; k < 4; k++) c.fillRect(px + 13, py + 15 + k * 5.5, 22, 2.5); }
       else if (ch === '.' && r < 0.1) { c.strokeStyle = 'rgba(0,0,0,0.18)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 24, py + 2); c.lineTo(px + 24, py + 46); c.stroke(); }
     }
+    // Strand und Wüste: feine Sandrippel, am Strand dazu Muscheln und Seesterne
+    if (th.wall === 'cactus' || th.wall === 'palisade') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '.') continue; const r = rnd(); if (r > 0.3) continue; const px = x * TILE, py = y * TILE;
+      if (r < 0.24) { c.strokeStyle = 'rgba(150,100,40,0.16)'; c.lineWidth = 2; const ox = px + 4 + rnd() * 10, oy = py + 10 + rnd() * 16; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(ox, oy + k * 7); c.quadraticCurveTo(ox + 10, oy + k * 7 - 4, ox + 20, oy + k * 7); c.quadraticCurveTo(ox + 28, oy + k * 7 + 3, ox + 34, oy + k * 7); c.stroke(); } }
+      else if (th.wall === 'palisade') { const sx = px + 10 + rnd() * 28, sy = py + 10 + rnd() * 28; if (r < 0.27) star(c, sx, sy, 6, 2.6, '#ff8a5a', 'rgba(150,60,20,0.5)'); else { c.fillStyle = '#fff1dc'; c.beginPath(); c.moveTo(sx - 5, sy + 3); c.quadraticCurveTo(sx, sy - 8, sx + 5, sy + 3); c.closePath(); c.fill(); c.strokeStyle = 'rgba(180,120,80,0.6)'; c.lineWidth = 1; c.stroke(); } }
+    }
     // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '.' || rnd() > 0.22) continue; const px = x * TILE + rnd() * 20, py = y * TILE + 14 + rnd() * 22, w = 26 + rnd() * 22;
