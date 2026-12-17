@@ -1021,6 +1021,13 @@ const Art = (() => {
       }
       if (ch === 'R') { rrect(c, px + 2, py + 4, TILE - 4, TILE - 6, 12, th.rock, 'rgba(0,0,0,0.4)'); circle(c, px + 16, py + 16, 6, 'rgba(255,255,255,0.18)'); }
     }
+    // Eis-Welt: Schneehauben auf den Eisblöcken
+    if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '#' || (y > 0 && grid[y - 1][x] === '#')) continue; const px = x * TILE, py = y * TILE;
+      c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(px + 1, py + 9); for (let k = 0; k <= 4; k++) c.quadraticCurveTo(px + k * 12 - 6, py - 3 - rnd() * 3, px + k * 12, py + 2); c.lineTo(px + TILE - 1, py + 9);
+      for (let k = 4; k >= 0; k--) c.quadraticCurveTo(px + k * 12 + 6, py + 12 + rnd() * 4, px + k * 12, py + 9); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(160,200,240,0.5)'; c.fillRect(px + 4, py + 9, TILE - 8, 2);
+    }
     // weiche Schatten unter und neben Wänden (wirkt plastischer)
     const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (grid[y][x] === '#');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
