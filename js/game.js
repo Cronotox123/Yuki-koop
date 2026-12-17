@@ -1439,6 +1439,11 @@ const Game = (() => {
       const x0 = Math.max(0, Math.floor(camX / TILE) - 1), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE) - 1), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.grid[y][x] === '~') Art.liquid(c, x * TILE, y * TILE, lava, space, t, sky);
     }
+    // Roboter-Burg: kleine Warnlampen an den Metallwänden blinken
+    { const th2 = G.level.theme || (G.level.boss ? 'boss' : G.level.world);
+      if (th2 === 'burg' || th2 === 'boss') { const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.grid[y][x] === '#' && (x * 7 + y * 3) % 9 === 0) { const on = Math.sin(t * 3 + x * 1.3 + y) > 0.2, px = x * TILE + 24, py = y * TILE + 24, col = (x + y) % 3 ? '#ff3d3d' : '#ffb02e';
+          Art.circle(c, px, py, 5, on ? col : '#5a2020', '#222', 1.5); if (on) { c.globalAlpha = 0.3; Art.circle(c, px, py, 11, col); c.globalAlpha = 1; } } } }
     const vx0 = camX - 60, vx1 = camX + VIEW_W + 60, vy0 = camY - 80, vy1 = camY + VIEW_H + 120;
     const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
     // Boden-Objekte
