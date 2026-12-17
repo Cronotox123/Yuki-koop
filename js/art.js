@@ -267,7 +267,7 @@ const Art = (() => {
     } else if (id === 'helm') { // Bauarbeiter-Helm mit Lampe
       c.fillStyle = '#ffc61a'; c.beginPath(); c.ellipse(0, 0, 15, 14, 0, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = K; c.lineWidth = 2.5; c.stroke();
       rrect(c, -18, -3, 36, 6, 3, '#ffb300', K, 2.5); rrect(c, -2, -15, 4, 13, 2, '#e6a100');
-      rrect(c, 6, -11, 8, 7, 2, '#666', K, 1.5); c.shadowColor = '#ffffa0'; c.shadowBlur = 10; circle(c, 14, -7.5, 3, '#ffffc0'); c.shadowBlur = 0; gl(c, -7, -9, 4, 2.5);
+      rrect(c, 6, -11, 8, 7, 2, '#666', K, 1.5); glowDot(c, 14, -7.5, 10, '255,255,160', 0.8); circle(c, 14, -7.5, 3, '#ffffc0'); gl(c, -7, -9, 4, 2.5);
     } else if (id === 'antenne') { // Stirnband mit zwei Feder-Antennen
       for (const sx of [-1, 1]) { const w = Math.sin(t * 6 + sx) * 3; c.strokeStyle = K; c.lineWidth = 2; c.beginPath(); c.moveTo(sx * 6, -2); for (let i = 1; i <= 6; i++) c.lineTo(sx * 6 + (i % 2 ? 3 : -3) + w * i / 6, -2 - i * 3.5); c.stroke(); circle(c, sx * 6 + w, -25, 4.5, Math.floor(t * 4 + (sx > 0 ? 1 : 0)) % 2 ? '#ff3d6e' : '#4de3ff', K, 2); }
       rrect(c, -14, -4, 28, 6, 3, '#9aa7b8', K, 2);
@@ -430,7 +430,7 @@ const Art = (() => {
       // Kopf mit Bohrer
       const hy = e.y - 10 - 6 * 30 * k - 10 + wob * 0.3, hx = e.x + Math.sin(t * 3 + 3.6) * 12;
       rrect(c, hx - 40, hy - 30, 80, 48, 18, hurt ? '#fff' : (r ? '#d84a3a' : '#c9a23a'), '#2a3040', 3);
-      c.shadowColor = r ? '#ff3d1a' : '#4de3ff'; c.shadowBlur = 12; circle(c, hx - 16, hy - 8, 8, r ? '#ff3d1a' : '#4de3ff'); circle(c, hx + 16, hy - 8, 8, r ? '#ff3d1a' : '#4de3ff'); c.shadowBlur = 0;
+      glowDot(c, hx - 16, hy - 8, 20, r ? '255,61,26' : '77,227,255', 0.8); glowDot(c, hx + 16, hy - 8, 20, r ? '255,61,26' : '77,227,255', 0.8); circle(c, hx - 16, hy - 8, 8, r ? '#ff3d1a' : '#4de3ff'); circle(c, hx + 16, hy - 8, 8, r ? '#ff3d1a' : '#4de3ff');
       circle(c, hx - 14, hy - 10, 3, '#fff'); circle(c, hx + 18, hy - 10, 3, '#fff');
       rrect(c, hx - 14, hy + 4, 28, 7, 3, '#2a3040');
       // Bohrer oben, dreht sich
@@ -515,7 +515,7 @@ const Art = (() => {
       rrect(c, -30, -168, 60, 48, 12, hurt ? '#fff' : '#8ea0b8', dk, 3);
       c.strokeStyle = '#222'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(-22 + i * 9, -128); c.quadraticCurveTo(-24 + i * 9 + Math.sin(t * 4 + i) * 3, -112, -20 + i * 9, -104); c.stroke(); }
       // Auge + Augenklappe
-      c.shadowColor = r ? '#ff3d1a' : '#ffd23f'; c.shadowBlur = 12; circle(c, 12, -150, 7, r ? '#ff3d1a' : '#ffd23f'); c.shadowBlur = 0;
+      glowDot(c, 12, -150, 19, r ? '255,61,26' : '255,210,63', 0.8); circle(c, 12, -150, 7, r ? '#ff3d1a' : '#ffd23f');
       c.strokeStyle = '#111'; c.lineWidth = 3; c.beginPath(); c.moveTo(-30, -160); c.lineTo(30, -142); c.stroke();
       rrect(c, -18, -160, 16, 14, 4, '#111');
       rrect(c, -12, -138, 26, 6, 2, '#222');
@@ -833,7 +833,7 @@ const Art = (() => {
       circle(c, 0, 0, 28, '#8fa0b6', '#111', 4); gloss(c, -8, -12, 8, 4);
       c.strokeStyle = '#8fa0b6'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(16, 10); c.quadraticCurveTo(34, 30 + Math.sin(t * 4) * 6, 24, 52); c.stroke(); c.lineCap = 'butt';
       c.fillStyle = '#e8f6ff'; c.beginPath(); c.moveTo(6, 16); c.quadraticCurveTo(40, 30, 46, 4); c.lineTo(42, 14); c.quadraticCurveTo(30, 34, 2, 24); c.fill(); c.strokeStyle = '#7ab0dc'; c.lineWidth = 2; c.stroke();
-      if (st) { rrect(c, -2, -12, 16, 10, 3, '#111'); rrect(c, 2, -10, 9, 6, 2, '#888'); } else { c.shadowColor = '#f00'; c.shadowBlur = 10; circle(c, 7, -6, 6, '#ff2a2a', '#000', 2); c.shadowBlur = 0; circle(c, 9, -8, 2, '#fff'); c.strokeStyle = '#111'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, -18); c.lineTo(15, -12); c.stroke(); c.lineCap = 'butt'; }
+      if (st) { rrect(c, -2, -12, 16, 10, 3, '#111'); rrect(c, 2, -10, 9, 6, 2, '#888'); } else { glowDot(c, 7, -6, 16, '255,30,30', 0.7); circle(c, 7, -6, 6, '#ff2a2a', '#000', 2); circle(c, 9, -8, 2, '#fff'); c.strokeStyle = '#111'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, -18); c.lineTo(15, -12); c.stroke(); c.lineCap = 'butt'; }
       c.restore();
       if (e.state === 'aim') { c.fillStyle = '#ff0'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText('!', 0, -110); }
       c.restore();
@@ -849,9 +849,9 @@ const Art = (() => {
         const run = e.state === 'charge' || e.state === 'walk';
         Spr.draw(c, 'metal', run ? 5 + Math.floor(t * (e.state === 'charge' ? 18 : 10)) % 8 : Math.floor(t * 6) % 5, 0, 0, 165, 1);
         const glow = e.state === 'charge' ? 1 : 0.5 + Math.sin(t * 4) * 0.2;
-        c.shadowColor = '#ff6a1a'; c.shadowBlur = 18; circle(c, 4, -62, 15, `rgba(255,${120 + glow * 80},20,${0.75 + glow * 0.25})`, '#300', 2.5); c.shadowBlur = 0;
+        glowDot(c, 4, -62, 36, '255,106,26', 0.8); circle(c, 4, -62, 15, `rgba(255,${120 + glow * 80},20,${0.75 + glow * 0.25})`, '#300', 2.5);
         for (let i = 0; i < 4; i++) poly(c, [[-42 + i * 12, -128 + i * 10], [-36 + i * 12, -146 + i * 10], [-30 + i * 12, -126 + i * 10]], '#ff7a2f', '#7a2a00', 1.5);
-        if (e.rage || e.state === 'charge') { c.shadowColor = '#f00'; c.shadowBlur = 14; circle(c, 50, -138, 7, 'rgba(255,40,40,0.75)'); c.shadowBlur = 0; }
+        if (e.rage || e.state === 'charge') { glowDot(c, 50, -138, 20, '255,30,30', 0.8); circle(c, 50, -138, 7, 'rgba(255,40,40,0.75)'); }
         c.restore(); return;
       }
       c.save(); c.translate(e.x, e.y); c.scale(fx, 1);
