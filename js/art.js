@@ -1220,7 +1220,14 @@ const Art = (() => {
     c.stroke();
     const tw = (Math.sin(t * 3 + x) + 1) / 2; if (tw > 0.6) star(c, x + 36, y + 12, 4 * tw, 1.6 * tw, '#ffe066');
   }
+  // Büsche je Welt nur einmal zeichnen und dann als Bild stempeln (spart viele Striche pro Bild)
+  const bushCache = new Map();
   function bush(c, x, y, world) {
+    let cv = bushCache.get(world);
+    if (!cv) { cv = document.createElement('canvas'); cv.width = 160; cv.height = 144; const q = cv.getContext('2d'); q.scale(2, 2); q.translate(16, 20); bushRaw(q, 0, 0, world); bushCache.set(world, cv); }
+    c.drawImage(cv, x - 16, y - 20, 80, 72);
+  }
+  function bushRaw(c, x, y, world) {
     const cx = x + 24, by = y + 44;
     if (world === 'pirat') { // Fass
       shadow(c, cx, by, 16); rrect(c, cx - 15, by - 38, 30, 38, 8, '#9a6834', '#4a2a10', 2);
