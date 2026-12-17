@@ -1587,6 +1587,9 @@ const Game = (() => {
       // neu auftauchende Gegner: Leuchtring am Boden und kurzes Hineinwachsen
       if (!G.seenE) G.seenE = new Map(); if (!G.seenE.has(e.id)) G.seenE.set(e.id, G.time); const age = G.time - G.seenE.get(e.id), late = G.seenE.get(e.id) - (G.loadT || 0) > 1.5;
       if (!vis(e.x, e.y)) continue;
+      // fahrende Kasten-Roboter pusten kleine Abgas-Wölkchen
+      if (e.type === 'schrottbot' || e.type === 'panzerbot') { const pv = (G.ePrev || (G.ePrev = new Map())).get(e.id), mvx = pv ? e.x - pv[0] : 0, mvy = pv ? e.y - pv[1] : 0; G.ePrev.set(e.id, [e.x, e.y]);
+        const sp = Math.hypot(mvx, mvy); if (sp > 0.3 && sp < 20) { const ux = mvx / sp, uy = mvy / sp; list.push([e.y - 1, () => { for (let k = 0; k < 3; k++) { const ph = (G.time * 2.2 + k / 3 + e.id * 0.13) % 1; c.globalAlpha = 0.7 * (1 - ph); Art.circle(c, e.x - ux * (16 + ph * 22) + Math.sin(ph * 9 + e.id) * 3, e.y - 14 - uy * (10 + ph * 16) - ph * 16, 3.5 + ph * 7, '#858b96'); } c.globalAlpha = 1; }]); } }
       if (late && age < 0.5) { const k = age / 0.5; list.push([e.y, () => { c.strokeStyle = `rgba(200,120,255,${1 - k})`; c.lineWidth = 4; c.beginPath(); c.ellipse(e.x, e.y, 14 + k * 40, (14 + k * 40) * 0.38, 0, 0, Math.PI * 2); c.stroke(); const sc = 0.3 + 0.7 * Math.min(1, k * 1.4); c.save(); c.translate(e.x, e.y); c.scale(sc, sc); c.translate(-e.x, -e.y); Art.enemy(c, e, t); c.restore(); }]); }
       else list.push([e.y, () => Art.enemy(c, e, t)]); }
     for (const p of G.players) if (p.here) list.push([p.y, () => { if (p.jz > 2) Art.shadow(c, p.x, p.y, 14); const rw = G.grid[Math.floor((p.y - 6) / TILE)], sand = rw && rw[Math.floor(p.x / TILE)] === ';' && !(p.jz > 0) && !(p.ride > 0 && p.rideKind === 'fly'); if (sand) { c.save(); c.beginPath(); c.rect(p.x - 80, p.y - 200, 160, 192); c.clip(); Art.hero(c, p.x, p.y + 8, p, t); c.restore(); c.fillStyle = '#b8884a'; c.beginPath(); c.ellipse(p.x, p.y - 8, 22, 6, 0, 0, Math.PI * 2); c.fill(); } else {
