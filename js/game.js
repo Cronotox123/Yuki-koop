@@ -1633,6 +1633,8 @@ const Game = (() => {
     // Lava-Welt: warmes, leicht pulsierendes Glühen von unten
     if (G.level.world === 'lava' && !G.dark) { if (!G.lavaGlow) { const g = c.createLinearGradient(0, VIEW_H, 0, VIEW_H * 0.35); g.addColorStop(0, 'rgba(255,90,20,1)'); g.addColorStop(1, 'rgba(255,90,20,0)'); G.lavaGlow = g; }
       c.globalAlpha = 0.13 + Math.sin(G.time * 1.6) * 0.04; c.fillStyle = G.lavaGlow; c.fillRect(0, VIEW_H * 0.35, VIEW_W, VIEW_H * 0.65); c.globalAlpha = 1; }
+    // Eis-Welt: frostiger, weißlicher Bildrand
+    if (G.level.world === 'eis' && !G.dark) { if (!G.frostG) { const g = c.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.45, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62); g.addColorStop(0, 'rgba(235,248,255,0)'); g.addColorStop(1, 'rgba(235,248,255,0.4)'); G.frostG = g; } c.fillStyle = G.frostG; c.fillRect(0, 0, VIEW_W, VIEW_H); }
     if (!G.dark && !G.level.boss) Art.sunRays(c, G.level.theme || G.level.world, G.time, camX);
     if (!G.dark && !G.level.boss) Art.cloudShadows(c, G.level.theme || G.level.world, G.time, camX, camY);
     if (!G.dark) Art.ambience(c, G.level.world, dt, G.time, camX, camY);
