@@ -1586,6 +1586,9 @@ const Game = (() => {
         // Eis-Welt: Held spiegelt sich schwach im glatten Boden
         if (G.level.world === 'eis' && !p.down && !(p.jz > 2) && !window.LOWFX) { c.save(); c.globalAlpha = 0.18; c.translate(p.x, p.y); c.scale(1, -0.6); c.translate(-p.x, -p.y); Art.hero(c, p.x, p.y, p, t); c.restore(); }
         // umgefallen: Sternchen kreisen über dem Kopf
+        // wer lange stillsteht, summt ein Liedchen: kleine Noten steigen auf
+        { const k = p.idx, lp = (G.idleP || (G.idleP = {}))[k]; if (!lp || Math.abs(lp.x - p.x) + Math.abs(lp.y - p.y) > 2 || p.atkT > 0) G.idleP[k] = { x: p.x, y: p.y, t: G.time };
+          const it = G.time - G.idleP[k].t; if (it > 9 && !p.down && !G.won) list2.push(() => { c.textAlign = 'center'; for (let i = 0; i < 3; i++) { const ph = (G.time * 0.5 + i / 3) % 1; c.globalAlpha = Math.min(1, (it - 9) * 2) * Math.sin(ph * Math.PI); c.font = `bold ${14 + ph * 10}px sans-serif`; c.lineWidth = 3; c.strokeStyle = '#fff'; const nt = i % 2 ? '♪' : '♫', nx = p.x + 16 + ph * 18 + Math.sin(ph * 6) * 6, ny = p.y - 56 - ph * 36; c.strokeText(nt, nx, ny); c.fillStyle = p.idx ? '#ff9a1a' : '#1aa8d8'; c.fillText(nt, nx, ny); } c.globalAlpha = 1; }); }
         if (p.down) list2.push(() => { for (let i = 0; i < 3; i++) { const a = G.time * 4 + i * 2.09; Art.star(c, p.x + Math.cos(a) * 22, p.y - 46 + Math.sin(a) * 6, 6, 2.6, '#ffe066', '#a07800'); } });
         // farbiger Ring unter jedem Helden: so sieht man sofort, wer wer ist (auch bei gleichem Helden)
         if (!p.down) { c.globalAlpha = 0.75; c.strokeStyle = p.idx === 1 ? '#ffb02e' : '#4de3ff'; c.lineWidth = 3; c.beginPath(); c.ellipse(p.x, p.y, 20, 7, 0, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
