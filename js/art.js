@@ -1025,6 +1025,17 @@ const Art = (() => {
       const r = rnd(); if (r < 0.18) { c.strokeStyle = 'rgba(100,75,40,0.3)'; c.lineWidth = 1.3; c.beginPath(); let cx = px + 6 + rnd() * 20, cy = py + 4 + rnd() * 10; c.moveTo(cx, cy); for (let k = 0; k < 4; k++) { cx += 3 + rnd() * 7; cy += 4 + rnd() * 6; c.lineTo(cx, cy); } c.stroke(); }
       else if (r < 0.26) { for (let k = 0; k < 2; k++) circle(c, px + 6 + rnd() * 36, py + 40 + rnd() * 5, 3 + rnd() * 2, 'rgba(80,140,60,0.45)'); }
     }
+    // Vulkan: dunkle Risse mit leichtem Glühen und Ascheflecken; Weltall: Mondkrater im Boden
+    if (th.lava) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '.') continue; const r = rnd(); const px = x * TILE, py = y * TILE;
+      if (r < 0.08) { const pts = []; let cx = px + 4 + rnd() * 12, cy = py + 8 + rnd() * 30; for (let k = 0; k < 5; k++) { pts.push([cx, cy]); cx += 6 + rnd() * 5; cy += (rnd() - 0.5) * 12; }
+        c.lineCap = 'round'; c.lineJoin = 'round'; for (const [w, col] of [[5, 'rgba(255,110,30,0.12)'], [2, 'rgba(25,12,6,0.55)'], [0.8, 'rgba(255,140,60,0.5)']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([a, b2], i) => i ? c.lineTo(a, b2) : c.moveTo(a, b2)); c.stroke(); } c.lineCap = 'butt'; c.lineJoin = 'miter'; }
+      else if (r < 0.18) { const ax = px + 10 + rnd() * 28, ay = py + 10 + rnd() * 28; c.fillStyle = 'rgba(30,22,18,0.22)'; c.beginPath(); c.ellipse(ax, ay, 10 + rnd() * 6, 6 + rnd() * 3, rnd() * 3, 0, Math.PI * 2); c.fill(); }
+    }
+    if (th.space) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '.' || rnd() > 0.09) continue; const cx = x * TILE + 12 + rnd() * 24, cy = y * TILE + 12 + rnd() * 24, cr = 5 + rnd() * 7;
+      circle(c, cx, cy, cr + 1.5, 'rgba(255,255,255,0.07)'); circle(c, cx, cy, cr, 'rgba(0,0,0,0.22)'); c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.arc(cx, cy, cr, Math.PI * 0.8, Math.PI * 1.8); c.fill(); circle(c, cx + cr * 0.25, cy + cr * 0.25, cr * 0.45, 'rgba(255,255,255,0.05)');
+    }
     // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '.' || rnd() > 0.22) continue; const px = x * TILE + rnd() * 20, py = y * TILE + 14 + rnd() * 22, w = 26 + rnd() * 22;
