@@ -261,6 +261,7 @@ const Game = (() => {
     if (ev.s === 'coin' && ev.x != null) (G.flyGems = G.flyGems || []).push({ x: ev.x, y: ev.y - 16, t: 0 });
     if (ev.s === 'heart' && ev.x != null && ev.hp != null) (G.flyHearts = G.flyHearts || []).push({ x: ev.x, y: ev.y - 16, t: 0, left: G.role === 'local' ? ev.hp === 0 : ev.hp === G.myIdx });
     if (ev.s === 'win' && ev.alb === 'boss') G.bossFlash = 0.6;
+    if (ev.s === 'team' && ev.fx === 'team') G.teamFlash = { t: 0.75, seed: Math.floor(Math.random() * 1000) };
     if (ev.s === 'pop' && ev.x != null) (G.poofs = G.poofs || []).push({ x: ev.x, y: ev.y, t: 0, m: ev.fx === 'metal' || ev.fx === 'pop', r: Math.random() * 6 });
     if (ev.bub) { addBubble(ev.bp, ev.bub, ev.bt || 3); if (ev.bub === 'herz' || ev.bub === 'super' || ev.bub === 'komm') (G.cheer = G.cheer || [])[ev.bp] = G.time; }
     if (ev.alb) Album.add(ev.alb, ev.ab);
@@ -1821,6 +1822,12 @@ const Game = (() => {
     const me = G.players[G.myIdx] || G.players[0];
     // wenig Leben: die letzten Herzen pochen; gerade getroffen: roter Rand
     const drawHearts = (p, x, y, s) => { const low = p.hp <= 2 && !p.down, pulse = low ? 1 + Math.abs(Math.sin(G.time * 6)) * 0.25 : 1; for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s * (i < p.hp ? pulse : 1), i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff'); };
+    // Team-Blitz: Bildschirm blitzt gelb auf, Blitze zucken vom Himmel
+    if (G.teamFlash && G.teamFlash.t > 0) { const f = G.teamFlash; f.t -= dt; const k = Math.max(0, f.t / 0.75); let sd = f.seed + Math.floor(f.t * 14); const rr = () => (sd = (sd * 16807 + 7) % 2147483647) / 2147483647;
+      c.fillStyle = `rgba(255,250,200,${k * k * 0.55})`; c.fillRect(0, 0, VIEW_W, VIEW_H); c.lineJoin = 'round'; c.lineCap = 'round';
+      for (let b = 0; b < 5; b++) { let x = 80 + rr() * (VIEW_W - 160), y = -10; const pts = [[x, y]]; while (y < VIEW_H * (0.45 + rr() * 0.45)) { y += 30 + rr() * 30; x += (rr() - 0.5) * 70; pts.push([x, y]); }
+        for (const [w, col] of [[10, `rgba(255,220,60,${k * 0.5})`], [4, `rgba(255,255,255,${k})`]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([a, b2], i) => i ? c.lineTo(a, b2) : c.moveTo(a, b2)); c.stroke(); } }
+      c.lineJoin = 'miter'; c.lineCap = 'butt'; }
     if (G.bossFlash > 0) { G.bossFlash -= dt; c.fillStyle = `rgba(255,255,240,${Math.max(0, G.bossFlash / 0.6) * 0.85})`; c.fillRect(0, 0, VIEW_W, VIEW_H); }
     { const me1 = G.players[G.myIdx || 0]; if (me1 && me1.hp0 != null && me1.hp < me1.hp0) G.hurtFlash = 0.35; if (me1) me1.hp0 = me1.hp; if (G.hurtFlash > 0) { G.hurtFlash -= dt; const g = c.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.6); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${G.hurtFlash * 1.4})`); c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H); } }
     const panel = (x, y, w, h, pi) => { Art.rrect(c, x, y, w, h, 12, 'rgba(0,0,0,0.45)'); if (pi != null) { c.fillStyle = pi === 1 ? '#ffb02e' : '#4de3ff'; c.fillRect(x + 12, y + h - 4, w - 24, 3); } };
