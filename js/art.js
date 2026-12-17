@@ -129,14 +129,34 @@ const Art = (() => {
   }
   function spriteBody(c, p, t) {
     const d = HERO_SPR[p.hero]; if (!d || !Spr.has(d[0])) return false;
-    const f = heroFrame(p, t);
+    let f = heroFrame(p, t);
     if (p.hero === 'mecha') swordFx(c, p, t, true);
-    Spr.draw(c, d[0], f, 0, 0, d[1], 1);
+    if (p.hero === 'rex' && p.atkT > 0) { rexBite(c, d, p, t); }
+    else Spr.draw(c, d[0], f, 0, 0, d[1], 1);
     if (p.hero === 'rex' && p.atkT > 0.2) { c.strokeStyle = 'rgba(255,255,255,' + p.atkT + ')'; c.lineWidth = 4; for (const s of [-1, 1]) { c.beginPath(); c.arc(40, -50, 16, s * 0.4 - 0.6, s * 0.4 + 0.6); c.stroke(); } }
     if (p.hero === 'dino' && p.atkT > 0) { c.globalAlpha = Math.min(1, p.atkT * 1.5); circle(c, 44, -50, 6 + p.atkT * 6, '#ffb02e'); circle(c, 44, -50, 3 + p.atkT * 3, '#fff3a0'); c.globalAlpha = 1; }
     if (p.hero === 'robo') { const kick = p.atkT > 0 ? -p.atkT * 5 : 0; rrect(c, 7 + kick, -46, 22, 9, 3, '#4a5566', '#000', 1.5); rrect(c, 25 + kick, -45, 6, 7, 2, '#f6d743'); if (p.atkT > 0.5) circle(c, 33, -41.5, 6, 'rgba(255,240,120,0.8)'); }
     if (p.hero === 'mecha') swordFx(c, p, t, false);
     return true;
+  }
+  // T-Rex beißt: Oberkiefer klappt am Mundwinkel auf, man sieht Maul, Zunge und Zähne
+  function rexBite(c, d, p, t) {
+    const m = Spr.META[d[0]], sc = d[1] / m.h, X = sx => (sx - m.ax * m.w) * sc, Y = sy => -(m.h - sy) * sc;
+    const k = 1 - p.atkT, open = Math.sin(Math.min(1, k * 1.25) * Math.PI) * 0.75; // auf und zu
+    const hx = X(84), hy = Y(65);
+    const jaw = [[84, 65.5], [100, 64.5], [112, 63.5], [120, 62], [140, 60], [140, 0], [52, 0], [52, 44], [64, 60], [76, 64]].map(([a, b]) => [X(a), Y(b)]);
+    const path = () => { c.beginPath(); jaw.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
+    // Körper und Unterkiefer
+    c.save(); c.beginPath(); c.rect(-200, -300, 400, 400); jaw.slice().reverse().forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip('evenodd'); Spr.draw(c, d[0], 0, 0, 0, d[1], 1); c.restore();
+    // offenes Maul
+    if (open > 0.03) {
+      const tip = [X(116), Y(63)], ca = Math.cos(-open), sa = Math.sin(-open), rt = [hx + (tip[0] - hx) * ca - (tip[1] - hy) * sa, hy + (tip[0] - hx) * sa + (tip[1] - hy) * ca];
+      c.fillStyle = '#7a1020'; c.beginPath(); c.moveTo(hx, hy); c.lineTo(tip[0], tip[1]); c.lineTo(rt[0], rt[1]); c.closePath(); c.fill();
+      c.fillStyle = '#ff7a9a'; c.beginPath(); c.ellipse(hx + (tip[0] - hx) * 0.55, hy - 1.5, 7, 2.5, -open * 0.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const u = 0.3 + i * 0.18, bx = hx + (tip[0] - hx) * u, by = hy + (tip[1] - hy) * u; c.beginPath(); c.moveTo(bx - 1.6, by); c.lineTo(bx, by - 3); c.lineTo(bx + 1.6, by); c.fill(); }
+    }
+    // Oberkiefer (mit Kopf) klappt hoch
+    c.save(); c.translate(hx, hy); c.rotate(-open); c.translate(-hx, -hy); path(); c.clip(); Spr.draw(c, d[0], 0, 0, 0, d[1], 1); c.restore();
   }
   function swordFx(c, p, t, back) {
     const a = p.atkT > 0 ? (-1.4 + (1 - p.atkT) * 2.8) : -0.7;
