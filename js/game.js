@@ -1477,18 +1477,18 @@ const Game = (() => {
     const list = [];
     for (const [k, hp] of G.cracks) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.crack(c, x * TILE, y * TILE, hp, t)]); }
     for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.bush(c, x * TILE, y * TILE, LEVELS[G.lv].world)]); }
-    for (const d of G.doors) list.push([d.y * TILE + (G.doorOpen ? 0 : 46), () => Art.door(c, d.x * TILE, d.y * TILE, G.doorOpen, t)]);
-    for (const g of G.gates) list.push([g.y * TILE + (G.gatesOpen ? 0 : 46), () => Art.gate(c, g.x * TILE, g.y * TILE, G.gatesOpen, t)]);
-    for (const cg of G.cages.values()) list.push([cg.y * TILE + 46, () => Art.cage(c, cg.x * TILE, cg.y * TILE, cg.hp, t, cg.animal)]);
-    for (const q of G.switches) list.push([q.y * TILE + 46, () => Art.colorSwitch(c, q.x * TILE, q.y * TILE, G.redUp, t)]);
-    for (const q of G.levers) list.push([q.y * TILE + 46, () => Art.lever(c, q.x * TILE, q.y * TILE, G.bridgeOn, t)]);
-    for (const b of G.iceblocks.values()) list.push([b.y * TILE + 46, () => Art.iceblock(c, b.x * TILE, b.y * TILE, t)]);
+    for (const d of G.doors) if (vis(d.x * TILE, d.y * TILE)) list.push([d.y * TILE + (G.doorOpen ? 0 : 46), () => Art.door(c, d.x * TILE, d.y * TILE, G.doorOpen, t)]);
+    for (const g of G.gates) if (vis(g.x * TILE, g.y * TILE)) list.push([g.y * TILE + (G.gatesOpen ? 0 : 46), () => Art.gate(c, g.x * TILE, g.y * TILE, G.gatesOpen, t)]);
+    for (const cg of G.cages.values()) if (vis(cg.x * TILE, cg.y * TILE)) list.push([cg.y * TILE + 46, () => Art.cage(c, cg.x * TILE, cg.y * TILE, cg.hp, t, cg.animal)]);
+    for (const q of G.switches) if (vis(q.x * TILE, q.y * TILE)) list.push([q.y * TILE + 46, () => Art.colorSwitch(c, q.x * TILE, q.y * TILE, G.redUp, t)]);
+    for (const q of G.levers) if (vis(q.x * TILE, q.y * TILE)) list.push([q.y * TILE + 46, () => Art.lever(c, q.x * TILE, q.y * TILE, G.bridgeOn, t)]);
+    for (const b of G.iceblocks.values()) if (vis(b.x * TILE, b.y * TILE)) list.push([b.y * TILE + 46, () => Art.iceblock(c, b.x * TILE, b.y * TILE, t)]);
     for (const r of G.rocks.values()) { r.ox = U.lerp(r.ox || 0, 0, Math.min(1, dt * 12)); list.push([r.y * TILE + 46, () => Art.rock(c, r.x * TILE, r.y * TILE, t)]); }
-    for (const v of G.vents) if (ventFire(v)) list.push([v.y * TILE + 47, () => Art.flame(c, v.x * TILE, v.y * TILE, t)]);
-    for (const f of G.flags) list.push([f.y * TILE + 46, () => Art.flag(c, f.x * TILE, f.y * TILE, f.on, t)]);
+    for (const v of G.vents) if (ventFire(v) && vis(v.x * TILE, v.y * TILE)) list.push([v.y * TILE + 47, () => Art.flame(c, v.x * TILE, v.y * TILE, t)]);
+    for (const f of G.flags) if (vis(f.x * TILE, f.y * TILE)) list.push([f.y * TILE + 46, () => Art.flag(c, f.x * TILE, f.y * TILE, f.on, t)]);
     for (const it of G.items) if (vis(it.x, it.y)) list.push([it.y, () => Art.item(c, it, t)]);
-    for (const q of G.torches) list.push([q.y * TILE + 46, () => q.target ? Art.target(c, q.x * TILE, q.y * TILE, q.lit, t) : Art.torch(c, q.x * TILE, q.y * TILE, q.lit, t)]);
-    for (const h of G.herd || []) list.push([h.y, () => Art.pet(c, h.x, h.y, h.kind, t + (h.x % 7), h.mv)]);
+    for (const q of G.torches) if (vis(q.x * TILE, q.y * TILE)) list.push([q.y * TILE + 46, () => q.target ? Art.target(c, q.x * TILE, q.y * TILE, q.lit, t) : Art.torch(c, q.x * TILE, q.y * TILE, q.lit, t)]);
+    for (const h of G.herd || []) if (vis(h.x, h.y)) list.push([h.y, () => Art.pet(c, h.x, h.y, h.kind, t + (h.x % 7), h.mv)]);
     if (G.simon) list.push([G.simon.y * TILE + 46, () => Art.simonCrystal(c, G.simon.x * TILE, G.simon.y * TILE, G.simon.cur, G.simon.ok, t)]);
     if (G.ball) list.push([G.ball.y + 14, () => Art.ball(c, G.ball, t)]);
     if (G.guard) list.push([G.guard.y, () => Art.mama(c, G.guard, t)]);
