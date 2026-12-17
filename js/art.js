@@ -1187,25 +1187,24 @@ const Art = (() => {
   function door(c, x, y, open, t) {
     rrect(c, x, y + 36, TILE, 10, 3, '#556');
     if (open) return;
-    c.shadowColor = '#4ff'; c.shadowBlur = 12;
-    for (let i = 0; i < 4; i++) { const a = 0.6 + Math.sin(t * 8 + i) * 0.3; c.fillStyle = `rgba(80,220,255,${a})`; c.fillRect(x + 6 + i * 11, y - 6, 5, 46); }
-    c.shadowBlur = 0; rrect(c, x, y - 10, TILE, 8, 3, '#556');
+    c.fillStyle = 'rgba(80,220,255,0.16)'; c.fillRect(x + 1, y - 8, TILE - 2, 50);
+    for (let i = 0; i < 4; i++) { const a = 0.6 + Math.sin(t * 8 + i) * 0.3; c.fillStyle = `rgba(80,220,255,${a * 0.3})`; c.fillRect(x + 4 + i * 11, y - 6, 9, 46); c.fillStyle = `rgba(80,220,255,${a})`; c.fillRect(x + 6 + i * 11, y - 6, 5, 46); }
+    rrect(c, x, y - 10, TILE, 8, 3, '#556');
     circle(c, x + 24, y - 6, 4, '#3a7bff');
   }
   // Farb-Schranke (rot/blau): oben = Laserzaun, unten = flache Schiene
   function barrier(c, x, y, col, up, t) {
     rrect(c, x + 2, y + 18, TILE - 4, 12, 4, '#333');
     if (!up) { rrect(c, x + 6, y + 21, TILE - 12, 6, 3, col); c.globalAlpha = 0.35; rrect(c, x + 6, y + 21, TILE - 12, 6, 3, '#fff'); c.globalAlpha = 1; return; }
-    c.shadowColor = col; c.shadowBlur = 14;
-    for (let i = 0; i < 3; i++) { c.fillStyle = col; c.globalAlpha = 0.7 + Math.sin(t * 10 + i + x) * 0.25; c.fillRect(x + 4, y + 4 + i * 14, TILE - 8, 5); }
-    c.globalAlpha = 1; c.shadowBlur = 0;
+    for (let i = 0; i < 3; i++) { c.fillStyle = col; const a = 0.7 + Math.sin(t * 10 + i + x) * 0.25; c.globalAlpha = a * 0.3; c.fillRect(x + 2, y + 1 + i * 14, TILE - 4, 11); c.globalAlpha = a; c.fillRect(x + 4, y + 4 + i * 14, TILE - 8, 5); }
+    c.globalAlpha = 1;
     rrect(c, x, y - 4, 8, 44, 3, '#555'); rrect(c, x + TILE - 8, y - 4, 8, 44, 3, '#555');
   }
   function colorSwitch(c, x, y, redUp, t) {
     shadow(c, x + 24, y + 44, 16);
     rrect(c, x + 12, y + 26, 24, 18, 4, '#555', '#222');
     const col = redUp ? '#ff4d4d' : '#3a7bff';
-    c.shadowColor = col; c.shadowBlur = 16; circle(c, x + 24, y + 18 + Math.sin(t * 3) * 2, 13, col, '#fff', 2); c.shadowBlur = 0;
+    glowDot(c, x + 24, y + 18 + Math.sin(t * 3) * 2, 28, redUp ? '255,77,77' : '58,123,255', 0.8); circle(c, x + 24, y + 18 + Math.sin(t * 3) * 2, 13, col, '#fff', 2);
     circle(c, x + 20, y + 14 + Math.sin(t * 3) * 2, 4, 'rgba(255,255,255,0.7)');
   }
   function lever(c, x, y, on, t) {
