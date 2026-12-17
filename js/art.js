@@ -243,6 +243,13 @@ const Art = (() => {
     rrect(c, 10, -38, 12, open, 2, '#7a1f1f');
   }
   // Hüte und Helme (Fuß des Huts bei 0,0; nach oben gezeichnet; schauen nach rechts)
+  // kleine Hüte für die Baby-Herde: einmal fertig gemalt, dann nur noch als Bild (viel schneller bei vielen Babys)
+  const smallHats = new Map();
+  function hatSmall(c, id, x, y) {
+    let cv = smallHats.get(id);
+    if (!cv) { cv = document.createElement('canvas'); cv.width = 160; cv.height = 160; const q = cv.getContext('2d'); q.setTransform(2, 0, 0, 2, 80, 110); q.scale(0.5, 0.5); hat(q, id, 0, 0, 0); smallHats.set(id, cv); }
+    c.drawImage(cv, x - 40, y - 55, 80, 80);
+  }
   function hat(c, id, x, y, t) {
     c.save(); c.translate(x, y); c.lineJoin = 'round';
     const K = '#1a1a1a';
@@ -1803,5 +1810,5 @@ const Art = (() => {
     c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; const o = Math.sin(t * 2 + x * 0.05 + y * 0.03) * 6;
     c.beginPath(); c.moveTo(x + 6 + o, y + 30); c.quadraticCurveTo(x + 14 + o, y + 25, x + 22 + o, y + 30); c.stroke();
   }
-  return { cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
+  return { hatSmall, cloudShadows, babyKind, bone, dig, museum, ship, chest, boulder, stoneHead, jumpPad, lightning, poly, paintTile, target, ambience, vignette, liquid, slash, hitRing, egg, gear, carried, ball, goalNet, hatch, simonTile, simonCrystal, torch, nest, rocket, mama, goalIcon, mission, darkness, SIMON_COL, padB, pet, crack, mount, barrier, colorSwitch, lever, bridge, iceblock, tele, hat, hold, door, rock, vent, flame, thought, hero, enemy, item, prerender, bush, gate, plate, cage, flag, portal, star, heartShape, circle, rrect, shadow };
 })();
