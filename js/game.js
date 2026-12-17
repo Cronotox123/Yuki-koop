@@ -258,6 +258,7 @@ const Game = (() => {
   function handleEvent(ev) {
     const mine = ev.to == null || G.role === 'local' || ev.to === G.myIdx;
     if (ev.s && mine && !(G.role === 'client' && ev.by === G.myIdx)) Sound.play(ev.s);
+    if (ev.s === 'coin' && ev.x != null) (G.flyGems = G.flyGems || []).push({ x: ev.x, y: ev.y - 16, t: 0 });
     if (ev.bub) { addBubble(ev.bp, ev.bub, ev.bt || 3); if (ev.bub === 'herz' || ev.bub === 'super' || ev.bub === 'komm') (G.cheer = G.cheer || [])[ev.bp] = G.time; }
     if (ev.alb) Album.add(ev.alb, ev.ab);
     if (ev.fx) burst(ev.x, ev.y, ev.fx, ev.n || 12);
@@ -1531,6 +1532,12 @@ const Game = (() => {
         list.push([y, () => { Art.pet(c, x, y - jy, Art.babyKind(k), t + k * 0.37, moving); if (p.hat && p.hat !== 'none' && p.hat !== 'babydino') { c.save(); c.translate(x + 2, y - jy - 30 - (moving ? Math.abs(Math.sin((t + k * 0.37) * 12)) * 6 : 0)); c.scale(0.5, 0.5); Art.hat(c, p.hat, 0, 0, t); c.restore(); } if (ch < 1.4 && k % 4 === 0) Art.heartShape(c, x, y - 44 - jy, 6, '#ff3d6e'); }]);
       }
     });
+    // Staub-Wölkchen unter laufenden Helden (nur Bild)
+    G.dust = G.dust || [];
+    for (const p of G.players) if (p.here && !p.down && p.moving && !(p.jz > 0) && !(p.ride > 0 && p.rideKind === 'fly')) { p.dustT = (p.dustT || 0) - dt; if (p.dustT <= 0) { p.dustT = 0.11; G.dust.push({ x: p.x - (p.fx || 1) * 10 + U.rand(-4, 4), y: p.y - 2, t: 0 }); } }
+    const dcol = { eis: '255,255,255', wolken: '255,255,255', meer: '220,240,255', wueste: '230,200,140', lava: '120,100,90', weltall: '180,180,220' }[G.level.world] || '210,190,150';
+    G.dust = G.dust.filter(q => (q.t += dt) < 0.45);
+    for (const q of G.dust) { const k = q.t / 0.45; c.fillStyle = `rgba(${dcol},${0.55 * (1 - k)})`; c.beginPath(); c.arc(q.x, q.y - k * 8, 4 + k * 8, 0, Math.PI * 2); c.fill(); }
     list.sort((a, b) => a[0] - b[0]);
     for (const [, fn] of list) fn();
     // Schüsse
@@ -1548,6 +1555,10 @@ const Game = (() => {
     // Partikel
     for (const q of G.particles) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt; q.vx *= 0.97; c.globalAlpha = Math.max(0, Math.min(1, q.t * 2)); Art.circle(c, q.x, q.y, q.r, q.col); }
     c.globalAlpha = 1; G.particles = G.particles.filter(q => q.t > 0);
+    // eingesammelte Kristalle fliegen zum Zähler oben links
+    G.flyGems = (G.flyGems || []).filter(q => (q.t += dt) < 0.6);
+    for (const q of G.flyGems) { const k = q.t / 0.6, e = k * k, tx = camX + 26, ty = camY + 70, x = q.x + (tx - q.x) * e, y = q.y + (ty - q.y) * e - Math.sin(k * Math.PI) * 60, w = 7 * (1 - k * 0.4);
+      c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(x, y - w * 1.3); c.lineTo(x + w, y); c.lineTo(x, y + w * 1.3); c.lineTo(x - w, y); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
     // Hieb-Bögen und Treffer-Blitze
     G.slashes = (G.slashes || []).filter(q => (q.t += dt) < 0.26);
     for (const q of G.slashes) { const hero = G.players[q.by] ? G.players[q.by].hero : 'mecha'; Art.slash(c, q, hero); }
