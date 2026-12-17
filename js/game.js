@@ -1437,7 +1437,8 @@ const Game = (() => {
       // bewegtes Wasser / Lava / Sterne
       const th = G.level.theme || (G.level.boss ? 'boss' : G.level.world), lava = th === 'lava', space = th === 'weltall', sky = th === 'wolken';
       const x0 = Math.max(0, Math.floor(camX / TILE) - 1), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE) - 1), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.grid[y][x] === '~') Art.liquid(c, x * TILE, y * TILE, lava, space, t, sky);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const g0 = G.grid[y][x]; if (g0 === '~') Art.liquid(c, x * TILE, y * TILE, lava, space, t, sky);
+        else if (g0 === 'i' && (x * 5 + y * 3) % 4 === 0) { const a = Math.sin(t * 1.7 + x * 2.1 + y * 1.3); if (a > 0.75) { const k = (a - 0.75) / 0.25; c.globalAlpha = k; Art.star(c, x * TILE + 12 + (x * 13) % 24, y * TILE + 10 + (y * 7) % 26, 5 * k + 1, 1.2, '#fff'); c.globalAlpha = 1; } } }
     }
     // Roboter-Burg: kleine Warnlampen an den Metallwänden blinken
     { const th2 = G.level.theme || (G.level.boss ? 'boss' : G.level.world);
