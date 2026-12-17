@@ -872,10 +872,13 @@ const Art = (() => {
   function item(c, it, t) {
     const b = Math.sin(t * 4 + it.id) * 4;
     if (it.type === 'coin') {
-      shadow(c, it.x, it.y, 8);
-      const w = Math.abs(Math.sin(t * 3 + it.id)) * 9 + 2;
-      c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(it.x, it.y - 26 + b); c.lineTo(it.x + w, it.y - 16 + b); c.lineTo(it.x, it.y - 6 + b); c.lineTo(it.x - w, it.y - 16 + b); c.fill();
-      c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+      shadow(c, it.x, it.y, 7 + b * 0.25);
+      // Kristall mit heller und dunkler Seite, ab und zu blitzt er auf
+      const sn = Math.sin(t * 3 + it.id), w = Math.abs(sn) * 9 + 2, x = it.x, y = it.y + b, lightL = sn > 0;
+      c.fillStyle = lightL ? '#a8f3ff' : '#22b8e0'; c.beginPath(); c.moveTo(x, y - 26); c.lineTo(x, y - 6); c.lineTo(x - w, y - 16); c.fill();
+      c.fillStyle = lightL ? '#22b8e0' : '#a8f3ff'; c.beginPath(); c.moveTo(x, y - 26); c.lineTo(x + w, y - 16); c.lineTo(x, y - 6); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - 26); c.lineTo(x + w, y - 16); c.lineTo(x, y - 6); c.lineTo(x - w, y - 16); c.closePath(); c.stroke();
+      const gl = (t * 0.9 + it.id * 0.37) % 2.2; if (gl < 0.3) { const k = Math.sin(gl / 0.3 * Math.PI); star(c, x + 4, y - 22, 7 * k, 1.5 * k, '#fff'); }
     } else if (it.type === 'fly') {
       ptero(c, it.x, it.y + 6, Math.sin(t * 0.7 + it.id) > 0 ? 1 : -1, t, 6 + Math.sin(t * 3 + it.id) * 3);
       for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; star(c, it.x + Math.cos(a) * 30, it.y - 36 + Math.sin(a) * 14, 5, 2.2, '#ffe066'); }
