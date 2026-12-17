@@ -975,7 +975,9 @@ const Art = (() => {
         if (r < 0.22) { c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 1.5; c.beginPath(); const sx = px + 6 + rnd() * 20, sy = py + 8 + rnd() * 24; c.moveTo(sx, sy); c.quadraticCurveTo(sx + 10, sy - 6, sx + 20 + rnd() * 6, sy + 2); c.stroke(); }
         else if (r < 0.34) { c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.moveTo(px + 8, py + 40); c.lineTo(px + 18, py + 40); c.lineTo(px + 40, py + 8); c.lineTo(px + 30, py + 8); c.closePath(); c.fill(); }
         else if (r < 0.42) { c.strokeStyle = 'rgba(80,140,200,0.3)'; c.lineWidth = 1; c.beginPath(); const cx = px + 14 + rnd() * 20, cy = py + 14 + rnd() * 20; for (let k = 0; k < 3; k++) { const a = rnd() * 6.28; c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12); } c.stroke(); } }
-      if (ch === ',') { c.fillStyle = th.path; c.fillRect(px, py, TILE, TILE); c.fillStyle = 'rgba(0,0,0,0.06)'; circle(c, px + 12 + rnd() * 24, py + 12 + rnd() * 24, 3, 'rgba(120,90,40,0.35)'); }
+      if (ch === ',') { c.fillStyle = th.path; c.fillRect(px, py, TILE, TILE);
+        if (th.wall === 'ice') { for (let k = 0; k < 2; k++) { const fx = px + 10 + k * 24 + rnd() * 4, fy = py + 16 + (k % 2) * 14; c.fillStyle = 'rgba(110,150,200,0.22)'; c.beginPath(); c.ellipse(fx, fy, 4, 6, 0.3, 0, Math.PI * 2); c.fill(); } }
+        else circle(c, px + 12 + rnd() * 24, py + 12 + rnd() * 24, 3, 'rgba(120,90,40,0.35)'); }
       if (ch === '^') for (let i = 0; i < 3; i++) { const fx = px + 8 + rnd() * 32, fy = py + 8 + rnd() * 32; circle(c, fx, fy, 4, ['#ff6fa8', '#ffe14d', '#fff'][i]); circle(c, fx, fy, 1.5, '#f90'); }
       if ((ch === '.' || ch === '1' || ch === '2') && rnd() < 0.25 && th.wall === 'tree') { c.strokeStyle = 'rgba(0,80,0,0.35)'; c.lineWidth = 2; const gx = px + rnd() * 40, gy = py + 10 + rnd() * 30; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx - 3, gy - 7); c.moveTo(gx + 4, gy); c.lineTo(gx + 5, gy - 8); c.stroke(); }
       if (ch === '@') floorFill(x, y, px, py);
