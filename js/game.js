@@ -1613,6 +1613,7 @@ const Game = (() => {
     for (const b of G.bubbles) { const p = G.players[b.p]; if (p && p.here && !p.down) Art.thought(c, p.x, p.y - 70, b.kind, t, Math.min(1, b.t * 3, (b.t0 - b.t) * 6), G.players[1 - b.p]); }
     drawGoalArrow(c);
     c.restore();
+    if (!G.dark && !G.level.boss) Art.cloudShadows(c, G.level.theme || G.level.world, G.time, camX, camY);
     if (!G.dark) Art.ambience(c, G.level.world, dt, G.time, camX, camY);
     Art.vignette(c);
     drawHud(c, dt, ox - camX, oy - camY);
