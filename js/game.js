@@ -70,7 +70,7 @@ const Game = (() => {
 
   function load(lv) {
     const L = LEVELS[lv]; if (!L) return;
-    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
+    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
@@ -1557,7 +1557,12 @@ const Game = (() => {
     if (G.nest && G.goal === 'treasure') list.push([G.nest.y * TILE + 60, () => Art.ship(c, G.nest.x * TILE, G.nest.y * TILE, G.delivered, G.eggTotal, G.goalDone, t)]);
     if (G.nest && G.goal === 'parts') list.push([G.nest.y * TILE + 44, () => Art.rocket(c, G.nest.x * TILE, G.nest.y * TILE, G.delivered, G.eggTotal, G.goalDone, G.goalDoneT, t)]);
     for (const p of G.players) if (p.here && p.carry) list.push([p.y + 0.5, () => Art.carried(c, p, t)]);
-    for (const e of G.enemies) if (vis(e.x, e.y)) list.push([e.y, () => Art.enemy(c, e, t)]);
+    for (const e of G.enemies) {
+      // neu auftauchende Gegner: Leuchtring am Boden und kurzes Hineinwachsen
+      if (!G.seenE) G.seenE = new Map(); if (!G.seenE.has(e.id)) G.seenE.set(e.id, G.time); const age = G.time - G.seenE.get(e.id), late = G.seenE.get(e.id) - (G.loadT || 0) > 1.5;
+      if (!vis(e.x, e.y)) continue;
+      if (late && age < 0.5) { const k = age / 0.5; list.push([e.y, () => { c.strokeStyle = `rgba(200,120,255,${1 - k})`; c.lineWidth = 4; c.beginPath(); c.ellipse(e.x, e.y, 14 + k * 40, (14 + k * 40) * 0.38, 0, 0, Math.PI * 2); c.stroke(); const sc = 0.3 + 0.7 * Math.min(1, k * 1.4); c.save(); c.translate(e.x, e.y); c.scale(sc, sc); c.translate(-e.x, -e.y); Art.enemy(c, e, t); c.restore(); }]); }
+      else list.push([e.y, () => Art.enemy(c, e, t)]); }
     for (const p of G.players) if (p.here) list.push([p.y, () => { if (p.jz > 2) Art.shadow(c, p.x, p.y, 14); const rw = G.grid[Math.floor((p.y - 6) / TILE)], sand = rw && rw[Math.floor(p.x / TILE)] === ';' && !(p.jz > 0) && !(p.ride > 0 && p.rideKind === 'fly'); if (sand) { c.save(); c.beginPath(); c.rect(p.x - 80, p.y - 200, 160, 192); c.clip(); Art.hero(c, p.x, p.y + 8, p, t); c.restore(); c.fillStyle = '#b8884a'; c.beginPath(); c.ellipse(p.x, p.y - 8, 22, 6, 0, 0, Math.PI * 2); c.fill(); } else {
         // Eis-Welt: Held spiegelt sich schwach im glatten Boden
         if (G.level.world === 'eis' && !p.down && !(p.jz > 2) && !window.LOWFX) { c.save(); c.globalAlpha = 0.18; c.translate(p.x, p.y); c.scale(1, -0.6); c.translate(-p.x, -p.y); Art.hero(c, p.x, p.y, p, t); c.restore(); }
