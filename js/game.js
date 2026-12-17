@@ -1530,7 +1530,7 @@ const Game = (() => {
       for (const q of G.steps) { c.fillStyle = `rgba(${sc},${0.3 * (1 - q.t / 3)})`; c.beginPath(); c.ellipse(q.x, q.y, 5, 3, q.a, 0, Math.PI * 2); c.fill(); }
     }
     // Sortierte Objekte (nach y)
-    const list = [];
+    const list = [], list2 = [];
     for (const [k, hp] of G.cracks) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.crack(c, x * TILE, y * TILE, hp, t)]); }
     for (const k of G.bushes.keys()) { const x = k % 1000, y = Math.floor(k / 1000); if (vis(x * TILE, y * TILE)) list.push([y * TILE + 44, () => Art.bush(c, x * TILE, y * TILE, LEVELS[G.lv].world)]); }
     for (const d of G.doors) if (vis(d.x * TILE, d.y * TILE)) list.push([d.y * TILE + (G.doorOpen ? 0 : 46), () => Art.door(c, d.x * TILE, d.y * TILE, G.doorOpen, t)]);
@@ -1566,6 +1566,8 @@ const Game = (() => {
     for (const p of G.players) if (p.here) list.push([p.y, () => { if (p.jz > 2) Art.shadow(c, p.x, p.y, 14); const rw = G.grid[Math.floor((p.y - 6) / TILE)], sand = rw && rw[Math.floor(p.x / TILE)] === ';' && !(p.jz > 0) && !(p.ride > 0 && p.rideKind === 'fly'); if (sand) { c.save(); c.beginPath(); c.rect(p.x - 80, p.y - 200, 160, 192); c.clip(); Art.hero(c, p.x, p.y + 8, p, t); c.restore(); c.fillStyle = '#b8884a'; c.beginPath(); c.ellipse(p.x, p.y - 8, 22, 6, 0, 0, Math.PI * 2); c.fill(); } else {
         // Eis-Welt: Held spiegelt sich schwach im glatten Boden
         if (G.level.world === 'eis' && !p.down && !(p.jz > 2) && !window.LOWFX) { c.save(); c.globalAlpha = 0.18; c.translate(p.x, p.y); c.scale(1, -0.6); c.translate(-p.x, -p.y); Art.hero(c, p.x, p.y, p, t); c.restore(); }
+        // umgefallen: Sternchen kreisen über dem Kopf
+        if (p.down) list2.push(() => { for (let i = 0; i < 3; i++) { const a = G.time * 4 + i * 2.09; Art.star(c, p.x + Math.cos(a) * 22, p.y - 46 + Math.sin(a) * 6, 6, 2.6, '#ffe066', '#a07800'); } });
         // farbiger Ring unter jedem Helden: so sieht man sofort, wer wer ist (auch bei gleichem Helden)
         if (!p.down) { c.globalAlpha = 0.75; c.strokeStyle = p.idx === 1 ? '#ffb02e' : '#4de3ff'; c.lineWidth = 3; c.beginPath(); c.ellipse(p.x, p.y, 20, 7, 0, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
         // Sprung: in der Luft etwas gestreckt, beim Landen kurz platt gedrückt
@@ -1610,6 +1612,7 @@ const Game = (() => {
     for (const q of G.dust) { const k = q.t / 0.45; c.fillStyle = `rgba(${dcol},${0.55 * (1 - k)})`; c.beginPath(); c.arc(q.x, q.y - k * 8, 4 + k * 8, 0, Math.PI * 2); c.fill(); }
     list.sort((a, b) => a[0] - b[0]);
     for (const [, fn] of list) fn();
+    for (const fn of list2) fn();
     // Schüsse
     const TRAIL = { tinte: '120,60,180', plasma: '110,255,140', efeuer: '255,80,20', schnee: '200,230,255', kugel: '60,60,60' };
     for (const s of G.shots) {
