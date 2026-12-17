@@ -1514,6 +1514,8 @@ const Game = (() => {
     for (const p of G.players) if (p.here && p.carry) list.push([p.y + 0.5, () => Art.carried(c, p, t)]);
     for (const e of G.enemies) if (vis(e.x, e.y)) list.push([e.y, () => Art.enemy(c, e, t)]);
     for (const p of G.players) if (p.here) list.push([p.y, () => { if (p.jz > 2) Art.shadow(c, p.x, p.y, 14); const rw = G.grid[Math.floor((p.y - 6) / TILE)], sand = rw && rw[Math.floor(p.x / TILE)] === ';' && !(p.jz > 0) && !(p.ride > 0 && p.rideKind === 'fly'); if (sand) { c.save(); c.beginPath(); c.rect(p.x - 80, p.y - 200, 160, 192); c.clip(); Art.hero(c, p.x, p.y + 8, p, t); c.restore(); c.fillStyle = '#b8884a'; c.beginPath(); c.ellipse(p.x, p.y - 8, 22, 6, 0, 0, Math.PI * 2); c.fill(); } else {
+        // farbiger Ring unter jedem Helden: so sieht man sofort, wer wer ist (auch bei gleichem Helden)
+        if (!p.down) { c.globalAlpha = 0.75; c.strokeStyle = p.idx === 1 ? '#ffb02e' : '#4de3ff'; c.lineWidth = 3; c.beginPath(); c.ellipse(p.x, p.y, 20, 7, 0, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
         // Sprung: in der Luft etwas gestreckt, beim Landen kurz platt gedrückt
         const was = p.jzPrev || 0; p.jzPrev = p.jz || 0; if (was > 4 && !(p.jz > 0)) p.landT = G.time;
         const lk = G.time - (p.landT == null ? -9 : p.landT), sq = lk < 0.25 ? Math.sin(lk / 0.25 * Math.PI) * 0.22 : p.jz > 2 ? -0.07 : 0;
@@ -1677,14 +1679,14 @@ const Game = (() => {
     const drawHearts = (p, x, y, s) => { const low = p.hp <= 2 && !p.down, pulse = low ? 1 + Math.abs(Math.sin(G.time * 6)) * 0.25 : 1; for (let i = 0; i < MAX_HP; i++) Art.heartShape(c, x + i * s * 2.4, y, s * (i < p.hp ? pulse : 1), i < p.hp ? '#ff3d6e' : 'rgba(0,0,0,0.35)', '#fff'); };
     if (G.bossFlash > 0) { G.bossFlash -= dt; c.fillStyle = `rgba(255,255,240,${Math.max(0, G.bossFlash / 0.6) * 0.85})`; c.fillRect(0, 0, VIEW_W, VIEW_H); }
     { const me1 = G.players[G.myIdx || 0]; if (me1 && me1.hp0 != null && me1.hp < me1.hp0) G.hurtFlash = 0.35; if (me1) me1.hp0 = me1.hp; if (G.hurtFlash > 0) { G.hurtFlash -= dt; const g = c.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.6); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${G.hurtFlash * 1.4})`); c.fillStyle = g; c.fillRect(0, 0, VIEW_W, VIEW_H); } }
-    const panel = (x, y, w, h) => Art.rrect(c, x, y, w, h, 12, 'rgba(0,0,0,0.45)');
+    const panel = (x, y, w, h, pi) => { Art.rrect(c, x, y, w, h, 12, 'rgba(0,0,0,0.45)'); if (pi != null) { c.fillStyle = pi === 1 ? '#ffb02e' : '#4de3ff'; c.fillRect(x + 12, y + h - 4, w - 24, 3); } };
     if (G.role === 'local') {
-      panel(8, 8, 170, 40); drawHearts(G.players[0], 30, 28, 11);
-      panel(VIEW_W - 178, 8, 170, 40); drawHearts(G.players[1], VIEW_W - 156, 28, 11);
+      panel(8, 8, 170, 40, 0); drawHearts(G.players[0], 30, 28, 11);
+      panel(VIEW_W - 178, 8, 170, 40, 1); drawHearts(G.players[1], VIEW_W - 156, 28, 11);
     } else {
-      panel(8, 8, 170, 40); drawHearts(me, 30, 28, 11);
+      panel(8, 8, 170, 40, me.idx); drawHearts(me, 30, 28, 11);
       const o = G.players[1 - G.myIdx];
-      if (o.here) { panel(VIEW_W - 136, 8, 128, 30); drawHearts(o, VIEW_W - 120, 23, 7); c.fillStyle = HEROES[o.hero].color; Art.circle(c, VIEW_W - 22, 23, 7, HEROES[o.hero].color, '#fff'); }
+      if (o.here) { panel(VIEW_W - 136, 8, 128, 30, o.idx); drawHearts(o, VIEW_W - 120, 23, 7); c.fillStyle = HEROES[o.hero].color; Art.circle(c, VIEW_W - 22, 23, 7, HEROES[o.hero].color, '#fff'); }
       else { c.fillStyle = '#fff'; c.font = 'bold 16px sans-serif'; c.textAlign = 'right'; c.fillText('Freund fehlt...', VIEW_W - 14, 28); }
     }
     // Sterne + Kristalle
