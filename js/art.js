@@ -997,6 +997,15 @@ const Art = (() => {
       }
       c.restore();
     }
+    // Roboter-Burg: Metallplatten mit Fugen, Nieten und ab und zu Lüftungsgittern
+    if (th.wall === 'metal') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const ch = grid[y][x]; if (!(ch === '.' || ch === '1' || ch === '2' || ch === ',')) continue; const px = x * TILE, py = y * TILE;
+      c.fillStyle = 'rgba(0,0,0,0.16)'; c.fillRect(px, py + TILE - 2, TILE, 2); c.fillRect(px + TILE - 2, py, 2, TILE);
+      c.fillStyle = 'rgba(255,255,255,0.06)'; c.fillRect(px, py, TILE, 2); c.fillRect(px, py, 2, TILE);
+      for (const [a, b2] of [[6, 6], [42, 6], [6, 42], [42, 42]]) { circle(c, px + a, py + b2, 1.8, 'rgba(0,0,0,0.25)'); circle(c, px + a - 0.5, py + b2 - 0.5, 1, 'rgba(255,255,255,0.18)'); }
+      const r = rnd(); if (ch === '.' && r < 0.06) { rrect(c, px + 10, py + 12, 28, 24, 3, 'rgba(0,0,0,0.22)'); c.fillStyle = 'rgba(0,0,0,0.35)'; for (let k = 0; k < 4; k++) c.fillRect(px + 13, py + 15 + k * 5.5, 22, 2.5); }
+      else if (ch === '.' && r < 0.1) { c.strokeStyle = 'rgba(0,0,0,0.18)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 24, py + 2); c.lineTo(px + 24, py + 46); c.stroke(); }
+    }
     // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '.' || rnd() > 0.22) continue; const px = x * TILE + rnd() * 20, py = y * TILE + 14 + rnd() * 22, w = 26 + rnd() * 22;
