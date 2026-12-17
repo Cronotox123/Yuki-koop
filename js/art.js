@@ -1104,6 +1104,10 @@ const Art = (() => {
       if (ch === 'R') { rrect(c, px + 2, py + 4, TILE - 4, TILE - 6, 12, th.rock, 'rgba(0,0,0,0.4)'); circle(c, px + 16, py + 16, 6, 'rgba(255,255,255,0.18)'); }
     }
     // Metall: Mauern bekommen eine helle Oberkante und eine dunkle Vorderseite (wirken höher)
+    if (th.wall === 'cactus' || th.wall === 'space') for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '#' || grid[y + 1][x] === '#') continue; const px = x * TILE, py = y * TILE, sp = th.wall === 'space';
+      c.fillStyle = sp ? '#17122a' : '#8a5a30'; c.fillRect(px + 1, py + TILE - 7, TILE - 2, 7); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(px, py + TILE, TILE, 6);
+    }
     if (th.wall === 'metal') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '#') continue; const px = x * TILE, py = y * TILE;
       if (y > 0 && grid[y - 1][x] !== '#') { c.fillStyle = 'rgba(190,205,225,0.35)'; c.fillRect(px + 1, py, TILE - 2, 2); }
