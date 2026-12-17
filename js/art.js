@@ -1073,6 +1073,13 @@ const Art = (() => {
       for (let k = 4; k >= 0; k--) c.quadraticCurveTo(px + k * 12 + 6, py + 12 + rnd() * 4, px + k * 12, py + 9); c.closePath(); c.fill();
       c.fillStyle = 'rgba(160,200,240,0.5)'; c.fillRect(px + 4, py + 9, TILE - 8, 2);
     }
+    // Wald: Baumkronen quellen etwas über den Rand, damit der Waldrand nicht so eckig wirkt
+    if (th.wall === 'tree') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '#') continue; const px = x * TILE, py = y * TILE, free = (a, b2) => a >= 0 && b2 >= 0 && a < W && b2 < H && grid[b2][a] !== '#' && grid[b2][a] !== '~';
+      if (free(x, y + 1)) for (let k = 0; k < 2; k++) { const bx = px + 12 + k * 24 + (rnd() - 0.5) * 6, r = 10 + rnd() * 3; circle(c, bx, py + TILE + 1, r, 'rgba(0,0,0,0.16)'); circle(c, bx, py + TILE - 3, r, '#2f8a34'); circle(c, bx - 3, py + TILE - 6, r * 0.5, '#3fa344'); }
+      if (free(x + 1, y)) { const by = py + 14 + rnd() * 20, r = 9 + rnd() * 3; circle(c, px + TILE - 2, by, r, '#2f8a34'); circle(c, px + TILE - 4, by - 3, r * 0.5, '#3fa344'); }
+      if (free(x - 1, y)) { const by = py + 14 + rnd() * 20, r = 9 + rnd() * 3; circle(c, px + 2, by, r, '#2f8a34'); circle(c, px, by - 3, r * 0.5, '#3fa344'); }
+    }
     // weiche Schatten unter und neben Wänden (wirkt plastischer)
     const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (grid[y][x] === '#');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
