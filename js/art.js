@@ -1028,6 +1028,22 @@ const Art = (() => {
       if (isWall(x, y - 1)) { const g = c.createLinearGradient(0, py, 0, py + 16); g.addColorStop(0, 'rgba(0,0,0,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, TILE, 16); }
       if (isWall(x - 1, y)) { const g = c.createLinearGradient(px, 0, px + 10, 0); g.addColorStop(0, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(px, py, 10, TILE); }
     }
+    // Weltall: ein Ringplanet und ein kleiner Mond schweben im All
+    if (th.space) {
+      let sx = 0, sy = 0, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x] === '~') { sx += x; sy += y; n++; }
+      if (n >= 6) {
+        c.save(); c.beginPath(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[y][x] === '~') c.rect(x * TILE, y * TILE, TILE, TILE); c.clip();
+        // Platz suchen: freies All rundherum (5x3 Kacheln), möglichst nah an der Mitte
+        const cx0 = sx / n, cy0 = sy / n; let bx = cx0, by = cy0, bd = 1e9;
+        for (let y = 1; y < H - 1; y++) for (let x = 2; x < W - 2; x++) { let ok = true; for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -2; dx <= 2; dx++) if (grid[y + dy][x + dx] !== '~') { ok = false; break; } if (ok) { const d = (x - cx0) ** 2 + (y - cy0) ** 2; if (d < bd) { bd = d; bx = x; by = y; } } }
+        const px = (bx + 0.5) * TILE, py = (by + 0.5) * TILE, R = 46;
+        const g = c.createRadialGradient(px - 14, py - 14, 4, px, py, R); g.addColorStop(0, '#ffb36b'); g.addColorStop(1, '#b0503a'); c.fillStyle = g; c.beginPath(); c.arc(px, py, R, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(255,220,170,0.35)'; c.lineWidth = 5; for (const dy of [-14, 4, 20]) { c.beginPath(); c.ellipse(px, py + dy, R * 0.95 * Math.sqrt(1 - (dy / R) ** 2), 3, 0, 0, Math.PI * 2); c.stroke(); }
+        c.strokeStyle = 'rgba(230,210,255,0.8)'; c.lineWidth = 4; c.beginPath(); c.ellipse(px, py, R * 1.7, R * 0.42, -0.25, 0, Math.PI * 2); c.stroke();
+        circle(c, px + R * 1.9, py - R * 1.2, 11, '#d8d8e8'); circle(c, px + R * 1.9 + 3, py - R * 1.2 - 2, 3, '#b0b0c4');
+        c.restore();
+      }
+    }
     // Ufer: nasser Sand und weißer Schaum, wo Wasser an Land stößt
     if (!th.sky && !th.space && !th.lava) {
       const wet = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y][x] === '~';
