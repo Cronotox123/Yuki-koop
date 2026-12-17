@@ -1455,6 +1455,12 @@ const Game = (() => {
       if (th2 === 'burg' || th2 === 'boss') { const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.grid[y][x] === '#' && (x * 7 + y * 3) % 9 === 0) { const on = Math.sin(t * 3 + x * 1.3 + y) > 0.2, px = x * TILE + 24, py = y * TILE + 24, col = (x + y) % 3 ? '#ff3d3d' : '#ffb02e';
           Art.circle(c, px, py, 5, on ? col : '#5a2020', '#222', 1.5); if (on) { c.globalAlpha = 0.3; Art.circle(c, px, py, 11, col); c.globalAlpha = 1; } } } }
+    // Tempel: geheimnisvolle Runen an den Wänden glimmen auf und ab
+    if (G.level.world === 'tempel') { const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.grid[y][x] === '#' && (x * 5 + y * 11) % 13 === 0) { const a = (Math.sin(t * 1.5 + x * 0.8 + y * 1.7) + 1) / 2, px = x * TILE + 24, py = y * TILE + 22;
+        Art.glowDot(c, px, py, 18, '120,230,255', 0.5 * a); c.strokeStyle = `rgba(150,240,255,${0.35 + a * 0.6})`; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath();
+        const k = (x + y) % 3; if (k === 0) { c.arc(px, py, 7, 0.4, Math.PI * 2 - 0.4); c.moveTo(px, py - 3); c.lineTo(px, py + 3); } else if (k === 1) { c.moveTo(px - 7, py + 6); c.lineTo(px, py - 7); c.lineTo(px + 7, py + 6); c.moveTo(px - 4, py + 1); c.lineTo(px + 4, py + 1); } else { c.moveTo(px - 6, py - 6); c.lineTo(px + 6, py + 6); c.moveTo(px + 6, py - 6); c.lineTo(px - 6, py + 6); c.moveTo(px, py - 8); c.lineTo(px, py + 8); }
+        c.stroke(); c.lineCap = 'butt'; } }
     // Piraten-Bucht: ein kleines Segelschiff kreuzt auf dem Wasser
     if (G.level.world === 'pirat' && !G.level.boss) {
       if (G.shipRow == null) { let best = -1, br = -1; for (let y = 0; y < G.H; y++) { let n = 0; for (let x = 0; x < G.W; x++) if (G.grid[y][x] === '~') n++; if (n > best) { best = n; br = y; } } G.shipRow = best >= 8 ? br : -1; }
