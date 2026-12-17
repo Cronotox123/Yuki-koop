@@ -1610,7 +1610,10 @@ const Game = (() => {
         if (!p.down) { c.globalAlpha = 0.75; c.strokeStyle = p.idx === 1 ? '#ffb02e' : '#4de3ff'; c.lineWidth = 3; c.beginPath(); c.ellipse(p.x, p.y, 20, 7, 0, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
         // Sprung: in der Luft etwas gestreckt, beim Landen kurz platt gedrückt
         const was = p.jzPrev || 0; p.jzPrev = p.jz || 0; if (was > 4 && !(p.jz > 0)) p.landT = G.time;
-        const lk = G.time - (p.landT == null ? -9 : p.landT), sq = lk < 0.25 ? Math.sin(lk / 0.25 * Math.PI) * 0.22 : p.jz > 2 ? -0.07 : 0;
+        // Treffer: Held zuckt kurz zusammen (Herz verloren)
+        if (p.hpSeen != null && p.hp < p.hpSeen) p.hitT = G.time; p.hpSeen = p.hp;
+        const hk = G.time - (p.hitT == null ? -9 : p.hitT), hsq = hk < 0.22 ? -Math.sin(hk / 0.22 * Math.PI) * 0.16 : 0;
+        const lk = G.time - (p.landT == null ? -9 : p.landT), sq = (lk < 0.25 ? Math.sin(lk / 0.25 * Math.PI) * 0.22 : p.jz > 2 ? -0.07 : 0) + hsq;
         if (sq) { c.save(); c.translate(p.x, p.y - (p.jz || 0)); c.scale(1 + sq, 1 - sq); c.translate(-p.x, -(p.y - (p.jz || 0))); Art.hero(c, p.x, p.y - (p.jz || 0), p, t); c.restore(); }
         else Art.hero(c, p.x, p.y - (p.jz || 0), p, t); } }]);
     for (const r of G.rollers) if (vis(r.x * TILE, r.y * TILE)) { const gl = (G.time + r.ph) % 3.4 > 2.6; list.push([r.y * TILE + 46, () => Art.stoneHead(c, r.x * TILE, r.y * TILE, r.d, gl, t)]); }
