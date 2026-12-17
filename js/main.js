@@ -13,7 +13,7 @@
   function el(html) { ui.innerHTML = html; return ui; }
   function on(sel, fn) { const b = ui.querySelector(sel); if (b) b.addEventListener('click', e => { Sound.init(); Sound.play('click'); fn(e); }); }
   // Auflösung: nie mehr als nötig (sehr große Bildschirme werden gedeckelt), bei Ruckeln automatisch etwas weniger
-  let quality = 1, slowT = 0, fastT = 0, noBlur = false;
+  let quality = 1, slowT = 0, fastT = 0, noBlur = false, ups = 0;
   function resize() {
     const dpr = window.devicePixelRatio || 1, cap = Math.min(1, 2400 / (innerWidth * dpr), 1500 / (innerHeight * dpr));
     const k = dpr * cap * quality;
@@ -23,7 +23,7 @@
     if (mode !== 'play' || gap > 200 || document.hidden) return;
     if (gap > 26) { slowT += gap; fastT = 0; } else { slowT = Math.max(0, slowT - gap * 0.5); fastT = gap < 21 ? fastT + gap : Math.max(0, fastT - 200); }
     // läuft es lange flüssig, wird die Auflösung wieder etwas feiner
-    if (fastT > 20000 && quality < 1) { fastT = 0; quality = Math.min(1, quality / 0.8); resize(); }
+    if (fastT > 20000 && quality < 1 && ups < 2) { fastT = 0; ups++; quality = Math.min(1, quality / 0.8); resize(); } // höchstens zweimal, damit es nicht hin und her springt
     if (slowT > 2500) { slowT = 0;
       if (!noBlur) { noBlur = true; window.LOWFX = true; Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get: () => 0, set: () => {} }); }
       else if (quality > 0.55) { quality = Math.max(0.55, quality * 0.8); resize(); }
