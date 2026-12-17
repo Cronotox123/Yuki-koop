@@ -1548,9 +1548,9 @@ const Game = (() => {
         for (let i = 0; i < 10; i++) { const ph = (t * 1.4 + i / 10) % 1, a = i * 0.628 + ph * 6, r = (1 - ph) * 60 * (0.6 + k * 0.6); c.globalAlpha = Math.min(1, k * 2) * (0.4 + ph * 0.6); Art.star(c, qx + Math.cos(a) * r, qy - 20 + Math.sin(a) * r * 0.7, 4 + ph * 6, 1.8 + ph * 1.5, i % 2 ? '#fff6b0' : '#9ff'); }
         c.globalAlpha = 1; } }
     // Fußspuren im Schnee und im Sand (nur Bild, verblassen langsam)
-    if (G.level.world === 'eis' || G.level.world === 'wueste' || G.level.world === 'pirat') {
-      G.steps = G.steps || [];
-      for (const p of G.players) if (p.here && !p.down && p.moving && !(p.jz > 0) && !(p.ride > 0)) { p.stepT = (p.stepT || 0) - dt; if (p.stepT <= 0) { p.stepT = 0.16; p.stepS = -(p.stepS || 1); const a = Math.atan2(p.ay || 0, p.ax || p.fx || 1); G.steps.push({ x: p.x + Math.cos(a + Math.PI / 2) * 6 * p.stepS, y: p.y - 2 + Math.sin(a + Math.PI / 2) * 4 * p.stepS, a, t: 0 }); if (G.steps.length > 70) G.steps.shift(); } }
+    if (G.level.world === 'eis' || G.level.world === 'wueste' || G.level.world === 'pirat' || G.level.world === 'wald' || G.level.world === 'bonus') {
+      G.steps = G.steps || []; const mudOnly = G.level.world === 'wald' || G.level.world === 'bonus';
+      for (const p of G.players) if (p.here && !p.down && p.moving && !(p.jz > 0) && !(p.ride > 0) && (!mudOnly || (G.grid[Math.floor(p.y / TILE)] || [])[Math.floor(p.x / TILE)] === ',')) { p.stepT = (p.stepT || 0) - dt; if (p.stepT <= 0) { p.stepT = 0.16; p.stepS = -(p.stepS || 1); const a = Math.atan2(p.ay || 0, p.ax || p.fx || 1); G.steps.push({ x: p.x + Math.cos(a + Math.PI / 2) * 6 * p.stepS, y: p.y - 2 + Math.sin(a + Math.PI / 2) * 4 * p.stepS, a, t: 0 }); if (G.steps.length > 70) G.steps.shift(); } }
       const sc = G.level.world === 'eis' ? '90,120,170' : '120,80,30';
       G.steps = G.steps.filter(q => (q.t += dt) < 3);
       for (const q of G.steps) { c.fillStyle = `rgba(${sc},${0.3 * (1 - q.t / 3)})`; c.beginPath(); c.ellipse(q.x, q.y, 5, 3, q.a, 0, Math.PI * 2); c.fill(); }
