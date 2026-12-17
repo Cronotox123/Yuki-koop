@@ -1122,6 +1122,18 @@ const Art = (() => {
       c.strokeStyle = '#3f7a2e'; c.lineWidth = 2; c.beginPath(); c.moveTo(vx, vy); for (let k = 1; k <= 6; k++) c.lineTo(vx + Math.sin(k * 1.3) * 3, vy + len * k / 6); c.stroke();
       for (let k = 1; k <= 5; k++) { const lx = vx + Math.sin(k * 1.3) * 3, ly = vy + len * k / 6, sd = k % 2 ? 1 : -1; c.fillStyle = k % 2 ? '#5ea044' : '#4f8a3a'; c.beginPath(); c.ellipse(lx + sd * 4, ly, 4, 2.2, sd * 0.5, 0, Math.PI * 2); c.fill(); }
     }
+    // Eis: Eiszapfen hängen unten an den Eisblöcken
+    if (th.wall === 'ice') for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '#' || grid[y + 1][x] === '#' || rnd() > 0.5) continue; const py = y * TILE + TILE - 3;
+      for (let k = 0; k < 3; k++) { if (rnd() < 0.3) continue; const ix = x * TILE + 8 + k * 14 + rnd() * 6, len = 11 + rnd() * 10; poly(c, [[ix - 5, py], [ix + 5, py], [ix, py + len]], 'rgba(220,240,255,0.95)', 'rgba(110,160,210,0.7)', 1); c.fillStyle = 'rgba(255,255,255,0.9)'; c.fillRect(ix - 1.5, py + 1, 1.2, len * 0.5); }
+    }
+    // Wald: kleine Pilze im Gras
+    if (th.wall === 'tree') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '.' || rnd() > 0.035) continue; const mx = x * TILE + 10 + rnd() * 28, my = y * TILE + 14 + rnd() * 26, red = rnd() < 0.5;
+      for (let k = 0; k < (rnd() < 0.5 ? 1 : 2); k++) { const ox = mx + k * 13, oy = my + k * 4, sc = 1.6 - k * 0.5; c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(ox, oy + 6 * sc, 6 * sc, 2 * sc, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f6ecd8'; c.fillRect(ox - 2 * sc, oy - 1, 4 * sc, 7 * sc); c.fillStyle = red ? '#e8433a' : '#c98a3e'; c.beginPath(); c.ellipse(ox, oy - 1, 7 * sc, 5 * sc, 0, Math.PI, 0); c.closePath(); c.fill();
+        if (red) { circle(c, ox - 2.5 * sc, oy - 3.5 * sc, 1.3 * sc, '#fff'); circle(c, ox + 2.5 * sc, oy - 2.5 * sc, 1.1 * sc, '#fff'); } }
+    }
     // weiche Schatten unter und neben Wänden (wirkt plastischer)
     const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (grid[y][x] === '#');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
