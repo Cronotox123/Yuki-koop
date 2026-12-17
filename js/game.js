@@ -1683,7 +1683,7 @@ const Game = (() => {
     for (const q of G.particles) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt; q.vx *= 0.97; c.globalAlpha = Math.max(0, Math.min(1, q.t * 2)); Art.circle(c, q.x, q.y, q.r, q.col); }
     c.globalAlpha = 1; G.particles = G.particles.filter(q => q.t > 0);
     // eingesammelte Kristalle fliegen zum Zähler oben links
-    G.flyGems = (G.flyGems || []).filter(q => (q.t += dt) < 0.6);
+    G.flyGems = (G.flyGems || []).filter(q => { q.t += dt; if (q.t >= 0.6) { G.gemPopT = G.time; return false; } return true; });
     for (const q of G.flyGems) { const k = q.t / 0.6, e = k * k, tx = camX + 26, ty = camY + 70, x = q.x + (tx - q.x) * e, y = q.y + (ty - q.y) * e - Math.sin(k * Math.PI) * 60, w = 7 * (1 - k * 0.4);
       c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(x, y - w * 1.3); c.lineTo(x + w, y); c.lineTo(x, y + w * 1.3); c.lineTo(x - w, y); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
     // eingesammelte Herzen fliegen zur Herz-Anzeige des Helden
@@ -1876,8 +1876,9 @@ const Game = (() => {
     // versteckte Baby-Dinos auf dieser Karte
     if (G.kids && G.kids[1]) { const all = G.kids[0] >= G.kids[1]; panel(8, 92, 118, 36); Art.pet(c, 30, 124, 'baby', t, false); c.fillStyle = all ? '#ffe066' : '#fff'; c.font = 'bold 20px sans-serif'; c.textAlign = 'left'; c.fillText(G.kids[0] + '/' + G.kids[1], 50, 118); if (G.babies) { panel(130, 92, 76, 36); Art.heartShape(c, 148, 110, 8, '#ff3d6e', '#fff'); c.fillStyle = '#fff'; c.fillText(G.babies, 162, 118); } }
     panel(8, 54, 100, 32);
-    c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(26, 60); c.lineTo(36, 70); c.lineTo(26, 80); c.lineTo(16, 70); c.fill();
-    c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'left'; c.fillText(G.gems, 44, 78);
+    { const gp = G.gemPopT != null ? Math.max(0, 1 - (G.time - G.gemPopT) / 0.25) : 0, sc = 1 + gp * 0.35; c.save(); c.translate(26, 70); c.scale(sc, sc);
+      c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(0, -10); c.lineTo(10, 0); c.lineTo(0, 10); c.lineTo(-10, 0); c.fill(); c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.moveTo(0, -10); c.lineTo(4, -4); c.lineTo(0, 0); c.lineTo(-4, -4); c.fill(); c.restore();
+      c.fillStyle = gp > 0 ? '#bff6ff' : '#fff'; c.font = `bold ${Math.round(22 * (1 + gp * 0.2))}px sans-serif`; c.textAlign = 'left'; c.fillText(G.gems, 44, 78); }
     // Team-Kraft-Balken
     const bw = 220, bx = midX - bw / 2, by = VIEW_H - 34;
     Art.rrect(c, bx - 4, by - 4, bw + 8, 26, 12, 'rgba(0,0,0,0.5)');
