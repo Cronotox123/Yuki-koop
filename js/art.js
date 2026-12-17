@@ -957,7 +957,7 @@ const Art = (() => {
     const th = THEMES[level.theme || (level.boss ? 'boss' : level.world)] || THEMES.wald;
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     // Schachbrett nur noch zart: helle Kacheln halb durchscheinend über die dunklen
-    const floorFill = (x, y, px, py) => { c.fillStyle = th.floor[0]; c.fillRect(px, py, TILE, TILE); if ((x + y) % 2) { c.globalAlpha = 0.55; c.fillStyle = th.floor[1]; c.fillRect(px, py, TILE, TILE); c.globalAlpha = 1; } };
+    const floorFill = (x, y, px, py) => { c.fillStyle = th.floor[0]; c.fillRect(px, py, TILE, TILE); if ((x + y) % 2) { c.globalAlpha = th.wall === 'cactus' || th.wall === 'palisade' ? 0.3 : 0.55; c.fillStyle = th.floor[1]; c.fillRect(px, py, TILE, TILE); c.globalAlpha = 1; } };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = grid[y][x], px = x * TILE, py = y * TILE;
       floorFill(x, y, px, py);
