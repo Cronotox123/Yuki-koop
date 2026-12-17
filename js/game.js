@@ -1575,6 +1575,9 @@ const Game = (() => {
     // Sortierte Objekte (nach y)
     const list = [], list2 = [];
     // Eis-Welt: kleine Pinguine watscheln herum und weichen den Helden aus (nur Bild)
+    // Wüste: ab und zu rollt ein Steppenläufer durchs Bild (nur Bild)
+    if (G.level.world === 'wueste') { const per = 14, k = (G.time % per) / 6, n = Math.floor(G.time / per);
+      if (k < 1) { const ty = camY + 120 + ((n * 137) % 280), x = camX - 40 + k * (VIEW_W + 80), y = ty + Math.abs(Math.sin(k * 18)) * -14; list.push([ty, () => { c.save(); c.fillStyle = 'rgba(0,0,0,0.15)'; c.beginPath(); c.ellipse(x, ty + 2, 13, 4, 0, 0, Math.PI * 2); c.fill(); c.translate(x, y - 18); c.rotate(k * 20); c.scale(1.4, 1.4); c.strokeStyle = "#a87a3a"; c.lineWidth = 1.8; for (let j = 0; j < 7; j++) { const a = j * 0.9; c.beginPath(); c.arc(Math.cos(a) * 3, Math.sin(a) * 3, 12 - (j % 3) * 2, a, a + 4); c.stroke(); } c.restore(); }]); } }
     const crit = G.level.world === 'eis' ? 'peng' : G.level.world === 'pirat' ? 'crab' : null;
     if (crit && !G.level.boss) { if (!G.peng || G.peng.lv !== G.lv) { G.peng = []; G.peng.lv = G.lv; for (let y = 1; y < G.H - 1; y++) for (let x = 1; x < G.W - 1; x++) if (G.grid[y][x] === '.' && G.grid[y][x - 1] === '.' && G.grid[y][x + 1] === '.' && (((x * 73856093) ^ (y * 19349663)) >>> 0) % 100 < 4 && G.peng.length < 6 && !G.peng.some(q => Math.abs(q.hx - x * TILE) + Math.abs(q.hy - y * TILE) < 300)) G.peng.push({ hx: x * TILE + 24, hy: y * TILE + 34, x: x * TILE + 24, y: y * TILE + 34, f: 1, mv: 0 }); }
       for (const q of G.peng) { let nx = 0, ny = 0; for (const p of G.players) if (p.here && Math.hypot(p.x - q.x, p.y - q.y) < 80) { nx += q.x - p.x; ny += q.y - p.y; }
