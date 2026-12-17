@@ -285,6 +285,7 @@ const Game = (() => {
   function burst(x, y, kind, n) {
     const cols = { pop: ['#c59bff', '#9b5de5', '#fff'], hit: ['#fff', '#ffe066'], leaf: ['#2e9b3c', '#47c057', '#8fd694'], star: ['#ffe066', '#fff', '#ffd23f'],
                    gem: ['#4de3ff', '#fff'], heart: ['#ff3d6e', '#fff'], team: ['#fff', '#ffe066', '#4de3ff', '#ff6fa8'], dust: ['#ccc', '#aaa'], fire: ['#ff8c1a', '#ffd23f', '#ff3d1a'], metal: ['#aaa', '#ddd', '#ffd23f'] }[kind] || ['#fff'];
+    n = Math.min(n, Math.max(0, 450 - G.particles.length)); // Obergrenze, damit es bei viel Getümmel nicht ruckelt
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = U.rand(60, kind === 'team' ? 600 : 240);
       G.particles.push({ x, y: y - 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, t: U.rand(0.4, 0.9), col: U.pick(cols), r: U.rand(2, kind === 'team' ? 7 : 5) });
