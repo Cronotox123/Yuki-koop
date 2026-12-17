@@ -911,7 +911,7 @@ const Art = (() => {
       if (Math.floor(t * 2 + it.id) % 4 === 0) { circle(c, it.x + 18, it.y - 44, 11, '#fff', '#333', 1.5); c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e05050'; c.fillText('?', it.x + 18, it.y - 39); }
       const a = t * 3 + it.id; star(c, it.x + Math.cos(a) * 20, it.y - 18 + Math.sin(a) * 10, 5, 2, '#ffe066', '#fff');
     } else if (it.type === 'heart') {
-      shadow(c, it.x, it.y, 9); heartShape(c, it.x, it.y - 18 + b, 11, '#ff3d6e');
+      shadow(c, it.x, it.y, 9); { const beat = Math.max(0, Math.sin(t * 7 + it.id)) ** 6; heartShape(c, it.x, it.y - 18 + b, 11 + beat * 3, '#ff3d6e'); if (beat > 0.3) heartShape(c, it.x, it.y - 18 + b, (11 + beat * 3) * 0.45, 'rgba(255,255,255,0.35)'); }
     } else if (it.type === 'star') {
       shadow(c, it.x, it.y, 14);
       c.save(); c.translate(it.x, it.y - 26 + b); c.rotate(Math.sin(t * 2) * 0.2);
