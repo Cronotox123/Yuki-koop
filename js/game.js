@@ -70,7 +70,7 @@ const Game = (() => {
 
   function load(lv) {
     const L = LEVELS[lv]; if (!L) return;
-    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
+    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
@@ -263,6 +263,7 @@ const Game = (() => {
     if (ev.s === 'win' && ev.alb === 'boss') G.bossFlash = 0.6;
     if (ev.s === 'team' && ev.fx === 'team') G.teamFlash = { t: 0.75, seed: Math.floor(Math.random() * 1000) };
     if (ev.bars && ev.x != null) { G.bars = G.bars || []; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; G.bars.push({ x: ev.x + (i - 3) * 6, y: ev.y - 24, vx: Math.cos(a) * 170, vy: Math.sin(a) * 260, r: 0, vr: (i - 3) * 4 + 2, t: 0 }); } }
+    if (ev.s === 'pop' && ev.x != null && (ev.fx === 'metal' || ev.fx === 'pop')) (G.scorch = G.scorch || []).push({ x: ev.x, y: ev.y + 2, t: 0, r: 14 + Math.random() * 6, a: Math.random() * 3 });
     if (ev.s === 'pop' && ev.x != null) (G.poofs = G.poofs || []).push({ x: ev.x, y: ev.y, t: 0, m: ev.fx === 'metal' || ev.fx === 'pop', r: Math.random() * 6 });
     if (ev.bub) { addBubble(ev.bp, ev.bub, ev.bt || 3); if (ev.bub === 'herz' || ev.bub === 'super' || ev.bub === 'komm') (G.cheer = G.cheer || [])[ev.bp] = G.time; }
     if (ev.alb) Album.add(ev.alb, ev.ab);
@@ -1571,6 +1572,8 @@ const Game = (() => {
     for (const f of G.flags) if (vis(f.x * TILE, f.y * TILE)) list.push([f.y * TILE + 46, () => Art.flag(c, f.x * TILE, f.y * TILE, f.on, t)]);
     for (const it of G.items) if (vis(it.x, it.y)) list.push([it.y, () => Art.item(c, it, t)]);
     for (const q of G.torches) if (vis(q.x * TILE, q.y * TILE)) list.push([q.y * TILE + 46, () => q.target ? Art.target(c, q.x * TILE, q.y * TILE, q.lit, t) : Art.torch(c, q.x * TILE, q.y * TILE, q.lit, t)]);
+    // Rußfleck am Boden, wo ein Roboter zerplatzt ist (verblasst langsam)
+    if (G.scorch && G.scorch.length) { G.scorch = G.scorch.filter(q => (q.t += dt) < 4); for (const q of G.scorch) { if (!vis(q.x, q.y)) continue; c.globalAlpha = 0.3 * Math.min(1, (4 - q.t) / 1.5); c.fillStyle = '#1a1a1a'; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * 0.45, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#333'; for (let k = 0; k < 4; k++) { const a = q.a + k * 1.6; c.beginPath(); c.ellipse(q.x + Math.cos(a) * q.r, q.y + Math.sin(a) * q.r * 0.45, 4, 2, a, 0, Math.PI * 2); c.fill(); } } c.globalAlpha = 1; }
     const petSh = []; // Schatten der Baby-Dinos werden gesammelt und in einem Rutsch gezeichnet (schneller)
     for (const h of G.herd || []) if (vis(h.x, h.y)) { petSh.push(h.x, h.y); list.push([h.y, () => Art.pet(c, h.x, h.y, h.kind, t + (h.x % 7), h.mv, true)]); }
     if (G.simon) list.push([G.simon.y * TILE + 46, () => Art.simonCrystal(c, G.simon.x * TILE, G.simon.y * TILE, G.simon.cur, G.simon.ok, t)]);
