@@ -1699,7 +1699,7 @@ const Game = (() => {
       const pr = G.easy ? 210 : 175;
       for (const p of G.players) if (p.here) L.push([sx(p.x), sy(p.y - 20), p.down ? 90 : pr]);
       for (const q of G.torches) if (q.lit) L.push([sx(q.x * TILE + 24), sy(q.y * TILE + 10), 260 + Math.sin(t * 9 + q.x) * 6, 1]);
-      for (const q of G.lavaTiles) { const X = sx(q.x * TILE + 24), Y = sy(q.y * TILE + 24); if (X > -80 && X < VIEW_W + 80 && Y > -80 && Y < VIEW_H + 80) L.push([X, Y, 62, 2]); }
+      for (const q of G.lavaTiles) { const X = sx(q.x * TILE + 24), Y = sy(q.y * TILE + 24); if (X > -80 && X < VIEW_W + 80 && Y > -80 && Y < VIEW_H + 80) L.push(G.level.world === 'lava' ? [X, Y, 62, 2] : [X, Y, 62]); }
       if (G.portal && G.portal.open) L.push([sx(G.portal.x * TILE + 24), sy(G.portal.y * TILE + 24), 150]);
       if (G.glowCr) for (const k of G.glowCr) { const X = sx(k.x), Y = sy(k.y - 6); if (X > -60 && X < VIEW_W + 60 && Y > -60 && Y < VIEW_H + 60) L.push([X, Y, 48]); }
       for (const sh of G.shots) L.push([sx(sh.x), sy(sh.y), 50]);
