@@ -1769,16 +1769,21 @@ const Art = (() => {
     c.restore();
   }
   // Förderbänder und Strömungen bewegen sich sichtbar (Pfeile wandern in Laufrichtung)
+  const beltCache = new Map();
   function belt(c, px, py, ch, deep, t) {
-    const horiz = ch === '<' || ch === '>', d = ch === '>' || ch === '}' ? 1 : -1, ph = ((t * 40) % 24) * d;
-    c.save(); c.beginPath(); c.rect(px, py + (horiz ? 3 : 0), TILE, TILE - (horiz ? 6 : 0)); c.clip();
-    c.fillStyle = deep ? '#5fb8e8' : '#3a3f48'; c.fillRect(px, py, TILE, TILE);
-    const col = horiz ? '#ffd23f' : 'rgba(255,255,255,0.85)';
-    for (let k = -1; k < 3; k++) {
-      if (horiz) { const ax = px + 12 + k * 24 + ph; poly(c, [[ax - d * 6, py + 14], [ax + d * 6, py + 24], [ax - d * 6, py + 34]], col); }
-      else { const ay = py + 12 + k * 24 + ph; poly(c, [[px + 14, ay - d * 6], [px + 24, ay + d * 6], [px + 34, ay - d * 6]], col); }
+    const horiz = ch === '<' || ch === '>', d = ch === '>' || ch === '}' ? 1 : -1, key = ch + (deep ? 1 : 0);
+    let cv = beltCache.get(key);
+    if (!cv) { // Streifen mit 4 Pfeilen im Abstand 24, doppelt aufgelöst
+      cv = document.createElement('canvas'); cv.width = (horiz ? 96 : 48) * 2; cv.height = (horiz ? 48 : 96) * 2; const q = cv.getContext('2d'); q.scale(2, 2);
+      q.fillStyle = deep ? '#5fb8e8' : '#3a3f48'; q.fillRect(0, 0, horiz ? 96 : 48, horiz ? 48 : 96);
+      const col = horiz ? '#ffd23f' : 'rgba(255,255,255,0.85)';
+      for (let k = 0; k < 4; k++) { if (horiz) { const ax = 12 + k * 24; poly(q, [[ax - d * 6, 14], [ax + d * 6, 24], [ax - d * 6, 34]], col); } else { const ay = 12 + k * 24; poly(q, [[14, ay - d * 6], [24, ay + d * 6], [34, ay - d * 6]], col); } }
+      beltCache.set(key, cv);
     }
-    c.restore();
+    const off = 24 - ((t * 40) % 24) * d; // 0..48 Versatz im Streifen
+    const o = ((off % 24) + 24) % 24;
+    if (horiz) c.drawImage(cv, o * 2, 6, 96, 84, px, py + 3, TILE, TILE - 6);
+    else c.drawImage(cv, 0, o * 2, 96, 96, px, py, TILE, TILE);
   }
   function cloudShadows(c, world, t, camX, camY) {
     if (!['wald', 'wueste', 'pirat', 'tempel', 'eis', 'bonus'].includes(world)) return;
