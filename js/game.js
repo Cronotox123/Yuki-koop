@@ -70,7 +70,7 @@ const Game = (() => {
 
   function load(lv) {
     const L = LEVELS[lv]; if (!L) return;
-    G.lv = lv; G.level = L; G.shipRow = null; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
+    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
@@ -1457,6 +1457,15 @@ const Game = (() => {
       if (th2 === 'burg' || th2 === 'boss') { const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.grid[y][x] === '#' && (x * 7 + y * 3) % 9 === 0) { const on = Math.sin(t * 3 + x * 1.3 + y) > 0.2, px = x * TILE + 24, py = y * TILE + 24, col = (x + y) % 3 ? '#ff3d3d' : '#ffb02e';
           Art.circle(c, px, py, 5, on ? col : '#5a2020', '#222', 1.5); if (on) { c.globalAlpha = 0.3; Art.circle(c, px, py, 11, col); c.globalAlpha = 1; } } } }
+    // Wolken-Insel: bunte Heißluftballons schweben im Himmel
+    if (G.level.world === 'wolken' && !G.level.boss) {
+      if (G.balRows == null) { const rows = []; for (let y = 1; y < G.H - 1; y++) { let n = 0; for (let x = 0; x < G.W; x++) if (G.grid[y][x] === '~') n++; rows.push([n, y]); } rows.sort((a, b) => b[0] - a[0]); G.balRows = rows.slice(0, 2).filter(r => r[0] >= 6).map(r => r[1]); }
+      G.balRows.forEach((ry, i) => { const span = G.W * TILE + 200, bx = ((t * (14 + i * 6) * (i ? -1 : 1) + i * 700) % span + span) % span - 100, gx = Math.floor(bx / TILE), row = G.grid[ry];
+        if (row[gx] !== '~') return; const by = ry * TILE + 30 + Math.sin(t * 0.9 + i) * 6, cols = i ? ['#ff5a5a', '#ffe14d'] : ['#4aa8ff', '#ffffff'];
+        c.strokeStyle = '#6a4a2a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(bx - 9, by - 12); c.lineTo(bx - 6, by + 4); c.moveTo(bx + 9, by - 12); c.lineTo(bx + 6, by + 4); c.stroke();
+        Art.rrect(c, bx - 7, by + 2, 14, 10, 3, '#a06a36', '#5a3a1a', 1.5);
+        for (let k = 0; k < 4; k++) { c.fillStyle = cols[k % 2]; c.beginPath(); c.ellipse(bx, by - 30, 22 - k * 5.5, 24, 0, 0, Math.PI * 2); c.fill(); }
+        c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(bx, by - 30, 22, 24, 0, 0, Math.PI * 2); c.stroke(); }); }
     // Tempel: geheimnisvolle Runen an den Wänden glimmen auf und ab
     if (G.level.world === 'tempel') { const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1), y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1);
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.grid[y][x] === '#' && (x * 5 + y * 11) % 13 === 0) { const a = (Math.sin(t * 1.5 + x * 0.8 + y * 1.7) + 1) / 2, px = x * TILE + 24, py = y * TILE + 22;
