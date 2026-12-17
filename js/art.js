@@ -1109,6 +1109,12 @@ const Art = (() => {
       if (free(x + 1, y)) { const by = py + 14 + rnd() * 20, r = 9 + rnd() * 3; circle(c, px + TILE - 2, by, r, '#2f8a34'); circle(c, px + TILE - 4, by - 3, r * 0.5, '#3fa344'); }
       if (free(x - 1, y)) { const by = py + 14 + rnd() * 20, r = 9 + rnd() * 3; circle(c, px + 2, by, r, '#2f8a34'); circle(c, px, by - 3, r * 0.5, '#3fa344'); }
     }
+    // Tempel: Ranken hängen über die Mauerkante
+    if (th.wall === 'temple') for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '#' || grid[y + 1][x] === '#' || rnd() > 0.3) continue; const vx = x * TILE + 8 + rnd() * 32, vy = y * TILE + 30, len = 18 + rnd() * 16;
+      c.strokeStyle = '#3f7a2e'; c.lineWidth = 2; c.beginPath(); c.moveTo(vx, vy); for (let k = 1; k <= 6; k++) c.lineTo(vx + Math.sin(k * 1.3) * 3, vy + len * k / 6); c.stroke();
+      for (let k = 1; k <= 5; k++) { const lx = vx + Math.sin(k * 1.3) * 3, ly = vy + len * k / 6, sd = k % 2 ? 1 : -1; c.fillStyle = k % 2 ? '#5ea044' : '#4f8a3a'; c.beginPath(); c.ellipse(lx + sd * 4, ly, 4, 2.2, sd * 0.5, 0, Math.PI * 2); c.fill(); }
+    }
     // weiche Schatten unter und neben Wänden (wirkt plastischer)
     const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (grid[y][x] === '#');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
