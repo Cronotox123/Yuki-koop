@@ -1958,8 +1958,12 @@ const Game = (() => {
       const b = G.banner; b.t -= dt;
       const a = Math.min(1, b.t * 2, (3.2 - b.t) * 4);
       c.globalAlpha = Math.max(0, a);
-      c.textAlign = 'center'; c.font = 'bold 54px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000';
-      c.strokeText(b.title, midX, 170); c.fillStyle = '#ffe066'; c.fillText(b.title, midX, 170);
+      // Titel springt federnd herein und hat einen Gold-Verlauf
+      const kin = Math.min(1, (3.2 - b.t) / 0.4), ob = 1 + 2.2 * Math.pow(kin - 1, 3) + 1.2 * Math.pow(kin - 1, 2), sc = 0.5 + 0.5 * ob;
+      c.save(); c.translate(midX, 170); c.scale(sc, sc);
+      c.textAlign = 'center'; c.font = 'bold 54px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#000'; c.lineJoin = 'round';
+      const gg = c.createLinearGradient(0, -40, 0, 6); gg.addColorStop(0, '#fff6b0'); gg.addColorStop(0.5, '#ffe066'); gg.addColorStop(1, '#ffa62b');
+      c.strokeText(b.title, 0, 0); c.fillStyle = gg; c.fillText(b.title, 0, 0); c.lineJoin = 'miter'; c.restore();
       if (b.sub) { c.font = 'bold 30px sans-serif'; c.lineWidth = 6; c.strokeText(b.sub, midX, 215); c.fillStyle = '#fff'; c.fillText(b.sub, midX, 215); }
       c.globalAlpha = 1; if (b.t <= 0) G.banner = null;
     }
