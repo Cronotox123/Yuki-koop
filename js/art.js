@@ -942,7 +942,7 @@ const Art = (() => {
     wald: { floor: ['#6cc24a', '#65b845'], path: '#d9b779', wall: 'tree', rock: '#8a8f99', water: '#3aa0e8' },
     boss: { floor: ['#4a5260', '#454c59'], path: '#5e6676', wall: 'metal', rock: '#2f343d', water: '#3aa0e8' },
     burg: { floor: ['#5a6170', '#535a68'], path: '#6b7383', wall: 'metal', rock: '#2f343d', water: '#1a1d24' },
-    eis:  { floor: ['#e8f4ff', '#deeefc'], path: '#c9def2', wall: 'ice', rock: '#9cb8d6', water: '#1f5fa8' },
+    eis:  { floor: ['#e2eefa', '#d3e5f6'], path: '#c9def2', wall: 'ice', rock: '#9cb8d6', water: '#1f5fa8' },
     lava: { floor: ['#5b4636', '#54402f'], path: '#7a5a3a', wall: 'volcano', rock: '#4a3a35', water: '#ff6a1a', lava: true },
     weltall: { floor: ['#3b3f5c', '#363a55'], path: '#5a5f86', wall: 'space', rock: '#6b5a8a', water: '#05060f', space: true },
     wueste: { floor: ['#ecc888', '#e6c07e'], path: '#d4a868', wall: 'cactus', rock: '#a07850', water: '#3ab0c8' },
@@ -996,6 +996,12 @@ const Art = (() => {
         c.fillStyle = g; c.fillRect(bx - r, by - r, r * 2, r * 2);
       }
       c.restore();
+    }
+    // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
+    if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (grid[y][x] !== '.' || rnd() > 0.22) continue; const px = x * TILE + rnd() * 20, py = y * TILE + 14 + rnd() * 22, w = 26 + rnd() * 22;
+      c.fillStyle = 'rgba(120,160,210,0.22)'; c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px + w * 0.5, py - 9, px + w, py); c.quadraticCurveTo(px + w * 0.5, py + 5, px, py); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); c.moveTo(px + 2, py - 1); c.quadraticCurveTo(px + w * 0.5, py - 11, px + w - 2, py - 1); c.quadraticCurveTo(px + w * 0.5, py - 5, px + 2, py - 1); c.fill();
     }
     // Wände in zweitem Durchgang (damit sie überlappen dürfen)
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
