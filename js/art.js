@@ -894,14 +894,14 @@ const Art = (() => {
       for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; star(c, it.x + Math.cos(a) * 30, it.y - 30 + Math.sin(a) * 14, 5, 2.2, '#ffe066'); }
     } else if (it.type === 'egg' || it.type === 'part') {
       shadow(c, it.x, it.y, 11);
-      c.save(); c.shadowColor = '#fff'; c.shadowBlur = 14;
+      c.save(); glowDot(c, it.x, it.y - 18 + b * 0.5, 30, '255,255,255', 0.7);
       if (it.type === 'egg') egg(c, it.x, it.y - 18 + b * 0.5, 1.3, t); else gear(c, it.x, it.y - 18 + b * 0.5, 1.3, t);
       c.restore();
     } else if (it.type === 'bone') {
-      shadow(c, it.x, it.y, 12); c.save(); c.shadowColor = '#fff'; c.shadowBlur = 12; bone(c, it.x, it.y - 16 + b * 0.5, 1.2, (it.id % 4) * 0.4); c.restore();
+      shadow(c, it.x, it.y, 12); c.save(); glowDot(c, it.x, it.y - 16 + b * 0.5, 30, '255,255,255', 0.7); bone(c, it.x, it.y - 16 + b * 0.5, 1.2, (it.id % 4) * 0.4); c.restore();
     } else if (it.type === 'chest') {
       shadow(c, it.x, it.y, 14);
-      c.save(); c.shadowColor = '#ffe066'; c.shadowBlur = 14; chest(c, it.x, it.y - 14 + b * 0.5, 1.1, t); c.restore();
+      c.save(); glowDot(c, it.x, it.y - 14 + b * 0.5, 34, '255,224,102', 0.7); chest(c, it.x, it.y - 14 + b * 0.5, 1.1, t); c.restore();
     } else if (it.type === 'kidz') {
       // schlafendes Baby: liegt zusammengerollt, Zzz steigt auf
       const kind = babyKind(it.id), br = Math.sin(t * 2 + it.id) * 1.5;
