@@ -70,7 +70,7 @@ const Game = (() => {
 
   function load(lv) {
     const L = LEVELS[lv]; if (!L) return;
-    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
+    G.lv = lv; G.level = L; G.shipRow = null; G.balRows = null; G.seenE = new Map(); G.ePrev = null; G.idleP = null; G.bars = null; G.teamFlash = null; G.scorch = null; G.flyStars = null; G.loadT = G.time; G.steps = []; G.H = L.map.length; G.W = L.map[0].length;
     G.grid = L.map.map(r => r.split(''));
     G.enemies = []; G.shots = []; G.items = []; G.bushes = new Map(); G.gates = []; G.plates = []; G.cages = new Map(); G.flags = [];
     G.rocks = new Map(); G.vents = []; G.holds = []; G.doors = []; G.doorOpen = false;
@@ -261,6 +261,7 @@ const Game = (() => {
     if (ev.s === 'coin' && ev.x != null) (G.flyGems = G.flyGems || []).push({ x: ev.x, y: ev.y - 16, t: 0 });
     if (ev.s === 'heart' && ev.x != null && ev.hp != null) (G.flyHearts = G.flyHearts || []).push({ x: ev.x, y: ev.y - 16, t: 0, left: G.role === 'local' ? ev.hp === 0 : ev.hp === G.myIdx });
     if (ev.s === 'win' && ev.alb === 'boss') G.bossFlash = 0.6;
+    if (ev.fx === 'star' && !ev.txt && (ev.n === 30 || ev.n === 40) && ev.x != null) (G.flyStars = G.flyStars || []).push({ x: ev.x, y: ev.y - 20, t: 0 });
     if (ev.s === 'team' && ev.fx === 'team') G.teamFlash = { t: 0.75, seed: Math.floor(Math.random() * 1000) };
     if (ev.bars && ev.x != null) { G.bars = G.bars || []; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; G.bars.push({ x: ev.x + (i - 3) * 6, y: ev.y - 24, vx: Math.cos(a) * 170, vy: Math.sin(a) * 260, r: 0, vr: (i - 3) * 4 + 2, t: 0 }); } }
     if (ev.s === 'pop' && ev.x != null && (ev.fx === 'metal' || ev.fx === 'pop')) (G.scorch = G.scorch || []).push({ x: ev.x, y: ev.y + 2, t: 0, r: 14 + Math.random() * 6, a: Math.random() * 3 });
@@ -1686,6 +1687,10 @@ const Game = (() => {
     for (const q of G.particles) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt; q.vx *= 0.97; c.globalAlpha = Math.max(0, Math.min(1, q.t * 2)); Art.circle(c, q.x, q.y, q.r, q.col); }
     c.globalAlpha = 1; G.particles = G.particles.filter(q => q.t > 0);
     // eingesammelte Kristalle fliegen zum Zähler oben links
+    // eingesammelter Stern fliegt groß und drehend nach oben zur Stern-Anzeige
+    G.flyStars = (G.flyStars || []).filter(q => (q.t += dt) < 0.8);
+    for (const q of G.flyStars) { const k = q.t / 0.8, e = k * k * (3 - 2 * k), tx = camX + VIEW_W / 2, ty = camY + 28, x = q.x + (tx - q.x) * e, y = q.y + (ty - q.y) * e - Math.sin(k * Math.PI) * 90, r = 22 * (1 + Math.sin(k * Math.PI) * 0.5) * (1 - k * 0.5);
+      Art.glowDot(c, x, y, r * 2.2, '255,230,120', 0.6); c.save(); c.translate(x, y); c.rotate(k * 6); Art.star(c, 0, 0, r, r * 0.45, '#ffe066', '#c98a00'); c.restore(); }
     G.flyGems = (G.flyGems || []).filter(q => { q.t += dt; if (q.t >= 0.6) { G.gemPopT = G.time; return false; } return true; });
     for (const q of G.flyGems) { const k = q.t / 0.6, e = k * k, tx = camX + 26, ty = camY + 70, x = q.x + (tx - q.x) * e, y = q.y + (ty - q.y) * e - Math.sin(k * Math.PI) * 60, w = 7 * (1 - k * 0.4);
       c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(x, y - w * 1.3); c.lineTo(x + w, y); c.lineTo(x, y + w * 1.3); c.lineTo(x - w, y); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
