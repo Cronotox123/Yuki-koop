@@ -1739,7 +1739,7 @@ const Art = (() => {
   });
   // ---- Stimmung: Wetter-Teilchen je Welt, Wasser-Glitzern, Vignette ----
   const AMB = { wueste: ['sand', 26], pirat: ['gull', 6], tempel: ['leaf', 14], wolken: ['twinkle', 22], wald: ['leaf', 18], lava: ['ember', 26], eis: ['snow', 40], burg: ['spark', 14], weltall: ['twinkle', 30], meer: ['bubble', 30], bonus: ['leaf', 14] };
-  let amb = [], ambKind = '', vig = null;
+  let amb = [], ambKind = '', vig = null, ambCX = null, ambCY = 0;
   // Wolkenschatten ziehen langsam über den Boden (nur draußen bei Sonne), fertiges weiches Bild
   let cloudImg = null;
   // Sonnenstrahlen fallen schräg durch das Blätterdach (Dschungel, Tempel)
@@ -1806,8 +1806,10 @@ const Art = (() => {
     const def = AMB[world]; if (!def) return;
     if (ambKind !== world) { ambKind = world; amb = []; for (let i = 0; i < def[1]; i++) amb.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, s: Math.random(), p: Math.random() * 6.28 }); }
     const k = def[0];
+    // Teilchen bewegen sich ein wenig mit der Kamera mit (wirken wie in der Welt, nicht auf dem Bildschirm)
+    let mx = 0, my = 0; if (ambCX !== null) { mx = camX - ambCX; my = camY - ambCY; if (Math.abs(mx) > 200 || Math.abs(my) > 200) mx = my = 0; } ambCX = camX; ambCY = camY;
     for (const q of amb) {
-      q.p += dt;
+      q.p += dt; q.x -= mx * (0.4 + q.s * 0.5); q.y -= my * (0.4 + q.s * 0.5);
       if (k === 'leaf') { q.x += (30 + q.s * 30) * dt; q.y += (25 + q.s * 20) * dt; }
       else if (k === 'ember') { q.y -= (30 + q.s * 50) * dt; q.x += Math.sin(q.p * 2) * 20 * dt; }
       else if (k === 'snow') { q.y += (30 + q.s * 40) * dt; q.x += Math.sin(q.p) * 25 * dt; }
@@ -1817,8 +1819,8 @@ const Art = (() => {
       else if (k === 'gull') { q.x += (40 + q.s * 30) * dt; q.y += Math.sin(q.p) * 8 * dt; }
       if (q.y > VIEW_H + 10) { q.y = -10; q.x = Math.random() * VIEW_W; } if (q.y < -10) { q.y = VIEW_H + 10; q.x = Math.random() * VIEW_W; }
       if (q.x > VIEW_W + 10) q.x = -10; if (q.x < -10) q.x = VIEW_W + 10;
-      c.save(); c.globalAlpha = 0.55 + q.s * 0.35;
-      if (k === 'leaf') { c.translate(q.x, q.y); c.rotate(q.p * 2); c.fillStyle = q.s > 0.5 ? '#5fbf3a' : '#e6a42e'; c.beginPath(); c.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2); c.fill(); }
+      c.globalAlpha = 0.55 + q.s * 0.35;
+      if (k === 'leaf') { c.fillStyle = q.s > 0.5 ? '#5fbf3a' : '#e6a42e'; c.beginPath(); c.ellipse(q.x, q.y, 6, 3, q.p * 2, 0, Math.PI * 2); c.fill(); }
       else if (k === 'ember') { circle(c, q.x, q.y, 1.5 + q.s * 2.5, q.s > 0.5 ? '#ffb02e' : '#ff5a1a'); }
       else if (k === 'snow') { circle(c, q.x, q.y, 1.5 + q.s * 2.5, '#fff'); }
       else if (k === 'bubble') { c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x, q.y, 2 + q.s * 5, 0, Math.PI * 2); c.stroke(); }
@@ -1826,8 +1828,8 @@ const Art = (() => {
       else if (k === 'sand') { c.strokeStyle = 'rgba(230,200,140,0.8)'; c.lineWidth = 1.5 + q.s; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - 14 - q.s * 10, q.y); c.stroke(); }
       else if (k === 'gull') { const w = Math.sin(q.p * 7) * 5; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(q.x - 10, q.y - w); c.quadraticCurveTo(q.x - 5, q.y - 6, q.x, q.y); c.quadraticCurveTo(q.x + 5, q.y - 6, q.x + 10, q.y - w); c.stroke(); }
       else if (k === 'twinkle') { const a = (Math.sin(q.p * 3) + 1) / 2; c.globalAlpha = a; star(c, q.x, q.y, 2 + q.s * 3, 1, '#fff'); }
-      c.restore();
     }
+    c.globalAlpha = 1;
     if (world === 'meer') { // Lichtstrahlen von oben
       c.save(); c.globalAlpha = 0.07; c.fillStyle = '#fff';
       for (let i = 0; i < 4; i++) { const x = ((i * 300 + t * 20 - camX * 0.2) % (VIEW_W + 300)) - 150; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 80, 0); c.lineTo(x + 220, VIEW_H); c.lineTo(x + 120, VIEW_H); c.fill(); }
