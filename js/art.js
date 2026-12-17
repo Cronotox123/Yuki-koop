@@ -1041,6 +1041,14 @@ const Art = (() => {
       if (grid[y][x] !== '.' || rnd() > 0.09) continue; const cx = x * TILE + 12 + rnd() * 24, cy = y * TILE + 12 + rnd() * 24, cr = 5 + rnd() * 7;
       circle(c, cx, cy, cr + 1.5, 'rgba(255,255,255,0.07)'); circle(c, cx, cy, cr, 'rgba(0,0,0,0.22)'); c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.arc(cx, cy, cr, Math.PI * 0.8, Math.PI * 1.8); c.fill(); circle(c, cx + cr * 0.25, cy + cr * 0.25, cr * 0.45, 'rgba(255,255,255,0.05)');
     }
+    // Wald-Teich: Seerosenblätter, manche mit Blüte
+    if (th.wall === 'tree') for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (grid[y][x] !== '~' || rnd() > 0.16) continue; const lx = x * TILE + 12 + rnd() * 24, ly = y * TILE + 12 + rnd() * 24, r = 9 + rnd() * 4, a0 = rnd() * 6.28;
+      c.fillStyle = 'rgba(0,40,80,0.25)'; c.beginPath(); c.ellipse(lx + 2, ly + 3, r, r * 0.8, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#4cae3c'; c.beginPath(); c.moveTo(lx, ly); c.ellipse(lx, ly, r, r * 0.8, 0, a0 + 0.45, a0 + Math.PI * 2 - 0.05); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(30,90,30,0.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + Math.cos(a0 + 3) * r * 0.8, ly + Math.sin(a0 + 3) * r * 0.6); c.stroke();
+      if (rnd() < 0.35) { for (let k = 0; k < 5; k++) { const a = k * 1.256; c.fillStyle = '#ff9ec8'; c.beginPath(); c.ellipse(lx + Math.cos(a) * 3.5, ly - 2 + Math.sin(a) * 3, 3.2, 2, a, 0, Math.PI * 2); c.fill(); } circle(c, lx, ly - 2, 2, '#ffe14d'); }
+    }
     // Eis-Welt: weiche Schneewehen (helle Kuppe, bläulicher Schatten darunter)
     if (th.wall === 'ice') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (grid[y][x] !== '.' || rnd() > 0.22) continue; const px = x * TILE + rnd() * 20, py = y * TILE + 14 + rnd() * 22, w = 26 + rnd() * 22;
