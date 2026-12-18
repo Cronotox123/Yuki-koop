@@ -46,11 +46,77 @@ const Input = (() => {
         prevPad[padIndex] = g;
       }
     }
+    let face = null;
+    if (scheme !== 'right') {
+      const t = readTouch(scheme === 'left' ? 0 : myIdx);
+      if (t.x || t.y) { x = t.x; y = t.y; }
+      if (t.atk) { atk = true; face = t.face; }
+      if (spBtn) { sp = true; spBtn = false; }
+      if (emoBtn) { emo = emoBtn; emoBtn = 0; }
+    }
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-    return { x, y, atk, sp, atkHeld, emo };
+    return { x, y, atk, sp, atkHeld, emo, face };
+  }
+  // ---------- Handy / Tablet: Held läuft dem Finger nach, kurzes Tippen = Angriff ----------
+  const T = { id: null, x: 0, y: 0, t0: 0, x0: 0, y0: 0, moved: false, taps: [], used: false };
+  const hero = [null, null];   // Bildschirm-Lage der Helden (in Spiel-Einheiten 960x540)
+  let view = { sc: 1, ox: 0, oy: 0, cw: 1, cvW: 1 }, clip = null, active = false;
+  const isTouchDev = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  function toView(cv, e) {
+    const r = cv.getBoundingClientRect(), k = cv.width / r.width;
+    return [((e.clientX - r.left) * k - view.ox) / view.sc, ((e.clientY - r.top) * k - view.oy) / view.sc];
+  }
+  function attachTouch(cv) {
+    cv.style.touchAction = 'none';
+    const isT = e => e.pointerType === 'touch' || e.pointerType === 'pen';
+    cv.addEventListener('pointerdown', e => {
+      if (!isT(e)) return;
+      T.used = true; pressed.add('Touch');
+      const [x, y] = toView(cv, e);
+      if (T.id == null) { T.id = e.pointerId; T.x = T.x0 = x; T.y = T.y0 = y; T.t0 = performance.now(); T.moved = false; }
+      else T.taps.push([x, y]);   // zweiter Finger beim Laufen: sofort zuschlagen
+    });
+    cv.addEventListener('pointermove', e => {
+      if (e.pointerId !== T.id) return;
+      [T.x, T.y] = toView(cv, e);
+      if (Math.hypot(T.x - T.x0, T.y - T.y0) > 22) T.moved = true;
+    });
+    const up = e => {
+      if (e.pointerId !== T.id) return;
+      if (e.type === 'pointerup' && !T.moved && performance.now() - T.t0 < 280) T.taps.push([T.x0, T.y0]);
+      T.id = null;
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  }
+  // wird beim Zeichnen des Helden aufgerufen: merkt sich, wo er auf dem Bildschirm steht
+  function markHero(idx, c, x, y) {
+    const m = c.getTransform(), X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f;
+    const vx = (X - view.ox) / view.sc, vy = (Y - view.oy) / view.sc;
+    if (clip && (vx < clip[0] || vx > clip[1])) return;
+    hero[idx] = [vx, vy];
+  }
+  // Finger-Eingabe für einen Helden: Richtung zum Finger, Tippen = Angriff (mit Blickrichtung zum Finger)
+  function readTouch(idx) {
+    const out = { x: 0, y: 0, atk: false, face: null };
+    if (!active) { T.taps.length = 0; return out; }
+    const h = hero[idx];
+    if (T.id != null && h) {
+      const dx = T.x - h[0], dy = T.y - h[1], d = Math.hypot(dx, dy);
+      if (d > 26) { const k = Math.min(1, (d - 26) / 50 + 0.35); out.x = dx / d * k; out.y = dy / d * k; }
+    }
+    if (T.taps.length) {
+      const [tx, ty] = T.taps.shift(); out.atk = true;
+      if (h) { const dx = tx - h[0], dy = ty - h[1], d = Math.hypot(dx, dy); if (d > 30) out.face = [dx / d, dy / d]; }
+    }
+    return out;
   }
   function endFrame() { pressed.clear(); }
   function anyPressed() { return pressed.size > 0; }
   function wasPressed(code) { return pressed.has(code); }
-  return { read, endFrame, anyPressed, wasPressed, down };
+  let myIdx = 0, spBtn = false, emoBtn = 0;
+  return { read, endFrame, anyPressed, wasPressed, down, attachTouch, markHero, isTouchDev,
+    get touchUsed() { return T.used; },
+    get touchMode() { return T.used || (isTouchDev && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches)); },
+    set view(v) { view = v; }, set clip(v) { clip = v; }, set active(v) { active = v; if (!v) { T.id = null; T.taps.length = 0; } },
+    set myIdx(v) { myIdx = v; }, pressSp() { spBtn = true; }, pressEmo(n) { emoBtn = n; } };
 })();

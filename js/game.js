@@ -1453,11 +1453,13 @@ const Game = (() => {
     const HW = VIEW_W / 2, sh0 = G.shake;
     viewL = VIEW_W / 4; viewR = VIEW_W * 3 / 4;
     for (const i of [0, 1]) {
+      Input.clip = [i * HW, (i + 1) * HW];
       c.save(); c.beginPath(); c.rect(i * HW, 0, HW, VIEW_H); c.clip(); c.translate(i * HW - VIEW_W / 4, 0);
       [camX, camY] = cams[i]; G.shake = sh0;
       renderView(c, i ? 0 : dt, G.players[i], false, dt);
       cams[i] = [camX, camY];
       c.restore();
+      Input.clip = null;
     }
     G.shake = Math.max(0, sh0 - dt);
     // Trennlinie in den Farben der Spieler
@@ -1720,7 +1722,7 @@ const Game = (() => {
         const sp = Math.hypot(mvx, mvy); if (sp > 0.3 && sp < 20) { const ux = mvx / sp, uy = mvy / sp; list.push([e.y - 1, () => { for (let k = 0; k < 3; k++) { const ph = (G.time * 2.2 + k / 3 + e.id * 0.13) % 1; c.globalAlpha = 0.7 * (1 - ph); Art.circle(c, e.x - ux * (16 + ph * 22) + Math.sin(ph * 9 + e.id) * 3, e.y - 14 - uy * (10 + ph * 16) - ph * 16, 3.5 + ph * 7, '#858b96'); } c.globalAlpha = 1; }]); } }
       if (late && age < 0.5) { const k = age / 0.5; list.push([e.y, () => { c.strokeStyle = `rgba(200,120,255,${1 - k})`; c.lineWidth = 4; c.beginPath(); c.ellipse(e.x, e.y, 14 + k * 40, (14 + k * 40) * 0.38, 0, 0, Math.PI * 2); c.stroke(); const sc = 0.3 + 0.7 * Math.min(1, k * 1.4); c.save(); c.translate(e.x, e.y); c.scale(sc, sc); c.translate(-e.x, -e.y); Art.enemy(c, e, t); c.restore(); }]); }
       else list.push([e.y, () => { const h = e.hurt > 0 ? Math.min(1, e.hurt / 0.2) : 0; if (h > 0.05 && !ENEMY_DEF[e.type].boss) { c.save(); c.translate(e.x, e.y); c.scale(1 + h * 0.18, 1 - h * 0.14); c.translate(-e.x, -e.y); Art.enemy(c, e, t); c.restore(); } else Art.enemy(c, e, t); }]); } // getroffene Gegner werden kurz gestaucht
-    for (const p of G.players) if (p.here) list.push([p.y, () => { if (p.jz > 2) Art.shadow(c, p.x, p.y, 14); const rw = G.grid[Math.floor((p.y - 6) / TILE)], sand = rw && rw[Math.floor(p.x / TILE)] === ';' && !(p.jz > 0) && !(p.ride > 0 && p.rideKind === 'fly'); if (sand) { c.save(); c.beginPath(); c.rect(p.x - 80, p.y - 200, 160, 192); c.clip(); Art.hero(c, p.x, p.y + 8, p, t); c.restore(); c.fillStyle = '#b8884a'; c.beginPath(); c.ellipse(p.x, p.y - 8, 22, 6, 0, 0, Math.PI * 2); c.fill(); } else {
+    for (const p of G.players) if (p.here) list.push([p.y, () => { Input.markHero(p.idx, c, p.x, p.y - 28 - (p.jz || 0)); if (p.jz > 2) Art.shadow(c, p.x, p.y, 14); const rw = G.grid[Math.floor((p.y - 6) / TILE)], sand = rw && rw[Math.floor(p.x / TILE)] === ';' && !(p.jz > 0) && !(p.ride > 0 && p.rideKind === 'fly'); if (sand) { c.save(); c.beginPath(); c.rect(p.x - 80, p.y - 200, 160, 192); c.clip(); Art.hero(c, p.x, p.y + 8, p, t); c.restore(); c.fillStyle = '#b8884a'; c.beginPath(); c.ellipse(p.x, p.y - 8, 22, 6, 0, 0, Math.PI * 2); c.fill(); } else {
         // Eis-Welt: Held spiegelt sich schwach im glatten Boden
         if (G.level.world === 'eis' && !p.down && !(p.jz > 2) && !window.LOWFX) { c.save(); c.globalAlpha = 0.18; c.translate(p.x, p.y); c.scale(1, -0.6); c.translate(-p.x, -p.y); Art.hero(c, p.x, p.y, p, t); c.restore(); }
         // umgefallen: Sternchen kreisen über dem Kopf
@@ -2087,9 +2089,21 @@ const Game = (() => {
     if (G.helpT > 0 && !(G.bossCard > 0)) {
       c.globalAlpha = Math.min(1, G.helpT);
       const key = (x, y, w, txt) => { Art.rrect(c, x, y, w, 30, 6, '#eee', '#333', 2); c.fillStyle = '#222'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText(txt, x + w / 2, y + 21); };
-      const hx = VIEW_W - 256, hy = VIEW_H - 232;
+      const hx = Input.touchMode ? 20 : VIEW_W - 256, hy = VIEW_H - 232;
       Art.rrect(c, hx - 6, hy - 8, 250, 178, 14, 'rgba(0,0,0,0.5)');
       const local = G.role === 'local';
+      if (Input.touchMode) {
+        // Handy: Finger zieht den Helden, Tippen = Angriff, ⚡-Knopf = Team-Kraft
+        c.font = '30px sans-serif'; c.textAlign = 'center';
+        const fx = hx + 40 + Math.sin(t * 2) * 22;
+        c.fillText('👆', fx, hy + 50); c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.fillText('➜', hx + 95, hy + 50);
+        c.save(); c.translate(hx + 150 + Math.sin(t * 2) * 10, hy + 62); c.scale(0.55, 0.55); Art.hero(c, 0, 0, { hero: me.hero, fx: 1, moving: true, atkT: 0, inv: 0 }, t); c.restore();
+        const tp = (t * 1.5) % 1; c.font = '30px sans-serif'; c.fillText('👆', hx + 40, hy + 118 + (tp < 0.2 ? 6 : 0)); if (tp < 0.35) { c.strokeStyle = '#ffe066'; c.lineWidth = 3; c.beginPath(); c.arc(hx + 34, hy + 92, 8 + tp * 40, 0, Math.PI * 2); c.stroke(); }
+        c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.fillText('➜', hx + 95, hy + 112);
+        c.save(); c.translate(hx + 150, hy + 126); c.scale(0.55, 0.55); Art.hero(c, 0, 0, { hero: me.hero, fx: 1, moving: false, atkT: (t * 1.5) % 1, inv: 0 }, t); c.restore();
+        key(hx + 196, hy + 98, 40, '⚡');
+        c.globalAlpha = 1;
+      } else {
       // Laufen
       key(hx + 32, hy, 30, local ? 'W' : '▲'); key(hx, hy + 32, 30, local ? 'A' : '◀'); key(hx + 32, hy + 32, 30, local ? 'S' : '▼'); key(hx + 64, hy + 32, 30, local ? 'D' : '▶');
       c.save(); c.translate(hx + 130, hy + 62); c.scale(0.55, 0.55); Art.hero(c, 0, 0, { hero: me.hero, fx: 1, moving: true, atkT: 0, inv: 0 }, t); c.restore();
@@ -2102,6 +2116,7 @@ const Game = (() => {
       // Gefühls-Blasen
       ['❤️', '👍', '👋'].forEach((e, i) => { key(hx + i * 80, hy + 132, 26, local ? String(i + 1) : String(i + 1)); c.font = '22px sans-serif'; c.textAlign = 'left'; c.fillText(e, hx + i * 80 + 32, hy + 155); });
       c.globalAlpha = 1;
+      }
     }
     // Großes Banner
     if (G.banner) {

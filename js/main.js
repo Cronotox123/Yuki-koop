@@ -8,6 +8,12 @@
   let myHat = localStorage.getItem('koop-hut') || 'none', hat2 = 'none';
   let sendT = 0, atkSeq = 0, spSeq = 0, lastAtk = 0, lastSp = 0, paused = false, startLevel = -1;
   const params = new URLSearchParams(location.search);
+  Input.attachTouch(cv);
+  // Handy: beim ersten Antippen Vollbild und quer (wo der Browser es erlaubt)
+  addEventListener('pointerup', e => {
+    if (e.pointerType !== 'touch' || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (er) {} }).catch(() => {});
+  });
 
   // ---------- Hilfen ----------
   function el(html) { ui.innerHTML = html; return ui; }
@@ -380,6 +386,15 @@
     d.innerHTML = `<button class="btn small" id="b-pause" title="Pause (Esc)">⏸</button>`;
     ui.appendChild(d);
     d.querySelector('#b-pause').addEventListener('click', togglePause);
+    // Handy: große Knöpfe für Team-Kraft und Gefühls-Blasen
+    if (Input.isTouchDev) {
+      const t = document.createElement('div'); t.className = 'touchbtns';
+      t.innerHTML = `<button class="tbtn emo" data-e="1">❤️</button><button class="tbtn emo" data-e="2">👍</button><button class="tbtn emo" data-e="3">👋</button><button class="tbtn team" id="b-team">⚡</button>`;
+      ui.appendChild(t);
+      const tap = (b, fn) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound.init(); fn(); });
+      tap(t.querySelector('#b-team'), () => Input.pressSp());
+      t.querySelectorAll('.emo').forEach(b => tap(b, () => Input.pressEmo(+b.dataset.e)));
+    }
   }
   function togglePause() {
     if (mode !== 'play') return;
@@ -389,6 +404,7 @@
     s.innerHTML = `<h2>Pause</h2>
       <div class="keys"><div><b>Laufen:</b> <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> oder Pfeile</div>
       <div><b>Angreifen:</b> <span class="key">Leertaste</span></div><div><b>Team-Kraft:</b> <span class="key">E</span> oder <span class="padb">B</span></div></div>
+      ${Input.isTouchDev ? `<div class="keys"><div>👆 ➜ 🦖💨</div><div>👆 <b>tipp</b> ➜ 💥</div><div><span class="key">⚡</span> ➜ ⭐</div></div>` : ''}
       ${role === 'host' || role === 'client' ? `<p class="hint">Raum-Code: <b>${roomCode || '-'}</b></p>` : ''}
       <div class="row"><button class="btn green" id="p-go">▶ Weiter</button>
       <button class="btn small" id="p-mus">🎵 Musik: ${Sound.musicOn ? 'an' : 'aus'}</button></div>
@@ -431,6 +447,8 @@
     const sc = Math.min(cv.width / VIEW_W, cv.height / VIEW_H);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.setTransform(sc, 0, 0, sc, (cv.width - VIEW_W * sc) / 2, (cv.height - VIEW_H * sc) / 2);
+    Input.view = { sc, ox: (cv.width - VIEW_W * sc) / 2, oy: (cv.height - VIEW_H * sc) / 2 };
+    { const G0 = Game.G; Input.active = mode === 'play' && !paused && !!G0 && !G0.dorf && !G0.won; if (G0) Input.myIdx = role === 'client' ? G0.myIdx : 0; }
     if (mode === 'menu' && draw) drawMenuBg(now / 1000);
     if (mode === 'dorf' && draw) { Dorf.draw(ctx, 4.6 + (now - dorfT0) / 1000, dorfInfo); }
     if (mode === 'story' && draw) { const st = (now - storyT0) / 1000; drawStory(Math.max(0, st)); if (st > 16.5 || (st > 1 && Input.anyPressed())) storyDone && storyDone(); }
@@ -527,6 +545,7 @@
     ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(txt, VIEW_W / 2, VIEW_H / 2);
   }
   function tryAttack(p, inp) {
+    if (inp.face && inp.atk && !p.down) { p.ax = inp.face[0]; p.ay = inp.face[1]; if (Math.abs(inp.face[0]) > 0.2) p.fx = inp.face[0] > 0 ? 1 : -1; }
     if (inp.atk && p.cd <= 0 && !p.down) { p.cd = HEROES[p.hero].cd; return true; }
     return false;
   }
