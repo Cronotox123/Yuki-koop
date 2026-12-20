@@ -1,7 +1,7 @@
 // Kleine Helfer
 'use strict';
 // Spiel-Version: bei jeder Veröffentlichung erhöhen (auch die ?v= in index.html), damit beide PCs dieselben Level haben
-const GAME_VERSION = 15;
+const GAME_VERSION = 16;
 const TILE = 48;
 const VIEW_W = 960, VIEW_H = 540;
 const U = {

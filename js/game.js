@@ -56,7 +56,7 @@ const Game = (() => {
 
   function newPlayer(idx, hero) {
     return { idx, hero, hat: 'none',  x: 0, y: 0, vx: 0, vy: 0, fx: idx ? -1 : 1, ax: idx ? -1 : 1, ay: 0, moving: false, hp: MAX_HP, inv: 0,
-             atkT: 0, cd: 0, down: false, rv: 0, spReady: 0, tp: 0, here: true, tx: 0, ty: 0 };
+             atkT: 0, cd: 0, down: false, rv: 0, spReady: 0, tp: 0, here: true, tx: 0, ty: 0, ult: 0, ultT: 0 };
   }
 
   function create(role, heroes, myIdx) {
@@ -334,7 +334,7 @@ const Game = (() => {
     // Wolken-Rennen: beim Countdown stillstehen
     if (G.goal === 'race' && !G.goalDone && G.enemies.some(e => e.type === 'renner' && e.state === 'wait')) { p.moving = false; return; }
     const h = HEROES[p.hero];
-    let sp = h.speed * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1) * (p.ride > 0 ? (p.rideKind === 'fly' ? 1.3 : 1.45) : 1);
+    let sp = h.speed * (p.ultT > 0 && p.hero === 'mecha' ? 1.5 : 1) * (p.atkT > 0 && (h.atk === 'schwert' || h.atk === 'biss') ? 0.6 : 1) * (p.ride > 0 ? (p.rideKind === 'fly' ? 1.3 : 1.45) : 1);
     p.moving = !!(inp.x || inp.y);
     if (p.moving) { p.ax = inp.x; p.ay = inp.y; if (inp.x) p.fx = inp.x > 0 ? 1 : -1; const n = U.norm(p.ax, p.ay); p.ax = n[0]; p.ay = n[1]; }
     const row = G.grid[Math.floor((p.y - 6) / TILE)], tile = row && row[Math.floor(p.x / TILE)];
@@ -511,7 +511,7 @@ const Game = (() => {
     e.hp -= dmg; e.hurt = 0.25;
     const [nx, ny] = U.norm(e.x - fromX, e.y - fromY);
     if (!ENEMY_DEF[e.type].boss) { e.kx = nx * 320; e.ky = ny * 320; }
-    G.team = Math.min(1, G.team + (ENEMY_DEF[e.type].boss ? 0.04 : 0.07));
+    if (p.idx != null && !(p.ultT > 0)) p.ult = Math.min(1, (p.ult || 0) + (ENEMY_DEF[e.type].boss ? 0.05 : 0.09));
     emit({ s: 'hit', fx: 'hit', x: e.x, y: e.y - (e.z || 0), n: 10, ring: 1 });
     if (e.hp <= 0) killEnemy(e);
   }
@@ -1359,8 +1359,8 @@ const Game = (() => {
         emit({ s: 'revive', banner: '↺ 🚩' });
       }
     } else G.bothDownT = 0;
-    // Team-Kraft
-    if (G.team >= 1 && !G.teamSaid) { G.teamSaid = true; G.teamBubT = 0; } if (G.team >= 1) { G.teamBubT = (G.teamBubT || 0) - dt; if (G.teamBubT <= 0) { G.teamBubT = 7; for (const q of ps) if (!q.down) emit({ bub: 'team', bp: q.idx, bt: 3 }); if (!G.teamSoundDone) { G.teamSoundDone = true; emit({ s: 'star' }); } } } else G.teamSoundDone = false;
+    // Super-Kraft: jeder Held hat seine eigene Leiste
+    for (const q of ps) { if (q.ult >= 1 && !q.down && !(q.ultT > 0)) { q.ultBubT = (q.ultBubT == null ? 0 : q.ultBubT) - dt; if (q.ultBubT <= 0) { if (q.ultBubT > -1) emit({ to: q.idx, s: 'star' }); q.ultBubT = 9; emit({ bub: 'team', bp: q.idx, bt: 3 }); } } else q.ultBubT = null; ultTick(q, dt); }
     for (const p of G.players) p.spReady = Math.max(0, p.spReady - dt);
     // Portal
     if (G.portal && G.portal.open) {
@@ -1378,21 +1378,47 @@ const Game = (() => {
     if ((p.emoT || 0) > G.time) return; p.emoT = G.time + 0.6;
     emit({ bub: ['herz', 'super', 'komm'][n - 1], bp: p.idx, bt: 2.2, s: 'pop' });
   }
+  // Super-Kraft (Ulti) je Held, 0..1 aufgeladen durch eigene Treffer
+  const ULT = {
+    rex:   { len: 2.2, banner: '🦖 RIESEN-BRÜLLER! 🦖' },
+    dino:  { len: 4.0, banner: '🔥 FEUER-WIRBEL! 🔥' },
+    robo:  { len: 3.2, banner: '⚡ LASER-DISCO! ⚡' },
+    mecha: { len: 3.5, banner: '⚔️ SCHWERT-TORNADO! ⚔️' },
+  };
   function special(p) {
-    if (p.down) return;
-    if (G.team < 1) { emit({ to: p.idx, s: 'click' }); return; }
-    p.spReady = 1.5;
-    const o = G.players[1 - p.idx];
-    const partnerOk = !o.here || o.down;
-    if (o.spReady > 0 || partnerOk) {
-      G.team = 0; G.teamSaid = false; p.spReady = o.spReady = 0;
-      emit({ s: 'team', fx: 'team', x: p.x, y: p.y, n: 60, shake: 0.6, banner: '⚡ TEAM-BLITZ ⚡' });
-      if (o.here && !o.down) emit({ fx: 'team', x: o.x, y: o.y, n: 40 });
-      for (const e of G.enemies) {
-        const near = G.players.some(q => q.here && U.dist(q.x, q.y, e.x, e.y) < 560);
-        if (near) { e.hurt = 0; damageEnemy(e, ENEMY_DEF[e.type].boss ? 6 : 3, p.x, p.y, p); }
-      }
-    } else emit({ s: 'click', bub: 'team', bp: o.idx, bt: 1.5 });
+    if (p.down || p.ultT > 0) return;
+    if (!(p.ult >= 1)) { emit({ to: p.idx, s: 'click' }); return; }
+    const u = ULT[p.hero] || ULT.rex;
+    p.ult = 0; p.ultT = u.len; p.ultLen = u.len; p.ultHit = new Map(); p.ultRing = 0; p.ultBubT = null;
+    p.inv = Math.max(p.inv, u.len + 0.3);
+    emit({ s: 'team', fx: 'team', x: p.x, y: p.y, n: 60, shake: 0.5, banner: u.banner });
+  }
+  function ultHit(p, e, dmg, cd) {
+    const bossy = ENEMY_DEF[e.type].boss, h = p.ultHit.get(e.id) || { at: -9, sum: 0 };
+    if (G.time < h.at || (bossy && h.sum >= 7)) return;
+    h.at = G.time + cd; h.sum += dmg; p.ultHit.set(e.id, h); e.hurt = 0; damageEnemy(e, dmg, p.x, p.y, p);
+  }
+  function ultTick(p, dt) {
+    if (!(p.ultT > 0)) return;
+    p.ultT = Math.max(0, p.ultT - dt); p.inv = Math.max(p.inv, 0.3);
+    const el = (p.ultLen || 3) - p.ultT, live = G.enemies.filter(e => !e.dead && e.hp > 0);
+    if (p.hero === 'rex') {
+      // alle 0,5 s eine Brüll-Welle, die Gegner trifft und wegschubst
+      const ring = Math.floor(el / 0.5);
+      if (ring > p.ultRing && ring <= 4) { p.ultRing = ring; emit({ s: 'boss', shake: 0.35 }); }
+      const r = ((el % 0.5) / 0.5) * 360;
+      for (const e of live) { const d = U.dist(p.x, p.y, e.x, e.y); if (Math.abs(d - r) < 40 + e.r) { ultHit(p, e, 1.5, 0.45); if (!ENEMY_DEF[e.type].boss) { const [nx, ny] = U.norm(e.x - p.x, e.y - p.y); e.kx = nx * 420; e.ky = ny * 420; } } }
+    } else if (p.hero === 'dino') {
+      const rad = 70 + Math.sin(el * 2.2) * 30 + Math.min(1, el) * 70;
+      for (let k = 0; k < 8; k++) { const a = el * 4.2 + k * Math.PI / 4, fx = p.x + Math.cos(a) * rad, fy = p.y - 20 + Math.sin(a) * rad * 0.7;
+        for (const e of live) if (U.dist(fx, fy, e.x, e.y - 12) < 30 + e.r) ultHit(p, e, 1, 0.4); }
+    } else if (p.hero === 'robo') {
+      for (let k = 0; k < 4; k++) { const a = el * 2.3 + k * Math.PI / 2, cx = Math.cos(a), cy = Math.sin(a);
+        for (const e of live) { const dx = e.x - p.x, dy = e.y - 12 - (p.y - 26), along = dx * cx + dy * cy, side = Math.abs(dx * cy - dy * cx); if (along > 0 && along < 470 && side < 20 + e.r) ultHit(p, e, 1, 0.35); } }
+    } else {
+      for (const e of live) if (U.dist(p.x, p.y - 14, e.x, e.y - 12) < 105 + e.r) ultHit(p, e, 1, 0.3);
+      if (Math.floor(el * 4) !== Math.floor((el - dt) * 4)) hitTilesAround(p.x, p.y, 80);
+    }
   }
   function dorfCount() { try { return +(localStorage.getItem('koop-dorf') || 0) || 0; } catch (e) { return 0; } }
   function nextLevel() {
@@ -1470,6 +1496,38 @@ const Game = (() => {
     [camX, camY] = cams[0];
     const ox = G.W * TILE < VIEW_W ? (VIEW_W - G.W * TILE) / 2 : 0, oy = G.H * TILE < VIEW_H ? (VIEW_H - G.H * TILE) / 2 : 0;
     drawHud(c, dt, ox - camX - VIEW_W / 4, oy - camY);
+  }
+  // Bilder der Super-Kräfte (läuft bei beiden Spielern gleich, nur aus Held + Restzeit berechnet)
+  function drawUlt(c, p, t, top) {
+    const el = (p.ultLen || 3) - p.ultT, fade = Math.min(1, p.ultT * 3), col = HEROES[p.hero].color;
+    c.save();
+    if (p.hero === 'rex') {
+      if (!top) { for (let k = 0; k < 2; k++) { const ph = ((el + k * 0.25) % 0.5) / 0.5, r = ph * 360; if (el + k * 0.25 > 2.05) continue;
+          c.globalAlpha = (1 - ph) * fade; c.strokeStyle = k ? '#ffe066' : '#ff7a2f'; c.lineWidth = 14 * (1 - ph) + 3; c.beginPath(); c.ellipse(p.x, p.y, r, r * 0.6, 0, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = 'rgba(255,200,80,0.12)'; c.fill(); } }
+      else { c.globalAlpha = fade; for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.35 * p.fx + (p.fx < 0 ? Math.PI : 0) * 0, ln = 40 + ((el * 3 + k * 0.3) % 1) * 60, sx = p.x + p.fx * 46, sy = p.y - 70;
+          c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); const aa = (p.fx > 0 ? 0 : Math.PI) + (k - 2) * 0.32; c.moveTo(sx + Math.cos(aa) * ln, sy + Math.sin(aa) * ln); c.lineTo(sx + Math.cos(aa) * (ln + 24), sy + Math.sin(aa) * (ln + 24)); c.stroke(); } }
+    } else if (p.hero === 'dino') {
+      const rad = 70 + Math.sin(el * 2.2) * 30 + Math.min(1, el) * 70;
+      for (let k = 0; k < 8; k++) { const a = el * 4.2 + k * Math.PI / 4, fx = p.x + Math.cos(a) * rad, fy = p.y - 20 + Math.sin(a) * rad * 0.7; if ((Math.sin(a) > 0) !== !!top) continue;
+        c.globalAlpha = fade; for (let q = 4; q >= 0; q--) { const b = a - q * 0.09, tx = p.x + Math.cos(b) * rad, ty = p.y - 20 + Math.sin(b) * rad * 0.7; Art.circle(c, tx, ty, 16 - q * 2.6, q ? `rgba(255,${120 + q * 20},30,${0.5 - q * 0.08})` : '#ffd23f'); }
+        Art.circle(c, fx, fy, 9, '#fff6c0'); }
+      if (!top) { c.globalAlpha = 0.25 * fade; c.fillStyle = '#ff8c1a'; c.beginPath(); c.ellipse(p.x, p.y, rad, rad * 0.7, 0, 0, Math.PI * 2); c.fill(); }
+    } else if (p.hero === 'robo') {
+      if (top) { c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        for (let k = 0; k < 4; k++) { const a = el * 2.3 + k * Math.PI / 2, ex = p.x + Math.cos(a) * 470, ey = p.y - 26 + Math.sin(a) * 470, hue = (k * 90 + t * 200) % 360;
+          for (const [w, al] of [[26, 0.25], [12, 0.6], [4, 1]]) { c.globalAlpha = al * fade; c.strokeStyle = w === 4 ? '#fff' : `hsl(${hue},100%,60%)`; c.lineWidth = w; c.beginPath(); c.moveTo(p.x, p.y - 26); c.lineTo(ex, ey); c.stroke(); } }
+        c.globalAlpha = fade; Art.circle(c, p.x, p.y - 26 - 30, 16, `hsl(${(t * 300) % 360},90%,65%)`, '#fff', 3); c.globalCompositeOperation = 'source-over'; }
+      else { c.globalAlpha = 0.3 * fade; for (let k = 0; k < 6; k++) { const a = t * 1.5 + k; Art.circle(c, p.x + Math.cos(a) * 140, p.y + Math.sin(a) * 60, 22, `hsl(${(k * 60 + t * 120) % 360},90%,60%)`); } }
+    } else {
+      const sp = el * 14;
+      if (!top) { c.globalAlpha = 0.45 * fade; c.strokeStyle = '#9fd0ff'; c.lineWidth = 8; for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(p.x, p.y - 10, 105 - k * 22, (105 - k * 22) * 0.55, 0, sp + k * 2, sp + k * 2 + 2.4); c.stroke(); } }
+      else { c.globalAlpha = fade; for (let k = 0; k < 2; k++) { const a = sp + k * Math.PI; c.save(); c.translate(p.x, p.y - 20); c.scale(1, 0.6); c.rotate(a);
+          c.fillStyle = '#e8f2ff'; c.strokeStyle = '#3d7bff'; c.lineWidth = 3; c.beginPath(); c.moveTo(18, -7); c.lineTo(100, -4); c.lineTo(112, 0); c.lineTo(100, 4); c.lineTo(18, 7); c.closePath(); c.fill(); c.stroke();
+          c.fillStyle = '#ffd23f'; c.fillRect(10, -12, 8, 24); c.restore(); }
+        c.globalAlpha = 0.5 * fade; c.strokeStyle = '#fff'; c.lineWidth = 3; for (let k = 0; k < 4; k++) { const a = sp * 1.3 + k * 1.57; c.beginPath(); c.arc(p.x, p.y - 20, 70 + k * 8, a, a + 0.8); c.stroke(); } }
+    }
+    c.restore();
   }
   function renderView(c, dt, focus, hud, camDt) {
     const me = G.players[G.myIdx] || G.players[0];
@@ -1744,7 +1802,9 @@ const Game = (() => {
         const hk = G.time - (p.hitT == null ? -9 : p.hitT), hsq = hk < 0.22 ? -Math.sin(hk / 0.22 * Math.PI) * 0.16 : 0;
         const lk = G.time - (p.landT == null ? -9 : p.landT), sq = (lk < 0.25 ? Math.sin(lk / 0.25 * Math.PI) * 0.22 : p.jz > 2 ? -0.07 : 0) + hsq;
         if (sq) { c.save(); c.translate(p.x, p.y - (p.jz || 0)); c.scale(1 + sq, 1 - sq); c.translate(-p.x, -(p.y - (p.jz || 0))); Art.hero(c, p.x, p.y - (p.jz || 0), p, t); c.restore(); }
+        else if (p.ultT > 0 && p.hero === 'rex') { const el = (p.ultLen || 2.2) - p.ultT, g = 1 + 0.6 * Math.min(1, el * 4, p.ultT * 4), by = p.y - (p.jz || 0); c.save(); c.translate(p.x, by); c.scale(g, g); c.translate(-p.x, -by); Art.hero(c, p.x, by, p, t); c.restore(); }
         else Art.hero(c, p.x, p.y - (p.jz || 0), p, t); } }]);
+    for (const p of G.players) if (p.here && p.ultT > 0) { if (p.hero === 'rex') p.atkT = Math.max(p.atkT, 0.55); list.push([p.y - 2, () => drawUlt(c, p, t, 0)]); list.push([p.y + 40, () => drawUlt(c, p, t, 1)]); }
     for (const r of G.rollers) if (vis(r.x * TILE, r.y * TILE)) { const gl = (G.time + r.ph) % 3.4 > 2.6; list.push([r.y * TILE + 46, () => Art.stoneHead(c, r.x * TILE, r.y * TILE, r.d, gl, t)]); }
     if (G.level.theme === 'wolken') for (let y = Math.max(0, Math.floor(camY / TILE) - 1); y <= Math.min(G.H - 1, Math.floor((camY + VIEW_H) / TILE) + 1); y++) for (let x = Math.max(0, Math.floor(camX / TILE) - 1); x <= Math.min(G.W - 1, Math.floor((camX + VIEW_W) / TILE) + 1); x++) if (G.grid[y][x] === '@') { const h = G.padHit, sq = h && h.x === x && h.y === y ? Math.max(0, 1 - (G.time - h.t) * 4) : 0; list.push([y * TILE + 30, () => Art.jumpPad(c, x * TILE, y * TILE, t, sq)]); }
     // gerettete Dino-Babys laufen hinterher (nur Bild, jeder PC rechnet das selbst)
@@ -2036,14 +2096,27 @@ const Game = (() => {
     { const gp = G.gemPopT != null ? Math.max(0, 1 - (G.time - G.gemPopT) / 0.25) : 0, sc = 1 + gp * 0.35; c.save(); c.translate(26, 70); c.scale(sc, sc);
       c.fillStyle = '#4de3ff'; c.beginPath(); c.moveTo(0, -10); c.lineTo(10, 0); c.lineTo(0, 10); c.lineTo(-10, 0); c.fill(); c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.moveTo(0, -10); c.lineTo(4, -4); c.lineTo(0, 0); c.lineTo(-4, -4); c.fill(); c.restore();
       c.fillStyle = gp > 0 ? '#bff6ff' : '#fff'; c.font = `bold ${Math.round(22 * (1 + gp * 0.2))}px sans-serif`; c.textAlign = 'left'; c.fillText(G.gems, 44, 78); }
-    // Team-Kraft-Balken
-    const bw = 220, bx = midX - bw / 2, by = VIEW_H - 34;
-    Art.rrect(c, bx - 4, by - 4, bw + 8, 26, 12, 'rgba(0,0,0,0.5)');
-    const full = G.team >= 1;
-    Art.rrect(c, bx, by, Math.max(10, bw * G.team), 18, 9, full ? `hsl(${(t * 200) % 360},90%,60%)` : '#ffd23f');
-    // Glanz-Streifen läuft über den Balken
-    { const fw = Math.max(10, bw * G.team), sx = bx + ((t * (full ? 260 : 90)) % (fw + 60)) - 30; c.save(); c.beginPath(); c.roundRect ? c.roundRect(bx, by, fw, 18, 9) : c.rect(bx, by, fw, 18); c.clip(); c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.moveTo(sx, by); c.lineTo(sx + 14, by); c.lineTo(sx + 4, by + 18); c.lineTo(sx - 10, by + 18); c.fill(); c.restore(); }
-    c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; if (full) { const lb = 'TEAM-KRAFT!  Taste E oder', lw = c.measureText(lb).width, x0 = midX - (lw + 26) / 2; c.textAlign = 'left'; c.fillText(lb, x0, by + 14); Art.padB(c, x0 + lw + 15, by + 9, 9); c.textAlign = 'center'; } else c.fillText('Team-Kraft', midX, by + 14);
+    // Super-Kraft-Knöpfe: jeder Held hat seine eigene Leiste
+    const ultBtn = (x, y, p, key, pad) => {
+      const full = p.ult >= 1 && !(p.ultT > 0), act = p.ultT > 0, pul = full ? Math.sin(t * 7) * 0.5 + 0.5 : 0, R = full ? 38 + pul * 5 : 30, col = HEROES[p.hero].color;
+      c.save();
+      if (full) { c.save(); c.translate(x, y); c.rotate(t * 1.6); for (let k = 0; k < 12; k++) { c.rotate(Math.PI / 6); c.fillStyle = `hsla(${(k * 30 + t * 220) % 360},95%,62%,0.8)`; c.beginPath(); c.moveTo(-6, R - 4); c.lineTo(0, R + 20 + pul * 10); c.lineTo(6, R - 4); c.fill(); } c.restore();
+        const g = c.createRadialGradient(x, y, R * 0.6, x, y, R * 1.9); g.addColorStop(0, 'rgba(255,240,120,0.8)'); g.addColorStop(1, 'rgba(255,240,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, R * 1.9, 0, Math.PI * 2); c.fill(); }
+      Art.circle(c, x, y, R + 4, 'rgba(0,0,0,0.55)');
+      const fr = act ? p.ultT / (p.ultLen || 3) : Math.min(1, p.ult || 0);
+      if (fr > 0) { c.fillStyle = full ? `hsl(${(t * 200) % 360},90%,60%)` : col; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + fr * Math.PI * 2); c.closePath(); c.fill(); }
+      c.strokeStyle = full ? '#fff' : 'rgba(255,255,255,0.7)'; c.lineWidth = full ? 4 : 2.5; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.stroke();
+      c.globalAlpha = full || act ? 1 : 0.55; c.font = `${Math.round(R * 0.95)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText({ rex: '🦖', dino: '🔥', robo: '⚡', mecha: '⚔️' }[p.hero] || '⭐', x, y + 2); c.textBaseline = 'alphabetic'; c.globalAlpha = 1;
+      if (full && key) { const ky = y + R + 16; Art.rrect(c, x - (pad ? 30 : 13), ky - 13, 26, 26, 6, '#eee', '#333', 2); c.fillStyle = '#222'; c.font = 'bold 17px sans-serif'; c.fillText(key, x - (pad ? 17 : 0), ky + 6); if (pad) Art.padB(c, x + 17, ky, 12); }
+      c.restore();
+    };
+    if (G.role === 'local') { ultBtn(58, VIEW_H - 84, G.players[0], 'E', false); ultBtn(VIEW_W - 124, VIEW_H - 84, G.players[1], '⇧', false); }
+    else {
+      if (!Input.isTouchDev) ultBtn(midX, VIEW_H - 80, me, 'E', true);
+      const o = G.players[1 - G.myIdx]; if (o && o.here) { const ox = VIEW_W - 132, ow = 120; Art.rrect(c, ox - 2, 41, ow + 4, 10, 5, 'rgba(0,0,0,0.5)'); const of = o.ultT > 0 ? o.ultT / (o.ultLen || 3) : Math.min(1, o.ult || 0); if (of > 0) Art.rrect(c, ox, 43, Math.max(6, ow * of), 6, 3, o.ult >= 1 || o.ultT > 0 ? `hsl(${(t * 200) % 360},90%,60%)` : HEROES[o.hero].color); }
+    }
+    if (Input.isTouchDev && me) { const b = document.getElementById('b-team'); if (b) { const full = me.ult >= 1 && !(me.ultT > 0), fr = me.ultT > 0 ? me.ultT / (me.ultLen || 3) : Math.min(1, me.ult || 0), ic = { rex: '🦖', dino: '🔥', robo: '⚡', mecha: '⚔️' }[me.hero] || '⚡';
+        if (b.textContent !== ic) b.textContent = ic; b.classList.toggle('full', full); b.style.setProperty('--p', Math.round(fr * 100) + '%'); } }
     // Boss-Leben
     const boss = G.enemies.find(e => ENEMY_DEF[e.type].boss);
     if (boss) {
@@ -2158,7 +2231,7 @@ const Game = (() => {
     const ev = G.outEvents; G.outEvents = [];
     return {
       t: 's', lv: G.lv, tm: +G.time.toFixed(2),
-      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat, +Math.max(0, p.ride || 0).toFixed(1), p.rideKind === 'fly' ? 1 : 0, p.down ? +(p.downT || 0).toFixed(1) : 0, p.carry || 0, Math.round(p.jz || 0)]),
+      p: G.players.map(p => [r1(p.x), r1(p.y), p.fx, +p.ax.toFixed(2), +p.ay.toFixed(2), p.moving ? 1 : 0, p.hp, p.down ? 1 : 0, +p.rv.toFixed(2), +p.inv.toFixed(2), +p.atkT.toFixed(2), p.tp, p.hero, p.here ? 1 : 0, p.hat, +Math.max(0, p.ride || 0).toFixed(1), p.rideKind === 'fly' ? 1 : 0, p.down ? +(p.downT || 0).toFixed(1) : 0, p.carry || 0, Math.round(p.jz || 0), +(p.ult || 0).toFixed(2), +(p.ultT || 0).toFixed(2), p.ultLen || 3]),
       e: G.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), e.fx, e.hurt > 0 ? 1 : 0, e.state, r1(e.z || 0), e.rage ? 1 : 0, e.hp, e.maxHp, +(e.dirx || 0).toFixed(2), +(e.diry || 0).toFixed(2)]),
       s: G.shots.map(s => [s.id, s.kind, r1(s.x), r1(s.y), r1(s.vx), r1(s.vy)]),
       i: G.items.map(i => [i.id, i.type, r1(i.x), r1(i.y)]),
@@ -2177,7 +2250,7 @@ const Game = (() => {
       const p = G.players[i];
       const mine = i === G.myIdx;
       p.carry = a[18] || null;
-      p.hero = a[12]; p.here = !!a[13]; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8]; p.ride = a[15] || 0; p.rideKind = a[16] ? 'fly' : 'ride'; p.downT = a[17] || 0;
+      p.hero = a[12]; p.here = !!a[13]; p.ult = a[20] || 0; p.ultT = a[21] || 0; p.ultLen = a[22] || 3; if (a[14]) p.hat = a[14]; p.hp = a[6]; p.down = !!a[7]; p.rv = a[8]; p.ride = a[15] || 0; p.rideKind = a[16] ? 'fly' : 'ride'; p.downT = a[17] || 0;
       if (!mine) { p.jz = a[19] || 0; p.tx = a[0]; p.ty = a[1]; p.fx = a[2]; p.ax = a[3]; p.ay = a[4]; p.moving = !!a[5]; p.inv = a[9]; if (a[10] > p.atkT) p.atkT = a[10]; }
       if (mine && p.down) { p.x = a[0]; p.y = a[1]; }
       if (p.tp !== a[11]) { p.tp = a[11]; p.x = p.tx = a[0]; p.y = p.ty = a[1]; p.vx = p.vy = 0; }

@@ -403,7 +403,7 @@
     const s = document.createElement('div'); s.className = 'screen see-through';
     s.innerHTML = `<h2>Pause</h2>
       <div class="keys"><div><b>Laufen:</b> <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> oder Pfeile</div>
-      <div><b>Angreifen:</b> <span class="key">Leertaste</span></div><div><b>Team-Kraft:</b> <span class="key">E</span> oder <span class="padb">B</span></div></div>
+      <div><b>Angreifen:</b> <span class="key">Leertaste</span></div><div><b>Super-Kraft:</b> <span class="key">E</span> oder <span class="padb">B</span></div></div>
       ${Input.isTouchDev ? `<div class="keys"><div>👆 ➜ 🦖💨</div><div>👆 <b>tipp</b> ➜ 💥</div><div><span class="key">⚡</span> ➜ ⭐</div></div>` : ''}
       ${role === 'host' || role === 'client' ? `<p class="hint">Raum-Code: <b>${roomCode || '-'}</b></p>` : ''}
       <div class="row"><button class="btn green" id="p-go">▶ Weiter</button>
