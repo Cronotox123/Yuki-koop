@@ -231,10 +231,30 @@ const Dorf = (() => {
   function gap(add) { return Math.min(0.3, 4.5 / Math.max(1, add)); }
   function landed(st, info) { return U.clamp(Math.floor((st - T0 - FLY) / gap(info.add)) + 1, 0, info.add); }
   function arrEnd(info) { return info.add > 0 ? Math.max(4.5, T0 + (info.add - 1) * gap(info.add) + FLY + 0.6) : 4.5; }
-  function spot(i) { return [60 + ((i * 173) % 840), 300 + ((i * 97) % 230)]; }
+  // Das Dorf wächst zur Seite: links der Dino-Strand, rechts Zirkus und Raketenplatz (die Kamera fliegt nach der Abgabe einmal durch)
+  const ZONES = [{ id: 'strand', need: 60, x: -W }, { id: 'zirkus', need: 120, x: W }];
+  function zones(total) { return ZONES.filter(z => total >= z.need); }
+  function spot(i) {
+    if (i < 140) return [60 + ((i * 173) % 840), 300 + ((i * 97) % 230)];
+    const zs = [{ x: 0 }].concat(ZONES.filter(z => i >= z.need)), z = zs[i % zs.length];
+    return [z.x + 60 + ((i * 173) % 840), 330 + ((i * 97) % 200)];
+  }
+  // Kamera-Rundflug: erst neue Gebiete, dann alle anderen, zurück zur Mitte; je Halt 1,8 s Flug + 3,2 s Schauen
+  const LEG = 5;
+  function tourStops(info) { const zs = zones(info.before + info.add); const fresh = zs.filter(z => info.before < z.need); return fresh.concat(zs.filter(z => !fresh.includes(z))).map(z => z.x); }
+  function tourStart(info) { return (info.add > 0 ? arrEnd(info) : 4.5) + 1.2; }
+  function tourLen(info) { const n = tourStops(info).length; return n ? (n + 1) * LEG : 0; }
+  function camAt(st, info) {
+    const stops = tourStops(info); if (!stops.length) return 0;
+    let q = st - tourStart(info); if (q < 0) return 0; const L = (stops.length + 1) * LEG;
+    if (q >= L) { if (!info.menu) return 0; q = q % (L + 6); if (q >= L) return 0; }
+    const path = [0].concat(stops, [0]), k = Math.floor(q / LEG), f = U.clamp((q - k * LEG) / 1.8, 0, 1), e = f * f * (3 - 2 * f);
+    return path[k] + (path[k + 1] - path[k]) * e;
+  }
   // Antippen: Babys hüpfen, der Opa macht Quatsch
-  let lastPets = [], lastOpa = null;
+  let lastPets = [], lastOpa = null, lastCam = 0;
   function click(x, y, st, info) {
+    x += lastCam;
     if (lastOpa && Math.abs(x - lastOpa[0]) < 40 && y > lastOpa[1] - 110 && y < lastOpa[1] + 10) { info.opaPoke = st; info.opaN = (info.opaN || 0) + 1; Sound.play(['bounce', 'hurt', 'pop'][info.opaN % 3] || 'pop'); return true; }
     let best = null, bd = 34;
     for (const [px, py, i] of lastPets) { const d = Math.hypot(px - x, py - 16 - y); if (d < bd) { bd = d; best = i; } }
@@ -246,6 +266,78 @@ const Dorf = (() => {
       info.ball = { st, pts, kids: new Set(near) }; Sound.play('kick'); return true;
     }
     return false;
+  }
+  // ---------- neue Gebiete ----------
+  // Dino-Strand (links): Meer mit Surf-Babys, Segelboot, Sandburg, Sonnenschirme, Leuchtturm
+  function strand(c, x0, t, night, total) {
+    const sea = c.createLinearGradient(0, 236, 0, 340); sea.addColorStop(0, night ? '#1a3a70' : '#3aa8e8'); sea.addColorStop(1, night ? '#24508a' : '#6fd0ff');
+    c.fillStyle = sea; c.fillRect(x0 - 2, 236, W + 4, 110);
+    c.fillStyle = night ? '#b8a070' : '#f3dca0'; c.beginPath(); c.moveTo(x0 - 2, 336); for (let x = 0; x <= W; x += 40) c.lineTo(x0 + x, 334 + Math.sin(x / 70 + t * 1.5) * 5); c.lineTo(x0 + W + 2, H); c.lineTo(x0 - 2, H); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 3; c.beginPath(); for (let x = 0; x <= W; x += 20) c.lineTo(x0 + x, 334 + Math.sin(x / 70 + t * 1.5) * 5); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2; for (let k = 0; k < 12; k++) { const wx = x0 + ((k * 97 + t * 20) % W), wy = 252 + (k * 23) % 70; c.beginPath(); c.arc(wx, wy, 8, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+    for (let k = 0; k < 16; k++) { c.fillStyle = k % 2 ? '#e8c880' : '#fff4dc'; c.beginPath(); c.ellipse(x0 + (k * 151) % W, 370 + (k * 53) % 160, 3, 2, 0, 0, Math.PI * 2); c.fill(); }
+    // Leuchtturm
+    const lx = x0 + 70; for (let k = 0; k < 5; k++) Art.rrect(c, lx - 18 + k * 1.5, 150 + k * 36, 36 - k * 3, 36, 2, k % 2 ? '#fff' : '#e33', '#733', 1.5);
+    Art.rrect(c, lx - 14, 130, 28, 22, 4, '#ffe9a0', '#555', 2); P(c, [[lx - 20, 132], [lx, 108], [lx + 20, 132]], '#e33', '#733', 2);
+    if (night) { const a = t * 1.2; c.fillStyle = 'rgba(255,240,150,0.25)'; c.beginPath(); c.moveTo(lx, 140); c.lineTo(lx + Math.cos(a) * 300, 140 + Math.sin(a) * 40 - 30); c.lineTo(lx + Math.cos(a) * 300, 140 + Math.sin(a) * 40 + 30); c.fill(); }
+    // Segelboot mit Babys
+    const bx = x0 + 200 + ((t * 18) % 700), by = 262 + Math.sin(t * 1.4) * 3;
+    P(c, [[bx - 40, by], [bx + 40, by], [bx + 28, by + 16], [bx - 28, by + 16]], '#a0602a', '#5a3a1a', 2); c.fillStyle = '#5a3a1a'; c.fillRect(bx - 2, by - 56, 4, 56);
+    P(c, [[bx + 2, by - 54], [bx + 36, by - 8], [bx + 2, by - 8]], '#fff', '#aaa', 1.5); P(c, [[bx - 2, by - 48], [bx - 26, by - 8], [bx - 2, by - 8]], '#ff6fa8', '#c35', 1.5);
+    for (let k = 0; k < 3; k++) pet(c, bx - 22 + k * 20, by + 2, 300 + k, t, false, 0.7);
+    // Surf-Babys reiten die Wellen
+    for (let k = 0; k < 4; k++) { const sx = x0 + 120 + ((t * (40 + k * 9) + k * 230) % 760), sy = 318 - k * 14 + Math.sin(t * 3 + k) * 6, tilt = Math.sin(t * 3 + k) * 0.2;
+      c.save(); c.translate(sx, sy); c.rotate(tilt); c.fillStyle = ['#ffd23f', '#ff6fa8', '#4de3ff', '#7ad36b'][k]; c.beginPath(); c.ellipse(0, 0, 26, 5, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 1.5; c.stroke(); c.restore();
+      pet(c, sx, sy - 2, 310 + k, t, true, 0.8); c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 2; c.beginPath(); c.arc(sx - 30, sy + 2, 10, Math.PI * 0.2, Math.PI * 0.9); c.stroke(); }
+    // Schwimmring-Babys
+    for (let k = 0; k < 3; k++) { const rx = x0 + 560 + k * 90, ry = 290 + Math.sin(t * 2 + k) * 4; c.lineWidth = 7; c.strokeStyle = ['#ff3d3d', '#ffb02e', '#3a7bff'][k]; c.beginPath(); c.ellipse(rx, ry, 18, 7, 0, 0, Math.PI * 2); c.stroke(); c.save(); c.beginPath(); c.rect(rx - 30, ry - 60, 60, 60); c.clip(); pet(c, rx, ry + 10, 320 + k, t, false, 0.8); c.restore(); }
+    // Sonnenschirme mit Handtüchern
+    for (let k = 0; k < 3; k++) { const ux = x0 + 380 + k * 170, uy = 470 + (k % 2) * 30; Art.rrect(c, ux - 30, uy - 6, 60, 22, 4, ['#ff9ac0', '#9bd5ff', '#fff6b0'][k], '#888', 1.5); c.fillStyle = '#ddd'; c.fillRect(ux + 18, uy - 74, 3, 74);
+      for (let j = 0; j < 6; j++) { const a0 = Math.PI + j * Math.PI / 6; c.fillStyle = j % 2 ? '#fff' : ['#e33', '#3a7bff', '#2fa84f'][k]; c.beginPath(); c.moveTo(ux + 20, uy - 74); c.arc(ux + 20, uy - 74, 44, a0, a0 + Math.PI / 6); c.fill(); }
+      pet(c, ux - 8, uy + 10, 330 + k, t, false, 0.85); }
+    // Sandburg, zwei Babys bauen mit Eimer
+    const cx = x0 + 230, cy = 470; Art.rrect(c, cx - 44, cy - 30, 88, 32, 3, '#e8c070', '#a87a3a', 2); for (const dx of [-36, 0, 36]) { Art.rrect(c, cx + dx - 12, cy - 62, 24, 34, 2, '#e8c070', '#a87a3a', 2); for (let j = 0; j < 3; j++) c.fillRect(cx + dx - 12 + j * 9, cy - 68, 5, 6); }
+    c.fillStyle = '#a87a3a'; c.fillRect(cx + 34, cy - 96, 2, 32); P(c, [[cx + 36, cy - 96], [cx + 54, cy - 90], [cx + 36, cy - 84]], '#ff3d6e');
+    pet(c, cx - 70, cy + 6 - Math.abs(Math.sin(t * 6)) * 6, 340, t, true); pet(c, cx + 72, cy + 6 - Math.abs(Math.sin(t * 6 + 1)) * 6, 341, t, true); Art.rrect(c, cx + 84, cy - 14, 14, 16, 3, '#3a7bff', '#123', 1.5);
+    // Krabbe läuft seitwärts
+    const kx = x0 + 600 + Math.sin(t * 0.8) * 120; c.fillStyle = '#e8442a'; c.beginPath(); c.ellipse(kx, 520, 11, 6, 0, 0, Math.PI * 2); c.fill(); C(c, kx - 12, 512, 4, '#e8442a'); C(c, kx + 12, 512, 4, '#e8442a'); C(c, kx - 4, 512, 2, '#fff'); C(c, kx + 4, 512, 2, '#fff');
+    // Schild
+    Art.rrect(c, x0 + W / 2 - 100, 140, 200, 40, 10, '#b07a40', '#6b4a2a', 3); c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff6d8'; c.fillText('🏖️ Dino-Strand', x0 + W / 2, 168);
+  }
+  // Zirkus und Raketenplatz (rechts)
+  function zirkus(c, x0, t, night, total) {
+    c.fillStyle = '#7fcf6a'; c.beginPath(); c.moveTo(x0 - 2, 250); for (let x = 0; x <= W; x += 40) c.lineTo(x0 + x, 236 - Math.sin(x / 120 + 2) * 26); c.lineTo(x0 + W + 2, H); c.lineTo(x0 - 2, H); c.fill();
+    c.fillStyle = '#62bb4e'; c.fillRect(x0 - 2, 262, W + 4, H - 262); for (let k = 0; k < 40; k++) { c.fillStyle = k % 3 ? '#57ad44' : '#ff9ac0'; c.fillRect(x0 + (k * 137) % W, 270 + (k * 71) % 260, 4, k % 3 ? 8 : 4); }
+    if (night) { c.fillStyle = 'rgba(20,30,80,0.28)'; c.fillRect(x0 - 2, 230, W + 4, H - 230); }
+    // Zirkuszelt mit Fahnen
+    const zx = x0 + 300, zy = 360;
+    for (let k = 0; k < 10; k++) { const a = k / 10, b = (k + 1) / 10; P(c, [[zx - 160 + a * 320, zy], [zx - 160 + b * 320, zy], [zx, zy - 170]], k % 2 ? '#fff' : '#e33', '#922', 1); }
+    Art.rrect(c, zx - 160, zy - 4, 320, 70, 4, '#e33', '#922', 2); for (let k = 0; k < 8; k++) Art.rrect(c, zx - 156 + k * 40, zy - 4, 20, 70, 0, '#fff');
+    P(c, [[zx - 34, zy + 66], [zx, zy + 6], [zx + 34, zy + 66]], '#3a1a1a'); c.fillStyle = '#ffd23f'; c.fillRect(zx - 2, zy - 210, 3, 42); P(c, [[zx + 1, zy - 210], [zx + 28 + Math.sin(t * 6) * 3, zy - 202], [zx + 1, zy - 194]], '#3a7bff');
+    if (night) for (let k = 0; k < 12; k++) { const lx = zx - 150 + k * 27; C(c, lx, zy - 2, 4, Math.floor(t * 3 + k) % 2 ? '#ffe066' : '#ff6fa8'); }
+    // Seiltänzer-Baby über dem Zelt, Ball-Balancierer, Jongleur
+    c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(zx - 200, 170); c.lineTo(zx + 200, 170); c.stroke(); c.fillStyle = '#8a5a30'; c.fillRect(zx - 204, 170, 6, 200); c.fillRect(zx + 198, 170, 6, 200);
+    const wx = zx + Math.sin(t * 0.6) * 170; c.save(); c.translate(wx, 170); c.rotate(Math.sin(t * 3) * 0.15); pet(c, 0, 0, 400, t, true); c.fillStyle = '#ffd23f'; c.fillRect(-30, -22, 60, 3); c.restore();
+    const ballX = x0 + 560, ballY = 470; C(c, ballX, ballY, 26, '#3a7bff', '#123', 2); c.fillStyle = '#ffd23f'; c.fillRect(ballX - 26, ballY - 4, 52, 8); c.save(); c.translate(ballX, ballY - 24); c.rotate(Math.sin(t * 2.5) * 0.25); pet(c, 0, 0, 401, t, false); c.restore();
+    pet(c, x0 + 160, 500, 402, t, false); for (let k = 0; k < 3; k++) { const ph = (t * 1.6 + k / 3) % 1, jx = x0 + 160 + Math.cos(ph * Math.PI * 2) * 22, jy = 440 - Math.abs(Math.sin(ph * Math.PI)) * 50; C(c, jx, jy, 6, ['#ff3d3d', '#ffe066', '#4de3ff'][k], '#333', 1.5); }
+    // Zuckerwatte-Stand
+    Art.rrect(c, x0 + 420, 470, 60, 40, 5, '#ff9ac0', '#a35', 2); for (let k = 0; k < 4; k++) Art.rrect(c, x0 + 420 + k * 15, 456, 15, 14, 0, k % 2 ? '#fff' : '#ff6fa8'); for (let k = 0; k < 2; k++) C(c, x0 + 434 + k * 30, 446, 10, '#ffc0e0');
+    // Raketenplatz: Babys steigen ein, 3-2-1, Start mit Feuer und Rauch, Kapsel schwebt am Fallschirm zurück
+    const rx = x0 + 780, ry = 470, per = 16, ph = t % per; let lift = 0;
+    Art.rrect(c, rx - 60, ry, 120, 18, 4, '#777', '#333', 2); c.fillStyle = '#555'; c.fillRect(rx - 56, ry - 150, 8, 150);
+    if (ph > 8) { const q = ph - 8; lift = q * q * 60; }
+    if (ph > 7.5 && ph < 13) for (let k = 0; k < 8; k++) { const sm = (t * 1.5 + k / 8) % 1; c.globalAlpha = 0.6 * (1 - sm); C(c, rx + (k - 3.5) * 14 * (1 + sm * 2), ry + 4 - sm * 30, 10 + sm * 26, '#eee'); } c.globalAlpha = 1;
+    if (ry - lift > -200) { c.save(); c.translate(rx, ry - lift);
+      if (ph > 7.5) for (let k = 0; k < 3; k++) { const fl = 30 + Math.random() * 25; P(c, [[-12 + k * 2, 0], [0, fl * (1 - k * 0.25)], [12 - k * 2, 0]], ['#ff5a1a', '#ffb02e', '#fff6b0'][k]); }
+      Art.rrect(c, -22, -110, 44, 110, 14, '#f4f4f8', '#556', 2); P(c, [[-22, -96], [0, -150], [22, -96]], '#e33', '#922', 2); C(c, 0, -70, 12, '#bfe9ff', '#556', 3);
+      P(c, [[-22, -30], [-40, 0], [-22, 0]], '#e33', '#922', 2); P(c, [[22, -30], [40, 0], [22, 0]], '#e33', '#922', 2);
+      c.save(); c.beginPath(); c.arc(0, -70, 10, 0, Math.PI * 2); c.clip(); pet(c, 0, -56, 410, t, false, 0.6); c.restore(); c.restore(); }
+    if (ph > 4.5 && ph < 7.5) { const n = 3 - Math.floor(ph - 4.5), q = (ph - 4.5) % 1; c.font = `bold ${60 + q * 30}px sans-serif`; c.textAlign = 'center'; c.globalAlpha = 1 - q * 0.6; c.lineWidth = 6; c.strokeStyle = '#000'; c.strokeText(String(n), rx, ry - 190); c.fillStyle = '#ffe066'; c.fillText(String(n), rx, ry - 190); c.globalAlpha = 1; }
+    if (ph < 4.5) for (let k = 0; k < 3; k++) { const q = U.clamp((ph - k * 1.2) / 1.2, 0, 1); if (q < 1) pet(c, rx - 120 + q * 110, ry + 10 - Math.sin(q * Math.PI) * 30, 411 + k, t, true); }
+    if (ph > 13) { const q = (ph - 13) / 3, px = rx + 120 - q * 120, py = 60 + q * 380; c.strokeStyle = '#555'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px - 20, py - 40); c.lineTo(px, py); c.lineTo(px + 20, py - 40); c.stroke(); c.fillStyle = '#ff6fa8'; c.beginPath(); c.arc(px, py - 40, 24, Math.PI, 0); c.fill(); C(c, px, py, 12, '#f4f4f8', '#556', 2); pet(c, px, py + 10, 410, t, false, 0.6); }
+    // Zuschauer winken (die Babys aus der Rakete)
+    for (let k = 0; k < 5; k++) pet(c, rx - 150 + k * 30, ry + 50, 420 + k, t, ph > 8 && ph < 12);
+    Art.rrect(c, x0 + W / 2 - 120, 140, 240, 40, 10, '#b07a40', '#6b4a2a', 3); c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff6d8'; c.fillText('🎪 Zirkus & 🚀', x0 + W / 2, 168);
   }
   const bgCache = {};
   function draw(c, st, info) {
@@ -270,7 +362,13 @@ const Dorf = (() => {
     if (night) { for (let k = 0; k < 40; k++) { const a = (Math.sin(t * 2 + k) + 1) / 2; c.globalAlpha = 0.4 + a * 0.6; Art.star(c, (k * 211) % W, (k * 37) % 200, 2 + (k % 3), 1, '#fff'); } c.globalAlpha = 1; C(c, 860, 70, 34, '#fff6d0'); C(c, 874, 60, 30, '#1a2350'); }
     else { C(c, 860, 70, 38, '#ffe066'); C(c, 860, 70, 50, 'rgba(255,224,102,0.3)'); }
     for (let k = 0; k < 4; k++) { const cx = ((k * 290 + t * 12) % (W + 200)) - 100, cy = 50 + k * 22; C(c, cx, cy, 22, '#fff'); C(c, cx + 24, cy + 4, 18, '#fff'); C(c, cx - 22, cy + 6, 16, '#fff'); }
+    const cam = camAt(st, info); lastCam = cam;
+    c.save(); c.translate(-cam, 0);
     c.drawImage(bgCache[bgKey][1], 0, 0, W, H);
+    const zs = zones(shown);
+    for (const z of zs) { if (Math.abs(z.x - cam) >= W) continue; const isNewZ = info.before < z.need;
+      if (z.id === 'strand') strand(c, z.x, t, night, total); else zirkus(c, z.x, t, night, total);
+      if (isNewZ) { neu(c, z.x + W / 2 + 150, 120, t); if (Math.abs(z.x - cam) < 200) sparkle(c, z.x + W / 2 - 190, 110, t); } }
     // Hütten und Bäume hinten (mehr Hütten bei mehr Dinos)
     const huts = Math.min(7, 2 + Math.floor(shown / 15));
     const hx = [60, 200, 900, 770, 340, 560, 470];
@@ -364,8 +462,8 @@ const Dorf = (() => {
       else { const pa = pts[Math.min(k - 1, pts.length - 1)]; bp = [pa[0] + (a[0] - pa[0]) * lf, pa[1] + (a[1] - pa[1]) * lf]; bh = Math.sin(lf * Math.PI) * 40; }
     }
     const free = [];
-    for (let i = n; i < Math.min(total, n + 70); i++) {
-      const [gx, gy] = spot(i);
+    for (let i = n; i < Math.min(total, n + 400); i++) {
+      const [gx, gy] = spot(i); if (gx < cam - 60 || gx > cam + W + 60) continue;
       let wx = gx + Math.sin(t * 0.7 + i) * 30, wy = gy + Math.cos(t * 0.5 + i * 1.3) * 10;
       if (bp && info.ball.kids.has(i)) { const f = U.clamp(bt / 1.1, 0, 1) * U.clamp((10 - bt) / 1.2, 0, 1), tx = bp[0] + Math.cos(i * 2.4) * 30, ty = bp[1] + Math.sin(i * 2.4) * 14 + 10; wx += (tx - wx) * f; wy += (ty - wy) * f; }
       free.push([wy, wx, i]);
@@ -375,7 +473,7 @@ const Dorf = (() => {
     if (st < 0.1) loadWaves();
     for (const [y0, x, i] of free) { const pk = info.pokes && info.pokes[i] != null ? st - info.pokes[i] : 9, y = y0 - (pk < 0.7 ? Math.sin(pk / 0.7 * Math.PI) * 50 : 0); lastPets.push([x, y0, i]); pet(c, x, y, i, t, Math.sin(t * 0.7 + i) > -0.2, i >= info.before ? 0.9 : grown(i)); if (pk < 1.2) Art.heartShape(c, x, y - 44 - pk * 30, 8, '#ff3d6e', '#fff'); if ((i + Math.floor(t * 0.8)) % 9 === 0) Art.heartShape(c, x + 12, y - 40 - (t * 20 % 12), 6, '#ff3d6e'); }
     if (bp) { Art.shadow(c, bp[0], bp[1] + 14, 10); Art.ball(c, { x: bp[0], y: bp[1] - bh, vx: 0, vy: 0 }, t); }
-    if (total > n + 70) { c.font = 'bold 18px sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText('+' + (total - n - 70) + ' 🦕', W - 12, H - 12); }
+
     // Ankunft mit Blumentor
     if (info.add > 0 && st < 9) {
       const gx = 440, gy = 300, lead = Math.min(gx - 20, -80 + st * 190);
@@ -463,10 +561,13 @@ const Dorf = (() => {
         Art.heartShape(c, x, y - 80, 9, '#ff3d6e', '#fff');
       });
     }
+    c.restore();
+    // Zähler bleibt beim Rundflug oben sichtbar
+    if (Math.abs(cam) > 200) { Art.rrect(c, W / 2 - 70, 12, 140, 40, 10, 'rgba(0,0,0,0.45)'); c.font = 'bold 24px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('🦕 ' + total, W / 2, 41); }
     // weiter-Zeichen
     if (st > 3 && !info.menu) { const a = 0.6 + Math.sin(t * 4) * 0.4; c.globalAlpha = a; Art.rrect(c, W - 120, H - 58, 108, 46, 14, 'rgba(0,0,0,0.5)'); c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('➜', W - 86, H - 26); Art.padB(c, W - 44, H - 35, 12); c.globalAlpha = 1; }
     // Einblenden
     if (st < 0.5) { c.fillStyle = `rgba(255,255,255,${1 - st * 2})`; c.fillRect(0, 0, W, H); }
   }
-  return { loadWaves, addWave, draw, click, plan, landed, arrEnd, opa, hut, SPOTS };
+  return { loadWaves, addWave, draw, click, plan, landed, arrEnd, tourLen, tourStart, opa, hut, SPOTS };
 })();

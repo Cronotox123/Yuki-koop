@@ -907,13 +907,13 @@ const Game = (() => {
     // nach einer Parade ist der Torwart kurz schwindelig – dann trifft der andere Held leicht!
     const dizzy = e.dizzy > G.time; e.state = dizzy ? 'dizzy' : 'idle';
     if (e.vert == null) { const xs = G.goalTiles.map(q => q.x), ys = G.goalTiles.map(q => q.y); e.vert = xs.length ? Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs) : false; if (e.vert) e.homeY = G.goalTiles.reduce((a, q) => a + q.y * TILE + 44, 0) / G.goalTiles.length; }
-    const sp = (dizzy ? 60 : d.speed * 0.75) * (G.easy ? 0.65 : 1);
+    const sp = (dizzy ? 50 : d.speed * 0.5) * (G.easy ? 0.65 : 1); // etwas langsamer, damit Tore gut gelingen
     if (e.vert) {
       // Tor an der Seite: Torwart läuft hoch und runter
-      const ty = dizzy ? e.homeY + Math.sin(G.time * 2.5) * 55 : U.clamp(b.y + 14, e.homeY - 55, e.homeY + 55);
+      const ty = dizzy ? e.homeY + Math.sin(G.time * 2.5) * 55 : U.clamp(b.y + 14, e.homeY - 40, e.homeY + 40);
       const dy = ty - e.y; e.y += U.clamp(dy, -sp * dt, sp * dt); e.x = e.homeX + Math.sin(G.time * 3) * 4; e.fx = -1;
     } else {
-      const tx = dizzy ? e.homeX + Math.sin(G.time * 2.5) * 55 : U.clamp(b.x, e.homeX - 55, e.homeX + 55);
+      const tx = dizzy ? e.homeX + Math.sin(G.time * 2.5) * 55 : U.clamp(b.x, e.homeX - 40, e.homeX + 40);
       const dx = tx - e.x; e.x += U.clamp(dx, -sp * dt, sp * dt); e.y = e.homeY + Math.sin(G.time * 3) * 4;
       if (Math.abs(dx) > 2) e.fx = Math.sign(dx);
     }
@@ -986,13 +986,14 @@ const Game = (() => {
     const cnt = [0, 0];
     for (const h of G.herd) {
       const p = ps[h.owner]; if (!p || !p.here) continue;
-      const slot = ++cnt[h.owner], tx = p.x - (p.fx || 1) * (24 + slot * 8), ty = p.y + 6 + slot * 4;
+      const slot = ++cnt[h.owner], tr = G.trails && G.trails[h.owner], ti = 6 + (slot - 1) * 4; // vorne in der Baby-Schlange
+      let tx = p.x - (p.fx || 1) * (24 + slot * 24), ty = p.y; if (tr && tr.length > ti) { tx = tr[ti][0]; ty = tr[ti][1]; }
       const d = U.dist(h.x, h.y, tx, ty);
       if (d > 320) { h.x = p.x; h.y = p.y; continue; }
-      if (d > 10 + slot * 12) { const [nx, ny] = U.norm(tx - h.x, ty - h.y), sp = Math.min(330, d * 3); move(h, nx * sp * dt, ny * sp * dt, 8); h.mv = true; } else h.mv = false;
+      if (d > 6) { const [nx, ny] = U.norm(tx - h.x, ty - h.y), sp = Math.min(330, d * 3); move(h, nx * sp * dt, ny * sp * dt, 8); h.mv = true; } else h.mv = false;
     }
     if (G.nest) for (const p of ps) if (!p.down && U.dist(p.x, p.y, G.nest.x * TILE + 24, G.nest.y * TILE + 36) < 64) {
-      let n = 0; for (const h of G.herd) if (h.owner === p.idx) { h.dead = true; n++; G.delivered++; }
+      let n = 0; for (const h of G.herd) if (h.owner === p.idx) { h.dead = true; n++; G.delivered++; if (G.role !== 'client') addBaby(p.idx, h.kind); } // gerettet: hängt sich hinten an die Schlange
       if (n) { G.herd = G.herd.filter(h => !h.dead); emit({ s: 'deliver', fx: 'heart', x: G.nest.x * TILE + 24, y: G.nest.y * TILE + 20, n: 20, txt: G.delivered + ' / ' + G.eggTotal, col: '#ffe066' }); }
     }
   }
@@ -1064,7 +1065,7 @@ const Game = (() => {
   // Fußball: der Ball rollt, prallt ab und kann ins Tor geschossen werden
   function kickBall(p, power) {
     const b = G.ball; if (!b || b.gone > 0) return false;
-    if (U.dist(p.x, p.y - 10, b.x, b.y) > (power > 500 ? 62 : 32)) return false;
+    if (U.dist(p.x, p.y - 10, b.x, b.y) > (power > 500 ? 80 : 32)) return false;
     let [nx, ny] = power > 500 ? [p.ax, p.ay] : U.norm(b.x - p.x, b.y - (p.y - 10));
     if (power > 500 && !(nx || ny)) [nx, ny] = [p.fx, 0];
     const l = Math.hypot(nx, ny) || 1; b.vx = nx / l * power; b.vy = ny / l * power;
@@ -1082,7 +1083,7 @@ const Game = (() => {
     for (const e of G.enemies) if (!e.dead && U.dist(e.x, e.y - 14, b.x, b.y) < e.r + R) {
       const [nx, ny] = U.norm(b.x - e.x, b.y - (e.y - 14)); const sp = Math.max(260, Math.hypot(b.vx, b.vy) * 0.8);
       b.vx = nx * sp; b.vy = ny * sp; b.x = e.x + nx * (e.r + R + 1); b.y = e.y - 14 + ny * (e.r + R + 1);
-      if (e.type === 'torwart' && !(G.saveT > G.time)) { G.saveT = G.time + 1; if (Math.hypot(b.vx, b.vy) > 300) e.dizzy = G.time + 2.5; emit({ s: 'bounce', fx: 'dust', x: b.x, y: b.y, n: 6 }); }
+      if (e.type === 'torwart' && !(G.saveT > G.time)) { G.saveT = G.time + 1; e.dizzy = G.time + 3.5; emit({ s: 'bounce', fx: 'dust', x: b.x, y: b.y, n: 6 }); }
     }
     const steps = Math.ceil(Math.hypot(b.vx, b.vy) * dt / 10) || 1;
     for (let i = 0; i < steps; i++) {
@@ -1159,7 +1160,7 @@ const Game = (() => {
     G.goalDone = true; G.goalDoneT = 0;
     if (G.portal) G.portal.open = true;
     if (G.goal === 'paint') for (const k of G.paint.keys()) if (!G.paint.get(k)) G.paint.set(k, 1);
-    if (G.goal === 'herd') { G.babies = (G.babies || 0) + G.eggTotal; chainFix(); }
+    // Herde: die Babys sind schon beim Abgeben in die Schlange gekommen
     const sub = { paint: '🎨 🎨 🎨', herd: '🦕 🦕 🦕', targets: '🎯 🎯 🎯', eggs: '🐣 🐣 🐣', parts: '🚀', rescue: '🦕 ♥ 🦕', ball: '🏆', lights: '🔥 🔥 🔥', waves: '🛡 ♥', gems: '💎 💎 💎' }[G.goal] || '★ ★ ★';
     const at = G.nest ? [G.nest.x * TILE + 24, G.nest.y * TILE + 30] : G.portal ? [G.portal.x * TILE + 24, G.portal.y * TILE + 30] : [G.players[0].x, G.players[0].y];
     emit({ s: G.goal === 'stars' || G.goal === 'thieves' ? 'portal' : 'win', fx: 'star', x: at[0], y: at[1], n: 50, banner: '🎉 ' + sub + ' 🎉', sub: '🌀 ➜', shake: 0.3 });
@@ -1190,7 +1191,7 @@ const Game = (() => {
 
   function updateWorld(dt) {
     G.time += dt;
-    if (G.dorf) { G.dorf.st += dt; if (G.dorf.st > Dorf.arrEnd(G.dorf) + 9 || G.dorf.skip) endDorf(); return; }
+    if (G.dorf) { G.dorf.st += dt; if (G.dorf.st > Math.max(Dorf.arrEnd(G.dorf) + 9, Dorf.tourStart(G.dorf) + Dorf.tourLen(G.dorf) + 2) || G.dorf.skip) endDorf(); return; }
     for (const c of G.cages.values()) if (c.hitCd) c.hitCd = Math.max(0, c.hitCd - dt);
     updateWaves(dt);
     updateEnemies(dt);
@@ -1700,7 +1701,7 @@ const Game = (() => {
     // Rußfleck am Boden, wo ein Roboter zerplatzt ist (verblasst langsam)
     if (G.scorch && G.scorch.length) { G.scorch = G.scorch.filter(q => (q.t += dt) < 4); for (const q of G.scorch) { if (!vis(q.x, q.y)) continue; c.globalAlpha = 0.3 * Math.min(1, (4 - q.t) / 1.5); c.fillStyle = '#1a1a1a'; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * 0.45, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#333'; for (let k = 0; k < 4; k++) { const a = q.a + k * 1.6; c.beginPath(); c.ellipse(q.x + Math.cos(a) * q.r, q.y + Math.sin(a) * q.r * 0.45, 4, 2, a, 0, Math.PI * 2); c.fill(); } } c.globalAlpha = 1; }
     const petSh = []; // Schatten der Baby-Dinos werden gesammelt und in einem Rutsch gezeichnet (schneller)
-    for (const h of G.herd || []) if (vis(h.x, h.y)) { petSh.push(h.x, h.y); list.push([h.y, () => Art.pet(c, h.x, h.y, h.kind, t + (h.x % 7), h.mv, true)]); }
+    for (const h of G.herd || []) if (vis(h.x, h.y)) { petSh.push(h.x, h.y); list.push([h.y, () => { Art.pet(c, h.x, h.y, h.kind, t + (h.x % 7), h.mv, true); Art.heartShape(c, h.x, h.y - 46 + Math.sin(t * 6 + h.x) * 3, 7, '#ff3d6e'); }]); }
     if (G.simon) list.push([G.simon.y * TILE + 46, () => Art.simonCrystal(c, G.simon.x * TILE, G.simon.y * TILE, G.simon.cur, G.simon.ok, t)]);
     if (G.ball) list.push([G.ball.y + 14, () => Art.ball(c, G.ball, t)]);
     if (G.guard) list.push([G.guard.y, () => Art.mama(c, G.guard, t)]);
@@ -1751,7 +1752,7 @@ const Game = (() => {
     // Babys laufen wie bei Snake in einer langen Reihe hinter ihrem Helden her (jedes neue hängt sich hinten an)
     chainFix(); const GAP = 4; // Spurpunkte (je ~6 px) zwischen zwei Babys
     G.players.forEach((p, i) => {
-      const ch = G.chain[i] || '', nP = Math.min(ch.length, 90), trailMax = 10 + nP * GAP;
+      const ch = G.chain[i] || '', nP = Math.min(ch.length, 90), trailMax = 10 + (nP + 12) * GAP;
       const tr = G.trails[i], last = tr[0];
       if (!last || U.dist(last[0], last[1], p.x, p.y) > 300) tr.length = 0;
       if (!tr.length || U.dist(tr[0][0], tr[0][1], p.x, p.y) > 6) { tr.unshift([p.x, p.y]); if (tr.length > trailMax) tr.length = trailMax; }
@@ -1760,8 +1761,9 @@ const Game = (() => {
       G.idle = G.idle || [0, 0]; G.idleF = G.idleF || [0, 0];
       G.idle[i] = p.moving || p.atkT > 0 ? 0 : G.idle[i] + Math.min(dt, 0.1); G.idleF[i] = U.clamp(G.idleF[i] + (G.idle[i] > 2.5 ? 1.2 : -3) * Math.min(dt, 0.1), 0, 1);
       const fI = G.idleF[i] * G.idleF[i] * (3 - 2 * G.idleF[i]), mine = nP, back = -(p.fx || 1);
+      const hOff = (G.herd || []).filter(h => h.owner === i).length; // Herden-Babys laufen ganz vorne, die Schlange hängt dahinter
       for (let m = 0; m < nP; m++) {
-        const idx = 6 + m * GAP; let x, y;
+        const idx = 6 + (m + hOff) * GAP; let x, y;
         if (idx < tr.length) { x = tr[idx][0]; y = tr[idx][1]; }
         else { const e = tr[tr.length - 1] || [p.x, p.y]; x = e[0] + back * (idx - tr.length + 1) * 6; y = e[1]; } // Spur noch zu kurz: hinten anreihen
         let dance = 0;

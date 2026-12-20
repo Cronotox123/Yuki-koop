@@ -493,7 +493,7 @@ const LEVELS = [
 //  need (Ziel-Anzahl), waves (Roboter je Welle), dark (dunkel), flip (Karte gespiegelt)
 LEVELS.push(
   {
-    id: 'fussball', world: 'wald', theme: 'wald', name: 'Dino-Fußball', music: 'wald', goal: 'ball', need: 3,
+    id: 'fussball', world: 'wald', theme: 'wald', name: 'Dino-Fußball', music: 'wald', goal: 'ball', need: 2,
     map: [
       '######################',
       '#########gggg#########',
@@ -501,7 +501,7 @@ LEVELS.push(
       '#^......R....R......^#',
       '#..........t.........#',
       '#....................#',
-      '#..e..............e..#',
+      '#....................#',
       '#....................#',
       '#..B..............B..#',
       '#..........0.........#',

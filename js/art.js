@@ -910,6 +910,12 @@ const Art = (() => {
       c.font = 'bold 16px sans-serif'; c.textAlign = 'center';
       for (let k = 0; k < 3; k++) { const ph = (t * 0.6 + k / 3) % 1; c.globalAlpha = Math.min(1, (1 - ph) * 2); c.fillStyle = '#fff'; c.strokeStyle = '#335'; c.lineWidth = 3; const zx = it.x + 12 + ph * 14, zy = it.y - 26 - ph * 30; c.strokeText('z', zx, zy); c.fillText('z', zx, zy); }
       c.globalAlpha = 1;
+    } else if (it.type === 'lost') {
+      // verlorenes Herden-Baby: sitzt da, hüpft und winkt, leuchtender Ring am Boden und Herz-Blase, damit man es von weitem sieht
+      const kind = it.kind || (it.id % 2 ? 'trici' : 'baby'), pu = (Math.sin(t * 4 + it.id) + 1) / 2;
+      c.strokeStyle = `rgba(255,224,102,${0.5 + pu * 0.4})`; c.lineWidth = 3; c.beginPath(); c.ellipse(it.x, it.y, 22 + pu * 6, (22 + pu * 6) * 0.4, 0, 0, Math.PI * 2); c.stroke();
+      pet(c, it.x, it.y - Math.abs(Math.sin(t * 5 + it.id)) * 6, kind, t + it.id, true);
+      const by = it.y - 62 + Math.sin(t * 3 + it.id) * 3; circle(c, it.x + 16, by, 13, '#fff', '#c33', 2); poly(c, [[it.x + 8, by + 9], [it.x + 4, by + 17], [it.x + 14, by + 11]], '#fff'); heartShape(c, it.x + 16, by + 1, 7, '#ff3d6e');
     } else if (it.type === 'kid') {
       // verstecktes Baby: duckt sich, guckt hervor und winkt (mit Glitzern, damit man es findet)
       const peek = Math.max(0, Math.sin(t * 1.6 + it.id)), kind = babyKind(it.id);
