@@ -1386,11 +1386,19 @@ const Art = (() => {
     c.strokeStyle = '#7ab8e8'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 30, y + 30); c.lineTo(x + 38, y + 38); c.stroke();
   }
   function tele(c, x, y, pair, t) {
-    const col = ['#b06bff', '#ffb02e', '#4dff9a', '#ff6fa8'][pair % 4];
+    const col = ['#b06bff', '#ffb02e', '#4dff9a', '#ff6fa8'][pair % 4], rgb = ['176,107,255', '255,176,46', '77,255,154', '255,111,168'][pair % 4];
     c.save(); c.translate(x + 24, y + 26);
-    c.fillStyle = col; c.globalAlpha = 0.35; c.beginPath(); c.ellipse(0, 0, 22, 14, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+    // Lichtsäule über dem Teleporter: man sieht ihn auch auf buntem Boden von weitem
+    const pu = 0.75 + 0.25 * Math.sin(t * 3 + pair);
+    const g = c.createLinearGradient(0, 0, 0, -64); g.addColorStop(0, `rgba(${rgb},${0.5 * pu})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g; c.beginPath(); c.moveTo(-20, 0); c.lineTo(-14, -64); c.lineTo(14, -64); c.lineTo(20, 0); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, 2, 25, 16, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = col; c.globalAlpha = 0.55; c.beginPath(); c.ellipse(0, 0, 22, 14, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 22, 14, 0, 0, Math.PI * 2); c.stroke();
     c.strokeStyle = col; c.lineWidth = 3;
     for (let i = 0; i < 3; i++) { const r = Math.abs((t * 20 + i * 8) % 24); c.globalAlpha = 1 - r / 24; c.beginPath(); c.ellipse(0, 0, r, r * 0.6, 0, 0, Math.PI * 2); c.stroke(); }
+    // Funken steigen auf
+    for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3 + pair * 0.13) % 1; c.globalAlpha = 1 - k; c.fillStyle = i % 2 ? '#fff' : col; c.beginPath(); c.arc(Math.sin(i * 2.1 + t * 2) * 12, -k * 58, 3 - k * 1.5, 0, Math.PI * 2); c.fill(); }
     c.globalAlpha = 1; c.restore();
   }
   function flag(c, x, y, on, t) {

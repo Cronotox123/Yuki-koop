@@ -1495,7 +1495,7 @@ const Game = (() => {
     viewL = 0; viewR = VIEW_W;
     [camX, camY] = cams[0];
     const ox = G.W * TILE < VIEW_W ? (VIEW_W - G.W * TILE) / 2 : 0, oy = G.H * TILE < VIEW_H ? (VIEW_H - G.H * TILE) / 2 : 0;
-    drawHud(c, dt, ox - camX - VIEW_W / 4, oy - camY);
+    drawHud(c, dt, ox - camX - VIEW_W / 4, oy - camY, [0, 1].map(i => [i * HW - VIEW_W / 4 + ox - cams[i][0], oy - cams[i][1], i * HW, (i + 1) * HW]));
   }
   // Bilder der Super-Kräfte (läuft bei beiden Spielern gleich, nur aus Held + Restzeit berechnet)
   function drawUlt(c, p, t, top) {
@@ -1924,7 +1924,7 @@ const Game = (() => {
       c.save(); c.translate(camX - ox, camY - oy); Art.darkness(c, L, 0.95 - 0.35 * lit / need); c.restore();
       if (G.glowCr) for (const k of G.glowCr) { if (!vis(k.x, k.y)) continue; Art.glowDot(c, k.x, k.y - 8, 30, ['95,240,255', '197,140,255', '125,255,176'][k.h], 0.35 + 0.15 * Math.sin(t * 2 + k.x * 0.1)); }
       // nicht angezündete Fackeln glimmen ein bisschen, damit man sie findet
-      for (const q of G.torches) if (!q.lit) { const tw = (Math.sin(t * 3 + q.x) + 1) / 2; c.globalAlpha = 0.35 + tw * 0.5; Art.circle(c, q.x * TILE + 24, q.y * TILE + 4, 5 + tw * 3, '#ff9a2e'); c.globalAlpha = 1; }
+      for (const q of G.torches) if (!q.lit) { const tw = (Math.sin(t * 3 + q.x) + 1) / 2, fx = q.x * TILE + 24, fy = q.y * TILE + 4; Art.glowDot(c, fx, fy + 6, 46 + tw * 14, '255,154,46', 0.4 + tw * 0.3); c.globalAlpha = 0.6 + tw * 0.4; Art.circle(c, fx, fy, 6 + tw * 3, '#ff9a2e'); Art.circle(c, fx, fy + 1, 3, '#ffe08a'); c.globalAlpha = 1; }
       for (const e of G.enemies) if (vis(e.x, e.y) && e.type !== 'riese') { c.globalAlpha = 0.8; Art.circle(c, e.x - 5, e.y - 26 - (e.z || 0), 2.5, '#f33'); Art.circle(c, e.x + 5, e.y - 26 - (e.z || 0), 2.5, '#f33'); c.globalAlpha = 1; }
     }
     // Denkblasen
@@ -2034,7 +2034,46 @@ const Game = (() => {
     c.rotate(a); c.fillStyle = '#ffe066'; c.beginPath(); c.moveTo(38, 0); c.lineTo(26, -10); c.lineTo(26, 10); c.closePath(); c.fill();
     c.restore();
   }
-  function drawHud(c, dt, ox, oy) {
+  // Anzeigen (Herzen, Zähler, Super-Kraft-Knöpfe) werden durchsichtig, wo darunter ein Held,
+  // ein Gegner oder etwas Wichtiges liegt (Fackel, Schalter, Schatz, Ei, Baby ...): nichts verschwindet unter der Anzeige
+  let hudCv = null;
+  function hudSpots() {
+    const pts = [], T = v => v * TILE + 24;
+    for (const p of G.players) if (p.here) pts.push([p.x, p.y - 30]);
+    for (const e of G.enemies) if (!e.dead) pts.push([e.x, e.y - 24 - (e.z || 0)]);
+    for (const it of G.items) pts.push([it.x, it.y - 16]);
+    for (const q of [...G.torches, ...G.plates, ...G.switches, ...G.levers, ...G.holds, ...G.teles, ...G.simonTiles, ...G.flags]) pts.push([T(q.x), T(q.y)]);
+    for (const m of [G.cages, G.cracks, G.digs, G.iceblocks, G.rocks]) if (m) for (const k of m.keys()) pts.push([T(k % 1000), T(Math.floor(k / 1000))]);
+    if (G.simon) pts.push([T(G.simon.x), T(G.simon.y)]);
+    if (G.nest) pts.push([T(G.nest.x) + 24, T(G.nest.y) + 24]);
+    if (G.portal) pts.push([T(G.portal.x), T(G.portal.y)]);
+    if (G.ball) pts.push([G.ball.x, G.ball.y]);
+    return pts;
+  }
+  function hudZone(x, y) {
+    const midX = VIEW_W / 2, near = (cx, cy, r) => (x - cx) * (x - cx) + (y - cy) * (y - cy) < r * r;
+    if (x < 195 && y < 140) return true;
+    if (Math.abs(x - midX) < 175 && y < 60) return true;
+    if (G.enemies.some(e => !e.dead && ENEMY_DEF[e.type] && ENEMY_DEF[e.type].boss) && Math.abs(x - midX) < 215 && y < 90) return true;
+    if (G.role === 'local') return (x > VIEW_W - 195 && y < 60) || near(58, VIEW_H - 84, 80) || near(VIEW_W - 124, VIEW_H - 84, 80);
+    return (x > VIEW_W - 145 && y < 60) || (!Input.isTouchDev && near(midX, VIEW_H - 80, 80));
+  }
+  function drawHud(c, dt, ox, oy, views) {
+    views = views || [[ox, oy, 0, VIEW_W]];
+    const holes = [];
+    if (!G.dorf) for (const [x, y] of hudSpots()) for (const [vx, vy, l, r] of views) { const sx = x + vx, sy = y + vy; if (sx >= l && sx < r && sy > -30 && sy < VIEW_H + 30 && hudZone(sx, sy)) holes.push([sx, sy]); }
+    if (!holes.length) { drawHudRaw(c, dt, ox, oy); return; }
+    const m = c.getTransform(), k = Math.max(0.25, Math.min(4, Math.hypot(m.a, m.b) || 1)), w = Math.ceil(VIEW_W * k), h = Math.ceil(VIEW_H * k);
+    if (!hudCv) hudCv = document.createElement('canvas');
+    if (hudCv.width !== w || hudCv.height !== h) { hudCv.width = w; hudCv.height = h; }
+    const q = hudCv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, h); q.setTransform(k, 0, 0, k, 0, 0);
+    drawHudRaw(q, dt, ox, oy);
+    q.globalCompositeOperation = 'destination-out';
+    for (const [x, y] of holes) { const g = q.createRadialGradient(x, y, 24, x, y, 60); g.addColorStop(0, 'rgba(0,0,0,0.88)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(x - 60, y - 60, 120, 120); }
+    q.globalCompositeOperation = 'source-over'; q.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(hudCv, 0, 0, VIEW_W, VIEW_H);
+  }
+  function drawHudRaw(c, dt, ox, oy) {
     // Kreis-Blende beim Levelstart: öffnet sich um den eigenen Helden
     if (G.iris != null && G.iris < 0.8) { G.iris += Math.min(dt, 0.05); const me0 = G.players[G.myIdx || 0] || G.players[0], k = G.iris / 0.8, R = 20 + k * k * 1100, px = me0.x - camX + (ox || 0), py = me0.y - 30 - camY + (oy || 0);
       c.save(); c.fillStyle = '#0a0a18'; c.beginPath(); c.rect(0, 0, VIEW_W, VIEW_H); c.arc(px, py, R, 0, Math.PI * 2, true); c.fill('evenodd'); c.restore(); }
